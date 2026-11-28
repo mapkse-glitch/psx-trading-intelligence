@@ -1,6 +1,6 @@
 /* Quick View: imported symbol history and last traded market session. */
 const quickView1343={symbol:'',sessions:'1',report:null};
-function quickViewSelect1343(value){quickView1343.symbol=value;quickView1343.report=null;const c=document.getElementById('viewContainer');c.innerHTML=marketTabs1321('quickView')+skeleton139();marketRefresh139();}
+function quickViewSelect1343(value){setExplorerSymbol(value);quickView1343.report=null;const c=document.getElementById('viewContainer');c.innerHTML=marketTabs1321('quickView')+skeleton139();marketRefresh139();}
 function quickVal1343(value,volume=false){return value==null?'—':h(volume?fmtInt(value):fmtNum(value));}
 function quickDate1343(value){return value?h(fmtDate(value)):'—';}
 function quickLock1345(coverage,tone){

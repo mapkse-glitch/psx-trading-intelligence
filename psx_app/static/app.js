@@ -408,7 +408,7 @@ function buildDetailedAnalystCardHtml(analystRes) {
       <div class="filter-bar" style="margin-bottom:14px;">
         <div class="filter-group">
           <label>Ticker Symbol:</label>
-          <input type="text" id="analystTickerInput" value="${anState.symbol}" style="width:105px;font-weight:700;" oninput="scheduleAnalyst139()" onkeydown="if(event.key==='Enter'){clearTimeout(analystTimer);runAutomatedAnalyst()}" />
+          <input type="text" id="analystTickerInput" value="${anState.symbol}" style="width:160px;font-weight:700;" oninput="scheduleAnalyst139()" onkeydown="if(event.key==='Enter'){clearTimeout(analystTimer);runAutomatedAnalyst()}" />
         </div>
         <div class="filter-group" style="flex-wrap:wrap;">
           <label title="Automatically ranks your most-searched symbols first!">Quick Select (Most Searched):</label>
@@ -2235,7 +2235,7 @@ async function renderTechnicalLegacy(container) {
       <div class="filter-bar">
         <div class="filter-group">
           <label>Type Any Imported Cash Ticker:</label>
-          <input type="text" id="deepDiveSymbolInput" value="${t.selectedSymbol}" style="width:110px;font-weight:700;" onkeydown="if(event.key==='Enter')openTickerDeepDive(this.value)" />
+          <input type="text" id="deepDiveSymbolInput" value="${t.selectedSymbol}" style="width:160px;font-weight:700;" onkeydown="if(event.key==='Enter')openTickerDeepDive(this.value)" />
           <button class="btn btn-primary" onclick="openTickerDeepDive(document.getElementById('deepDiveSymbolInput').value)">Load</button>
         </div>
         <div class="filter-group" style="flex-wrap:wrap;">
@@ -2841,7 +2841,7 @@ function toggleDesign() {
   setDesign(design);
 }
 async function bootWorkspace() {
-  setTheme(document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  setTheme(document.documentElement.dataset.theme || 'dark');
   setDesign(document.documentElement.dataset.design);
   await verifyWorkspaceFreshness(false);
   await switchView('overview');

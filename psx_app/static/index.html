@@ -9,7 +9,7 @@
     (() => {
       let design = 'classic', theme;
       try { design = localStorage.getItem('psx_design') === 'neumorphic' ? 'neumorphic' : 'classic'; theme = localStorage.getItem('psx_theme'); } catch (_) {}
-      if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      if (theme !== 'light' && theme !== 'dark') theme = 'dark';
       document.documentElement.dataset.design = design;
       document.documentElement.dataset.theme = theme;
     })();

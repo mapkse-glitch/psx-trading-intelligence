@@ -1,6 +1,6 @@
 /* Historical analytics using imported prices and the shared panel cache. */
 const analytics1335={symbol:'',sessions:14,highSymbol:'',highYear:'',sector:'',sectorYear:'',indexYear:'',sort:'symbol',desc:false,page:1,reports:{},monthlyView:'sector'};
-function analyticSet1335(k,v,kind){analytics1335[k]=v;analytics1335.page=1;analyticRefresh1335(kind)}
+function analyticSet1335(k,v,kind){analytics1335[k]=v;if((k==='symbol'||k==='highSymbol')&&typeof setExplorerSymbol==='function')setExplorerSymbol(v);analytics1335.page=1;analyticRefresh1335(kind)}
 function analyticRefresh1335(kind){const c=document.getElementById('viewContainer');if(state.currentView==='market')renderMarketView(c);else renderAnalytics1335(c,kind)}
 function monthlyView1337(kind){analytics1335.monthlyView=kind;analytics1335.page=1;renderMarketView(document.getElementById('viewContainer'))}
 function monthlyTabs1337(kind){return `<div class="subtabs monthly-tabs1337" role="group" aria-label="Monthly performance views">${[['sector','Monthly Sector Performance'],['index','Monthly Index Performance']].map(([key,label])=>`<button class="subtab-btn ${kind===key?'active':''}" aria-pressed="${kind===key}" onclick="monthlyView1337('${key}')">${label}</button>`).join('')}</div>`}

@@ -90,8 +90,8 @@ async function renderMarketExtra1321(container,ticket){
  },true);
  document.addEventListener('focusout',e=>{if(valid(e.target))commit(e.target);},true);
  document.addEventListener('change',e=>{if(valid(e.target))states.delete(e.target);},true);
- document.addEventListener('pointerdown',e=>{if(valid(e.target)){const s=states.get(e.target);if(s)s.prefix='';}},true);
+ document.addEventListener('pointerdown',e=>{if(valid(e.target)){const s=states.get(e.target);if(s?.pending)commit(e.target);if(s)s.prefix='';}},true);
  // Hint metadata only: no added controls or changed tab order anywhere.
- const mark=()=>document.querySelectorAll('select:not([multiple])').forEach(el=>{if(!el.dataset.typeahead1321){el.dataset.typeahead1321='true';if(!el.title)el.title='Type letters to jump; repeat a letter to cycle. Enter or leave the filter to apply; Escape cancels.';}});
+ const mark=()=>document.querySelectorAll('select:not([multiple])').forEach(el=>{if(!el.dataset.typeahead1321){el.dataset.typeahead1321='true';if(!el.title)el.title='Type letters to jump; repeat a letter to cycle. Enter, a mouse choice, or leave the filter to apply; Escape cancels.';}});
  mark();new MutationObserver(mark).observe(document.getElementById('appShell')||document.body,{childList:true,subtree:true});
 })();
