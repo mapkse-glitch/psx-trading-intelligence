@@ -85,7 +85,7 @@ class FuturesService:
             pct = diff/spot*100 if valid else None
             days = horizon['days']
             ann = pct*365/days if pct is not None and days is not None and days > 0 else None
-            rows.append({**item,**horizon,'future_vs_ready_pct':future_vs_ready(item['future_volume'],item['current_volume']),'difference':diff,'difference_pct':pct,'annualized_pct':ann})
+            rows.append({**item,**horizon,'high': item['high'] if item['high'] not in (None, 0) else None,'low': item['low'] if item['low'] not in (None, 0) else None,'future_vs_ready_pct':future_vs_ready(item['future_volume'],item['current_volume']),'difference':diff,'difference_pct':pct,'annualized_pct':ann})
         rows.sort(key=lambda r:(r['symbol'].casefold(),r['rule_date'] or '9999-12-31',r['contract'].casefold(),r['contract_symbol']))
         return {'view':'last_data','latest_date':raw[0]['trade_date'] if raw else None,
                 'rows':rows,'rows_count':len(rows),
@@ -317,8 +317,8 @@ class FuturesService:
                     "ready_volume": item["ready_volume"],
                     "future_volume": vol,
                     "future_vs_ready_pct": future_vs_ready(vol,item["ready_volume"]),
-                    "high": hi if hi is not None else "N/A",
-                    "low": lo if lo is not None else "N/A",
+                    "high": hi if hi not in (None, 0) else "N/A",
+                    "low": lo if lo not in (None, 0) else "N/A",
                     "difference": "N/A",
                     "difference_pct": "N/A",
                     "days": eff_days,
@@ -340,8 +340,8 @@ class FuturesService:
                     "ready_volume": item["ready_volume"],
                     "future_volume": vol,
                     "future_vs_ready_pct": future_vs_ready(vol,item["ready_volume"]),
-                    "high": hi if hi is not None else "N/A",
-                    "low": lo if lo is not None else "N/A",
+                    "high": hi if hi not in (None, 0) else "N/A",
+                    "low": lo if lo not in (None, 0) else "N/A",
                     "difference": diff,
                     "difference_pct": diff_pct,
                     "days": eff_days,
@@ -427,8 +427,8 @@ class FuturesService:
                 "SYMBOL": r["contract_symbol"],
                 "PR_CL": pr if pr is not None else "N/A",
                 "OPEN": r["open"] if r["open"] is not None else "N/A",
-                "High": r["high"] if r["high"] is not None else "N/A",
-                "LOW": r["low"] if r["low"] is not None else "N/A",
+                "High": r["high"] if r["high"] not in (None, 0) else "N/A",
+                "LOW": r["low"] if r["low"] not in (None, 0) else "N/A",
                 "AVG": r["avg_price"] if r["avg_price"] is not None else "N/A",
                 "CLOSE": cl if cl is not None else "N/A",
                 "VOLUME": r["volume"] if r["volume"] is not None else "N/A",
@@ -505,8 +505,8 @@ class FuturesService:
                 "SYMBOL": r["contract_symbol"],
                 "PR_CL": pr if pr is not None else "N/A",
                 "OPEN": r["open"] if r["open"] is not None else "N/A",
-                "High": r["high"] if r["high"] is not None else "N/A",
-                "LOW": r["low"] if r["low"] is not None else "N/A",
+                "High": r["high"] if r["high"] not in (None, 0) else "N/A",
+                "LOW": r["low"] if r["low"] not in (None, 0) else "N/A",
                 "AVG": r["avg_price"] if r["avg_price"] is not None else "N/A",
                 "CLOSE": cl if cl is not None else "N/A",
                 "VOLUME": r["volume"] if r["volume"] is not None else "N/A",
