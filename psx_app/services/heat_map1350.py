@@ -6,8 +6,11 @@ Periods are calendar-based and end on the chosen date: Day uses pr_close,
 Week/Month/Quarter/Year use the last stored close on or before 7 days /
 1 month / 3 months / 12 months earlier. A missing baseline close is shown as
 no data, never estimated from another date. Price change only; volume is not
-used here. KSE100 membership is the user-imported static list; historical
-reconstitutions are not modelled.
+used for the change, but each member also carries its volume (today's traded
+shares on the chosen date) and value (volume x avg_price, falling back to
+close when avg_price is missing) so the treemap can size tiles by volume or
+by value traded. KSE100 membership is the user-imported static list;
+historical reconstitutions are not modelled.
 """
 from datetime import date, timedelta
 import math
@@ -152,7 +155,7 @@ class HeatMap:
                 members = []
                 membership = None
             end_rows = {r['symbol']: dict(r) for r in c.execute(
-                'SELECT symbol,close,pr_close FROM equity_ohlcv WHERE trade_date=?', (as_of,))}
+                'SELECT symbol,close,pr_close,volume,avg_price FROM equity_ohlcv WHERE trade_date=?', (as_of,))}
             if scope == 'all':
                 members = [{'symbol': sym, 'company': (refs.get(sym) or {}).get('company'),
                             'sector': (refs.get(sym) or {}).get('sector')} for sym in sorted(end_rows)]
@@ -178,9 +181,17 @@ class HeatMap:
                 if close is not None and base is not None and base > 0:
                     change = close - base
                     pct = change * 100 / base
+                # Today's traded shares and value traded, for treemap sizing.
+                volume = None
+                value = None
+                if end is not None and end.get('volume') is not None and _good(end.get('volume'), price=False):
+                    volume = int(end['volume'])
+                    unit = float(end['avg_price']) if _good(end.get('avg_price')) else close
+                    if unit is not None:
+                        value = volume * unit
                 out.append({'symbol': sym, 'company': m.get('company'), 'sector': m.get('sector'),
                             'close': close, 'baseline_close': base, 'baseline_date': base_date,
-                            'change': change, 'pct': pct})
+                            'change': change, 'pct': pct, 'volume': volume, 'value': value})
             out.sort(key=lambda x: (x['pct'] is None, -(x['pct'] or 0), x['symbol']))
             # Direction follows the displayed 2-decimal value: a move smaller
             # than half a paisa of a percent (e.g. -0.001%) shows as 0.00%

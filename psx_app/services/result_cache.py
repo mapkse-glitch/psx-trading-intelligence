@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 CACHE_VERSION_OVERRIDES = {
     'psx_app.services.account_service.AccountService.get_account_report': 'commission-pkr-v1',
     'psx_app.services.quick_view1343.QuickView.report': '1.3.50',
-    'psx_app.services.heat_map1350.HeatMap.report': '1.3.51',
+    'psx_app.services.heat_map1350.HeatMap.report': '1.3.52',
     'psx_app.services.performance_comparison.PerformanceComparison.report': '1.3.39-ath',
     'psx_app.services.market_panels.MarketPanels.matching': '1.3.39-ath',
     'psx_app.services.futures_service.FuturesService.get_last_data': '1.3.39',
