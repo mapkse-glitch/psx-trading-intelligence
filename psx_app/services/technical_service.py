@@ -843,6 +843,21 @@ class TechnicalService:
 
             market_date = c.execute("SELECT MAX(trade_date) FROM equity_ohlcv").fetchone()[0]
             fut_bases = {r[0] for r in c.execute("SELECT DISTINCT base_symbol FROM futures_ohlcv WHERE trade_date = ?", (market_date,)).fetchall()}
+            # Company names for the screener Symbol cell (presentation only).
+            # Prefer the sectorwise reference, then the selected-companies
+            # list, then any other list that carries a name.
+            def _ref_rank(name):
+                n = ''.join(ch for ch in (name or '').lower() if ch.isalnum())
+                return 0 if 'sectorwise' in n else (1 if n == 'complist' else 2)
+            companies = {}
+            for _lr in c.execute("SELECT list_name, symbol, company FROM company_reference"):
+                _comp = (_lr[2] or '').strip()
+                if not _comp:
+                    continue
+                _sym = _lr[1].strip().upper()
+                _cur = companies.get(_sym)
+                if _cur is None or _ref_rank(_lr[0]) < _ref_rank(_cur[0]):
+                    companies[_sym] = (_lr[0], _comp)
 
             cached_rows = {}
             for offset in range(0, len(target_syms), 300):
@@ -884,6 +899,8 @@ class TechnicalService:
                     if signal_filter and signal_filter != "ALL":
                         if item["signal"]["combined_signal"].upper() != signal_filter.upper() and item["signal"]["legacy_action"].upper() != signal_filter.upper():
                             continue
+                    _co = companies.get(sym)
+                    item["company"] = _co[1] if _co else None
                     summaries.append(item)
 
             if new_cache_entries and enabled():
