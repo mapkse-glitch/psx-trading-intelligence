@@ -20,14 +20,13 @@ def _good(x, price=True):
     except (ValueError,TypeError,OverflowError):
         return False
 
-def _estimated_touch_flags(row):
-    """Use the checker's 10%-or-PKR-1 thresholds on intraday highs/lows.
+def _lock_limits(previous):
+    """Estimated upper/lower lock prices from the previous close.
 
-    Imported pr_close is the checker reference; a missing value is not silently
-    replaced with another date. Thresholds are rounded to paisa before comparison.
+    Same 10%-or-PKR-1 rule as the Price Limit Checker; rounded to paisa.
+    Returns (upper, lower) or (None, None) when the reference is unusable.
     Exchange-specific limits and historical exceptions are not in the database.
     """
-    previous=row.get('pr_close')
     if not _good(previous):return (None,None)
     try:
         ref=Decimal(str(previous))
@@ -35,7 +34,17 @@ def _estimated_touch_flags(row):
         lower=min(ref*Decimal('.90'),ref-Decimal('1')).quantize(Decimal('.01'),rounding=ROUND_HALF_UP)
         u,l=float(upper),float(lower)
         if not math.isfinite(u) or not math.isfinite(l):return (None,None)
+        return u,l
     except (InvalidOperation,ValueError,TypeError,OverflowError):return (None,None)
+
+def _estimated_touch_flags(row):
+    """Use the checker's 10%-or-PKR-1 thresholds on intraday highs/lows.
+
+    Imported pr_close is the checker reference; a missing value is not silently
+    replaced with another date. Thresholds are rounded to paisa before comparison.
+    """
+    u,l=_lock_limits(row.get('pr_close'))
+    if u is None:return (None,None)
     def touch(field,limit,above):
         value=row.get(field)
         if not _good(value):return None
@@ -43,6 +52,67 @@ def _estimated_touch_flags(row):
         epsilon=sys.float_info.epsilon*max(1,abs(value),abs(u),abs(l))*8
         return value>=limit-epsilon if above else value<=limit+epsilon
     return touch('high',u,True),touch('low',l,False)
+
+def _lock_analysis(bars,scan=30):
+    """Consecutive lock touches and unusual price moves for one symbol.
+
+    A lock touch is the existing estimated intraday touch: the session high
+    reached the upper lock or the session low reached the lower lock. Close
+    direction is measured against pr_close. Price data only; volume is never
+    used here. A session whose lock status cannot be assessed breaks a streak
+    instead of being bridged.
+    """
+    if not bars:return {'streaks':[],'ended':None,'latest':None,'unusual':[],'scanned':0}
+    flags=[]
+    for row in bars:
+        upper,lower=_estimated_touch_flags(row)
+        u,l=_lock_limits(row.get('pr_close'))
+        close=row.get('close');previous=row.get('pr_close')
+        change=None
+        if _good(close) and _good(previous) and float(previous)>0:
+            change=(float(close)-float(previous))*100/float(previous)
+        flags.append({'date':row['trade_date'],'upper':upper,'lower':lower,'upper_limit':u,'lower_limit':l,
+                      'high':float(row['high']) if _good(row.get('high')) else None,
+                      'low':float(row['low']) if _good(row.get('low')) else None,
+                      'close':float(close) if _good(close) else None,
+                      'previous':float(previous) if _good(previous) else None,'change_pct':change})
+    def streak(side):
+        count=0;idx=len(flags)-1
+        while idx>=0 and flags[idx][side] is True:count+=1;idx-=1
+        if not count:return None
+        return {'side':side,'count':count,'start':flags[idx+1]['date'],'end':flags[-1]['date'],'partial':idx<0}
+    streaks=[s for s in (streak('upper'),streak('lower')) if s]
+    ended=None
+    if not streaks and len(flags)>1:
+        # A run that ended on the previous session, if it lasted 2+ sessions.
+        for side in ('upper','lower'):
+            if flags[-2][side] is not True:continue
+            count=0;idx=len(flags)-2
+            while idx>=0 and flags[idx][side] is True:count+=1;idx-=1
+            if count>=2:ended={'side':side,'count':count,'start':flags[idx+1]['date'],'end':flags[-2]['date'],'partial':idx<0}
+    unusual=[]
+    window=flags[-scan:]
+    for i,row in enumerate(window):
+        absolute=len(flags)-len(window)+i
+        date=row['date']
+        if row['upper'] is True and row['lower'] is True:
+            unusual.append({'kind':'both_locks','date':date,'upper_limit':row['upper_limit'],'lower_limit':row['lower_limit'],'high':row['high'],'low':row['low']})
+        elif row['upper'] is True and row['change_pct'] is not None and row['change_pct']<0:
+            unusual.append({'kind':'upper_lock_negative_close','date':date,'upper_limit':row['upper_limit'],'close':row['close'],'previous':row['previous'],'change_pct':row['change_pct']})
+        elif row['lower'] is True and row['change_pct'] is not None and row['change_pct']>0:
+            unusual.append({'kind':'lower_lock_positive_close','date':date,'lower_limit':row['lower_limit'],'close':row['close'],'previous':row['previous'],'change_pct':row['change_pct']})
+        if absolute>0:
+            prev=flags[absolute-1]
+            single=lambda x:(x['upper'] is True) ^ (x['lower'] is True)
+            if single(row) and single(prev):
+                side='upper' if row['upper'] is True else 'lower'
+                prev_side='upper' if prev['upper'] is True else 'lower'
+                if side!=prev_side:
+                    unusual.append({'kind':'lock_flip','date':date,'side':side,'previous_date':prev['date'],'previous_side':prev_side})
+    unusual.reverse()
+    return {'streaks':streaks,'ended':ended,
+            'latest':{'date':flags[-1]['date'],'upper':flags[-1]['upper'],'lower':flags[-1]['lower'],'change_pct':flags[-1]['change_pct']},
+            'unusual':unusual[:4],'scanned':len(window)}
 
 
 def _ref_rank(row):
@@ -183,7 +253,8 @@ class QuickView:
             block['max_volume']=max(block['max_volume'],row['volume'] or 0)
         base={'top5_block':top5_blocks[0] if top5_blocks else None,'top5_blocks':top5_blocks,'symbol':symbol,'company':company,'market_date':market_date,'top5':top[:5],'top10':recognition,'first':bars[0]['trade_date'] if bars else None,'last':bars[-1]['trade_date'] if bars else None,
               'closes':[[r['trade_date'],float(r['close']) if _good(r.get('close')) else None] for r in bars],
-              'breakouts':_breakouts(bars),'volume_comparison':_volume_comparison(bars),'structure':analyze_structure(bars)}
+              'breakouts':_breakouts(bars),'volume_comparison':_volume_comparison(bars),'structure':analyze_structure(bars),
+              'lock_analysis':_lock_analysis(bars)}
         if not bars:return {**base,'status':'NO_DATA','ranges':[],'card':{'symbol':symbol,'company':company or 'Company unavailable','status':'NO_DATA'},'technical':None}
         anchor=date.fromisoformat(bars[-1]['trade_date'])
         ranges=_summarize_ranges(bars,anchor)
