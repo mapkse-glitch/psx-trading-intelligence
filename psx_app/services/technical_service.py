@@ -932,3 +932,180 @@ class TechnicalService:
             "core_36_tickers": CORE_36_TICKERS,
             "items": summaries,
         }
+
+    @staticmethod
+    def _combined_signal_for_bar(bar: Dict[str, Any], fut_eligible: bool, buy_th: int, sell_th: int, short_th: int) -> Optional[str]:
+        """Recompute the engine's combined signal for one historical bar.
+
+        Uses the same thresholds and rules as _build_explainable_signal, applied
+        to the bar's own score/close/EMA21/ADX/DI. Futures eligibility is the
+        symbol's status as of the latest market date, applied to all past bars;
+        the method note in get_muse_forecast says so.
+        """
+        if bar.get("rsi14") is None or bar.get("ema21") is None:
+            return None
+        score = bar["score"]
+        c = bar["close"]
+        e21 = bar["ema21"]
+        adx = bar.get("adx14") or 0
+        pdi = bar.get("plus_di") or 0
+        mdi = bar.get("minus_di") or 0
+        if score >= buy_th and c >= e21:
+            return "BUY"
+        if score <= short_th and fut_eligible and adx >= 20 and mdi > pdi:
+            return "SHORT SELL"
+        if score <= sell_th:
+            return "SELL"
+        return "HOLD / NEUTRAL"
+
+    @classmethod
+    def _backtest_signal_odds(cls, series: List[Dict[str, Any]], current_signal: str, fut_eligible: bool, buy_th: int = 3, sell_th: int = -2, short_th: int = -5) -> Dict[str, Any]:
+        """Count what happened after past bars that fired the same signal.
+
+        Only bars with at least 26 sessions of history behind them are counted
+        (the engine's minimum), and only bars with a full 20 forward sessions
+        in the series, so the 5/10/20-session figures all use the same sample
+        set. Windows overlap — these are daily signal samples, not independent
+        trades. Direction is the signal's direction: BUY/HOLD count closes
+        that ended higher; SELL/SHORT SELL count closes that ended lower.
+        """
+        horizons = (5, 10, 20)
+        rets: Dict[int, List[float]] = {h: [] for h in horizons}
+        n_bars = len(series)
+        for i, bar in enumerate(series):
+            if i < 25 or i + 20 >= n_bars:
+                continue
+            if cls._combined_signal_for_bar(bar, fut_eligible, buy_th, sell_th, short_th) != current_signal:
+                continue
+            for h in horizons:
+                fwd = series[i + h]["close"]
+                rets[h].append((fwd - bar["close"]) / bar["close"] * 100.0)
+        direction = "down" if current_signal in ("SELL", "SHORT SELL") else "up"
+        out: Dict[str, Any] = {}
+        for h in horizons:
+            rs = rets[h]
+            n = len(rs)
+            if n == 0:
+                out[str(h)] = {"n": 0, "direction": direction, "pct": None, "avg_pct": None}
+            else:
+                wins = sum(1 for r in rs if (r < 0 if direction == "down" else r > 0))
+                out[str(h)] = {"n": n, "direction": direction, "pct": round(wins / n * 100, 1), "avg_pct": round(sum(rs) / n, 2)}
+        return out
+
+    @classmethod
+    def _next_level(cls, close: Optional[float], pivots: Dict[str, Any], signal: str) -> Dict[str, Any]:
+        """Next pivot level in the signal's direction, with signed % distance."""
+        if close is None or not pivots:
+            return {"level": None, "price": None, "pct": None, "direction": None}
+        r1, r2, s1, s2 = pivots.get("R1"), pivots.get("R2"), pivots.get("S1"), pivots.get("S2")
+        if signal == "BUY":
+            level, price = ("R1", r1) if (r1 is not None and close < r1) else ("R2", r2)
+        elif signal in ("SELL", "SHORT SELL"):
+            level, price = ("S1", s1) if (s1 is not None and close > s1) else ("S2", s2)
+        else:
+            cands = [(abs((r1 - close) / close * 100), "R1", r1), (abs((s1 - close) / close * 100), "S1", s1)] if (r1 is not None and s1 is not None) else []
+            if not cands:
+                return {"level": None, "price": None, "pct": None, "direction": None}
+            _, level, price = min(cands)
+        if price is None:
+            return {"level": None, "price": None, "pct": None, "direction": None}
+        pct = (price - close) / close * 100.0
+        return {"level": level, "price": round(price, 2), "pct": round(pct, 2), "direction": "above" if pct > 0 else "below"}
+
+    @classmethod
+    def _bias_label(cls, series: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Short-term bias from RSI slope and MACD histogram slope (last 5 vs prior 5)."""
+        rsis = [b.get("rsi14") for b in series if b.get("rsi14") is not None]
+        hists = [b.get("macd_hist") for b in series if b.get("macd_hist") is not None]
+        rsi_slope = None
+        if len(rsis) >= 10:
+            rsi_slope = sum(rsis[-5:]) / 5.0 - sum(rsis[-10:-5]) / 5.0
+        hist_slope = None
+        if len(hists) >= 6:
+            hist_slope = hists[-1] - hists[-6]
+        last_adx = series[-1].get("adx14") if series else None
+        ups = (1 if (rsi_slope or 0) > 0 else 0) + (1 if (hist_slope or 0) > 0 else 0)
+        downs = (1 if (rsi_slope or 0) < 0 else 0) + (1 if (hist_slope or 0) < 0 else 0)
+        label = "Strengthening" if ups == 2 else ("Weakening" if downs == 2 else "Flat")
+        parts = []
+        if rsi_slope is not None:
+            parts.append(f"RSI {'+' if rsi_slope >= 0 else ''}{rsi_slope:.1f} over 5 sessions")
+        if hist_slope is not None:
+            parts.append(f"MACD histogram {'+' if hist_slope >= 0 else ''}{hist_slope:.2f}")
+        if last_adx is not None and last_adx >= 20:
+            parts.append(f"ADX {last_adx:.1f} — trend")
+        evidence = " · ".join(parts) if parts else "Not enough recent indicator history."
+        return {"label": label, "evidence": evidence, "rsi_slope": (round(rsi_slope, 2) if rsi_slope is not None else None), "macd_hist_slope": (round(hist_slope, 2) if hist_slope is not None else None)}
+
+    def _build_muse_forecast(self, item: Dict[str, Any], series: List[Dict[str, Any]], cfg: Dict[str, Any]) -> Dict[str, Any]:
+        """Forecast fields for one universe item, from its real daily bars."""
+        signal = ((item.get("signal") or {}).get("combined_signal") or "").upper()
+        close = item.get("close")
+        pivots = ((item.get("daily_pivots") or {}).get("classic") or {})
+        nxt = self._next_level(close, pivots, signal)
+        closes = [b["close"] for b in series if b.get("close")]
+        avg_move = None
+        if len(closes) >= 2:
+            tail = closes[-21:]
+            moves = [abs(tail[i] / tail[i - 1] - 1.0) * 100.0 for i in range(1, len(tail)) if tail[i - 1] > 0]
+            avg_move = round(sum(moves) / len(moves), 2) if moves else None
+        days_to_level = None
+        if nxt["pct"] is not None and avg_move:
+            days_to_level = round(abs(nxt["pct"]) / avg_move, 1)
+        fut_eligible = bool(item.get("is_futures_eligible"))
+        buy_th = int(cfg.get("signal_buy_threshold", 3))
+        sell_th = int(cfg.get("signal_sell_threshold", -2))
+        short_th = int(cfg.get("signal_short_threshold", -5))
+        odds = None
+        odds_note = None
+        if signal and signal != "INSUFFICIENT DATA":
+            odds = self._backtest_signal_odds(series, signal, fut_eligible, buy_th, sell_th, short_th)
+            if (odds.get("10") or {}).get("n", 0) < 10:
+                odds_note = f"Too few past signals like this one (n={odds['10']['n']} at 10 sessions) — no percentage shown."
+        return {
+            "as_of": item.get("latest_date"),
+            "current_signal": signal,
+            "next_level": nxt,
+            "avg_daily_move_pct": avg_move,
+            "days_to_level": days_to_level,
+            "odds": odds,
+            "odds_note": odds_note,
+            "bias": self._bias_label(series),
+            "method": "Counts past sessions where the same 9-factor signal fired, then the close change 5/10/20 sessions later. Futures eligibility uses today's status for all past bars. Overlapping daily samples, not independent trades; past signals do not guarantee future moves.",
+        }
+
+    @persisted_result
+    def get_muse_forecast(
+        self,
+        scope: str = "core36",
+        search: Optional[str] = None,
+        signal_filter: Optional[str] = None,
+        symbols: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Muse Forecast: the 36-ticker universe plus per-stock forecast fields.
+
+        Reuses get_universe_summary for the base items, then enriches each with
+        next pivot level, days-to-level, backtested odds for the current signal
+        and a short-term bias label, all from the real imported daily bars.
+        No price is predicted; odds are counts of past same-signal outcomes.
+        """
+        cfg = self.repo.get_settings()
+        uni = self.get_universe_summary(scope=scope, search=search, signal_filter=signal_filter, symbols=symbols)
+        items: List[Dict[str, Any]] = []
+        as_of = None
+        for item in uni["items"]:
+            sym = item["symbol"]
+            full = self._get_full_ticker_analysis(sym)
+            series = full.get("series") or []
+            item = dict(item)
+            item["forecast"] = self._build_muse_forecast(item, series, cfg)
+            if item["forecast"]["as_of"]:
+                as_of = item["forecast"]["as_of"]
+            items.append(item)
+        return {
+            "scope": scope,
+            "count": len(items),
+            "signal_counts": uni.get("signal_counts", {}),
+            "as_of": as_of,
+            "items": items,
+        }
