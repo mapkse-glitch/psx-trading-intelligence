@@ -56,6 +56,10 @@ def _seed():
             ('RND', '2026-11-27', 1000, 1001, 999, 999.99, 1000),
         ]:
             _bar(c, *args)
+        # NVL has no avg_price: value must fall back to close x volume.
+        c.execute("INSERT OR IGNORE INTO company_reference(list_name,symbol,company,sector) VALUES ('SEL_COMP_LIST','NVL','NVL Test Ltd','Technology')")
+        c.execute('INSERT OR IGNORE INTO equity_ohlcv(trade_date,symbol,open,high,low,close,pr_close,avg_price,volume) VALUES (?,?,?,?,?,?,?,?,?)',
+                  ('2026-11-27', 'NVL', 10, 11, 9, 10, 10, None, 500))
         c.commit()
 
 
@@ -77,8 +81,18 @@ def test_heat_map_day_week_kse100_sector():
     hm = HeatMap(DB_PATH)
     day = hm.report('2026-11-27', 'day', 'all')
     assert day['status'] == 'OK' and day['as_of'] == '2026-11-27'
-    assert day['counts']['up'] == 3 and day['counts']['down'] == 1 and day['counts']['unchanged'] == 3
+    assert day['counts']['up'] == 3 and day['counts']['down'] == 1 and day['counts']['unchanged'] == 4
     assert abs(next(m for m in day['members'] if m['symbol'] == 'AAA')['pct'] - 10.0) < 1e-9
+    # Treemap sizing fields: volume is today's traded shares, value is
+    # volume x avg_price (AAA avg (112+99)/2 = 105.5); NVL has no avg_price
+    # so its value falls back to close x volume; DDD has no bar that day.
+    aaa = next(m for m in day['members'] if m['symbol'] == 'AAA')
+    assert aaa['volume'] == 1000 and abs(aaa['value'] - 105500.0) < 1e-9
+    nvl = next(m for m in day['members'] if m['symbol'] == 'NVL')
+    assert nvl['volume'] == 500 and abs(nvl['value'] - 5000.0) < 1e-9
+    assert day['counts']['total'] == 8 and day['counts']['with_data'] == 8
+    k_all = hm.report('2026-11-27', 'day', 'kse100')
+    assert next(m for m in k_all['members'] if m['symbol'] == 'AAA')['volume'] == 1000
     # A -0.001% move displays as 0.00% and counts as unchanged, not down.
     assert abs(next(m for m in day['members'] if m['symbol'] == 'RND')['pct'] + 0.001) < 1e-9
     assert day['counts']['down'] == 1
@@ -96,6 +110,9 @@ def test_heat_map_day_week_kse100_sector():
     assert [m['symbol'] for m in s['members']] == ['CCC', 'EEE', 'DDD']
     assert s['counts']['no_data'] == 1 and s['counts']['unchanged'] == 2
     assert any(x['sector'] == 'Commercial Banks' for x in s['sectors'])
+    # DDD has no bar on the chosen date: no volume, no value, no data.
+    ddd = next(m for m in s['members'] if m['symbol'] == 'DDD')
+    assert ddd['volume'] is None and ddd['value'] is None and ddd['pct'] is None
 
 
 def test_heat_map_validation():
