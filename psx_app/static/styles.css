@@ -1573,6 +1573,19 @@ body{font-size:15px;line-height:1.5}
 
 /* Quick View movement, volume and breakout details. */
 .quick-move1346 p + p {margin-top:8px}
+.quick-move1346 small{display:block;margin-top:8px;color:var(--text-muted);line-height:1.5}
+
+/* Heat Map tab: price-change tiles, grouped by sector. */
+.heat-filter1350{align-items:flex-end;flex-wrap:wrap}
+.heat-summary1350 p{margin:8px 0 0;line-height:1.5}
+.heat-group1350{margin-bottom:20px}
+.heat-grid1350{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.heat-tile1350{display:flex;flex-direction:column;gap:2px;align-items:flex-start;min-width:0;padding:10px 12px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-card-alt);color:var(--text-main);cursor:pointer;font:inherit;text-align:left;overflow-wrap:anywhere}
+.heat-tile1350 b{font-size:.92rem}
+.heat-tile1350 span{font-size:.85rem}
+.heat-legend1350{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;color:var(--text-muted)}
+.heat-legend1350 i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+@media(max-width:650px){.heat-grid1350{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}}
 .quick-side1347 {grid-template-rows:auto 1fr auto}
 .quick-volume-grid1348 {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .quick-volume-grid1348 div {min-width:0;display:flex;flex-direction:column;gap:6px}

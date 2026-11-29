@@ -52,6 +52,15 @@ function quickSessionUpdate1346(input){
  const sign=result.change>0?'+':'',tone=pnlClass(result.change);
  out.innerHTML=`<strong>${h(fmtInt(result.n))} ${result.n===1?'session':'sessions'}</strong> · ${quickDate1343(result.start)} – ${quickDate1343(result.end)} · Previous close: ${quickDate1343(result.baseline)}<br><span class="${tone}">Net change: <b>${sign}${h(fmtNum(result.change))}</b> · <b>${sign}${h(fmtNum(result.pct))}%</b></span>`;
 }
+function quickUnusualText1346(u){
+ const side=u.side==='upper'?'Upper':'Lower';
+ const prevSide=u.previous_side==='upper'?'upper':'lower';
+ if(u.kind==='both_locks')return `Both locks touched in one session — high ${quickVal1343(u.high)} reached the estimated upper lock ${quickVal1343(u.upper_limit)}, low ${quickVal1343(u.low)} reached the estimated lower lock ${quickVal1343(u.lower_limit)}.`;
+ if(u.kind==='upper_lock_negative_close')return `Touched the estimated upper lock ${quickVal1343(u.upper_limit)} but closed negative at ${quickVal1343(u.close)} (${u.change_pct>0?'+':''}${h(fmtNum(u.change_pct))}% vs previous close ${quickVal1343(u.previous)}).`;
+ if(u.kind==='lower_lock_positive_close')return `Touched the estimated lower lock ${quickVal1343(u.lower_limit)} but closed positive at ${quickVal1343(u.close)} (${u.change_pct>0?'+':''}${h(fmtNum(u.change_pct))}% vs previous close ${quickVal1343(u.previous)}).`;
+ if(u.kind==='lock_flip')return `Flipped from a ${prevSide} lock on ${quickDate1343(u.previous_date)} to a ${side.toLowerCase()} lock.`;
+ return 'Unusual price movement.';
+}
 function quickMovementCard1346(r){
  const m=quickMovement1346(r.closes||[]),name=h(r.symbol);
  let text='Movement unavailable',tone='';
@@ -61,7 +70,24 @@ function quickMovementCard1346(r){
   text=`${m.status==='positive'?'Positive':'Negative'} for ${m.partial?'at least ':''}${fmtInt(m.count)} consecutive trading ${m.count===1?'session':'sessions'}`;
  }
  const rev=m.reversal?`<p class="${tone}">After ${m.reversal.partial?'at least ':''}${fmtInt(m.reversal.count)} consecutive ${m.reversal.status} ${m.reversal.count===1?'session':'sessions'}, turned ${m.status} in the latest session.</p>`:'';
- return `<section class="card quick-move1346"><div class="card-header"><h3>Continuous Movement</h3></div><p class="${tone}"><b>${name}</b> — ${h(text)}</p>${rev}</section>`;
+ const la=r.lock_analysis||null;
+ let locks='';
+ if(la){
+  for(const s of la.streaks||[]){
+   const side=s.side==='upper'?'Upper':'Lower',st=s.side==='upper'?'pos':'neg';
+   locks+=s.count>=2
+    ?`<p class="${st}"><b>${name}</b> — ${side} lock for ${s.partial?'at least ':''}${fmtInt(s.count)} consecutive trading sessions (${quickDate1343(s.start)} – ${quickDate1343(s.end)}).</p>`
+    :`<p class="${st}"><b>${name}</b> — touched the ${side.toLowerCase()} lock in the latest session (${quickDate1343(s.end)}).</p>`;
+  }
+  if(la.ended){
+   const side=la.ended.side==='upper'?'Upper':'Lower';
+   locks+=`<p><b>${name}</b> — ${side}-lock run of ${la.ended.partial?'at least ':''}${fmtInt(la.ended.count)} sessions ended on ${quickDate1343(la.ended.end)}.</p>`;
+  }
+  const unusual=(la.unusual||[]).map(u=>`<p class="quick-unusual1346"><b>Unusual movement</b> · ${quickDate1343(u.date)} — ${h(quickUnusualText1346(u))}</p>`).join('');
+  locks+=unusual||(la.scanned?`<p class="quick-muted1349">No unusual price movement in the last ${fmtInt(la.scanned)} stored sessions.</p>`:'');
+  locks+='<small>Locks are estimated from the previous close: 10% or PKR 1, whichever is greater. Price movement only; volume is not used here.</small>';
+ }
+ return `<section class="card quick-move1346"><div class="card-header"><h3>Continuous Movement</h3></div><p class="${tone}"><b>${name}</b> — ${h(text)}</p>${rev}${locks}</section>`;
 }
 function quickVolume1348(v){
  const change=v?.change_pct, diff=v?.difference, tone=diff==null?'':diff>0?'semantic-high1322':diff<0?'semantic-low1322':'';
