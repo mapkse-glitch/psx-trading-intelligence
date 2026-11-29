@@ -82,6 +82,8 @@ const state = {
     selectedSymbol: "ATRL",
     search: "",
     signalFilter: "ALL",
+    screenerSort: { key: null, dir: -1 },
+    screenerItems: [],
   },
   selectedDoc: "CLOUD_HOSTING_AND_SYNC_GUIDE.md",
 };
@@ -2148,6 +2150,8 @@ async function renderTechnicalLegacy(container) {
     const qs = new URLSearchParams({ scope });
     if (t.signalFilter && t.signalFilter !== "ALL") qs.set("signal_filter", t.signalFilter);
     const uni = await apiGet(`/api/technical/universe?${qs.toString()}`);
+    state.technical.screenerItems = uni.items;
+    const sortInd1351 = (k) => { const st = state.technical.screenerSort || {}; return st.key === k ? (st.dir === 1 ? "▲" : "▼") : ""; };
 
     bodyHtml = `
       <div class="filter-bar">
@@ -2179,45 +2183,37 @@ async function renderTechnicalLegacy(container) {
             <div class="card-subtitle">Click any ticker row to open its full 9-Factor Signal Deep-Dive, Daily/Weekly Pivots &amp; Interactive Chart</div>
           </div>
         </div>
+        ${screenerSummary1351(uni.items)}
         <div class="table-wrap">
-          <table class="data-table" id="uniSummaryTable">
+          <table class="data-table" id="uniSummaryTable" style="border-collapse:separate;border-spacing:0;font-size:11.8px">
             <thead>
               <tr>
-                <th>Symbol</th><th class="num">Close</th><th class="num">Chg %</th><th class="num">RSI(14)</th><th>RSI Zone</th>
-                <th class="num">Pivot (P)</th><th class="num">R1</th><th class="num">S1</th>
-                <th class="num">W-Pivot</th><th class="num">MACD</th><th class="num">MACD Sig</th>
-                <th class="num">EMA 9/21/50</th><th class="num">ADX(14)</th><th class="num">Score</th><th>Action / Combined Signal</th>
+                <th data-sort="symbol" onclick="screenerSort1351('symbol')" style="cursor:pointer;position:sticky;left:0;background:#152544;z-index:4;box-shadow:1px 0 0 var(--separator-color)" title="Click a row to open the deep dive. History shown on hover.">Symbol <span class="screener-sort-ind">${sortInd1351("symbol")}</span></th>
+                <th class="num" data-sort="close" onclick="screenerSort1351('close')" style="cursor:pointer" title="Latest close in PKR">Close (PKR) <span class="screener-sort-ind">${sortInd1351("close")}</span></th>
+                <th class="num" data-sort="chg" onclick="screenerSort1351('chg')" style="cursor:pointer" title="Day change vs previous close">Chg % <span class="screener-sort-ind">${sortInd1351("chg")}</span></th>
+                <th class="num" data-sort="rsi" onclick="screenerSort1351('rsi')" style="cursor:pointer" title="Wilder RSI(14)">RSI(14) <span class="screener-sort-ind">${sortInd1351("rsi")}</span></th>
+                <th data-sort="zone" onclick="screenerSort1351('zone')" style="cursor:pointer" title="OVERSOLD below 30 · WEAK 30–45 · NEUTRAL 45–55 · STRONG 55–70 · OVERBOUGHT above 70">RSI Zone <span class="screener-sort-ind">${sortInd1351("zone")}</span></th>
+                <th class="num" data-sort="pivot" onclick="screenerSort1351('pivot')" style="cursor:pointer" title="Daily classic pivot">Daily P <span class="screener-sort-ind">${sortInd1351("pivot")}</span></th>
+                <th class="num" data-sort="r1" onclick="screenerSort1351('r1')" style="cursor:pointer" title="Daily classic resistance 1">R1 <span class="screener-sort-ind">${sortInd1351("r1")}</span></th>
+                <th class="num" data-sort="r2" onclick="screenerSort1351('r2')" style="cursor:pointer" title="Daily classic resistance 2">R2 <span class="screener-sort-ind">${sortInd1351("r2")}</span></th>
+                <th class="num" data-sort="s1" onclick="screenerSort1351('s1')" style="cursor:pointer" title="Daily classic support 1">S1 <span class="screener-sort-ind">${sortInd1351("s1")}</span></th>
+                <th class="num" data-sort="s2" onclick="screenerSort1351('s2')" style="cursor:pointer" title="Daily classic support 2">S2 <span class="screener-sort-ind">${sortInd1351("s2")}</span></th>
+                <th class="num" data-sort="wpivot" onclick="screenerSort1351('wpivot')" style="cursor:pointer" title="Previous completed week pivot">Weekly P <span class="screener-sort-ind">${sortInd1351("wpivot")}</span></th>
+                <th class="num" data-sort="toR1" onclick="screenerSort1351('toR1')" style="cursor:pointer" title="% distance from close up to daily R1 and down to daily S1">To R1 / S1 <span class="screener-sort-ind">${sortInd1351("toR1")}</span></th>
+                <th class="num" data-sort="macd" onclick="screenerSort1351('macd')" style="cursor:pointer" title="MACD(12,26,9) line">MACD <span class="screener-sort-ind">${sortInd1351("macd")}</span></th>
+                <th class="num" data-sort="macdSig" onclick="screenerSort1351('macdSig')" style="cursor:pointer" title="MACD signal line">MACD Sig <span class="screener-sort-ind">${sortInd1351("macdSig")}</span></th>
+                <th class="num" data-sort="ema" onclick="screenerSort1351('ema')" style="cursor:pointer" title="Exponential moving averages 9 / 21 / 50">EMA 9/21/50 <span class="screener-sort-ind">${sortInd1351("ema")}</span></th>
+                <th class="num" data-sort="adx" onclick="screenerSort1351('adx')" style="cursor:pointer" title="Trend strength; 20 or more is a trend">ADX(14) <span class="screener-sort-ind">${sortInd1351("adx")}</span></th>
+                <th class="num" data-sort="score" onclick="screenerSort1351('score')" style="cursor:pointer" title="9-factor composite score">Score <span class="screener-sort-ind">${sortInd1351("score")}</span></th>
+                <th data-sort="action" onclick="screenerSort1351('action')" style="cursor:pointer;position:sticky;right:0;background:#152544;z-index:4;box-shadow:-1px 0 0 var(--separator-color)" title="Combined signal">Action / Combined Signal <span class="screener-sort-ind">${sortInd1351("action")}</span></th>
               </tr>
             </thead>
             <tbody>
-              ${uni.items.map((item) => {
-                const dp = item.daily_pivots.classic;
-                const wp = item.weekly_pivots?.pivots || {};
-                const act = item.signal.action;
-                const bCls = act === "BUY" ? "badge-green" : (act === "SELL" || act === "SHORT SELL" ? "badge-red" : "badge-amber");
-                return `
-                  <tr style="cursor:pointer" data-symbol="${item.symbol}" data-label="${item.display_label}" onclick="openTickerDeepDive('${item.symbol}')">
-                    <td><b>${item.display_label}</b><br><small>${fmtDate(item.first_date)} → ${fmtDate(item.latest_date)}<br>${fmtInt(item.bars_count)} sessions • ${item.data_freshness?.status || "UNKNOWN"}</small></td>
-                    <td class="num">${fmtNum(item.close)}</td>
-                    <td class="num ${pnlClass(item.change_pct)}">${fmtPct(item.change_pct, false)}</td>
-                    <td class="num">${fmtNum(item.rsi14)}</td>
-                    <td>${item.rsi_zone}</td>
-                    <td class="num">${fmtNum(dp.P)}</td>
-                    <td class="num">${fmtNum(dp.R1)}</td>
-                    <td class="num">${fmtNum(dp.S1)}</td>
-                    <td class="num">${fmtNum(wp.P)}</td>
-                    <td class="num">${fmtNum(item.macd)}</td>
-                    <td class="num">${fmtNum(item.macd_sig)}</td>
-                    <td class="num">${fmtNum(item.ema9, 1)} / ${fmtNum(item.ema21, 1)} / ${fmtNum(item.ema50, 1)}</td>
-                    <td class="num">${fmtNum(item.adx14)}</td>
-                    <td class="num ${pnlClass(item.signal.score)}">${item.signal.score > 0 ? "+" : ""}${item.signal.score}/9<br><small>${item.valid_indicators ?? 9} valid indicators</small></td>
-                    <td><span class="badge ${bCls}">${item.signal.combined_signal}</span><br><small>${escapeHtml(item.signal.trade_plan?.status || "NO TRADE")}</small></td>
-                  </tr>
-                `;
-              }).join("")}
+              ${screenerSortedItems1351(uni.items).map(screenerRow1351).join("")}
             </tbody>
           </table>
         </div>
+        <p class="panels-note1321" style="margin:10px 4px 2px">Rules: BUY needs score +3 or more with close above EMA21. SELL at -2 or less. SHORT SELL at -5 or less, futures-eligible, ADX 20 or more with -DI above +DI. RSI zones: OVERSOLD below 30, WEAK 30–45, NEUTRAL 45–55, STRONG 55–70, OVERBOUGHT above 70. NO TRADE means the trade plan does not offer at least 1.5:1 reward-to-risk; SELL means reduce a holding, not open a short.</p>
       </div>
     `;
   } else if (t.subtab === "deep_dive") {
@@ -2362,6 +2358,165 @@ async function renderTechnicalLegacy(container) {
 
 // Live client-side ticker filtering — typing NEVER triggers a submit or page
 // re-render, so the full symbol can always be typed without losing focus.
+/* Stock screener (07) presentation helpers. Signal logic and thresholds are
+   unchanged; only how the 36/all-stocks table reads is changed here. */
+function screenerRsiZone1351(r) {
+  if (r === null || r === undefined || Number.isNaN(Number(r))) return "NO DATA";
+  const v = Number(r);
+  if (v <= 30) return "OVERSOLD";
+  if (v < 45) return "WEAK";
+  if (v < 55) return "NEUTRAL";
+  if (v < 70) return "STRONG";
+  return "OVERBOUGHT";
+}
+function screenerWhyPhrase1351(f) {
+  const ind = f.indicator || "";
+  const up = f.vote > 0;
+  if (ind.indexOf("MACD") === 0) return up ? "MACD bullish" : "MACD bearish";
+  if (ind.indexOf("RSI") === 0) return up ? "RSI oversold" : "RSI overbought";
+  if (ind.indexOf("Bollinger") === 0) return up ? "upper Bollinger" : "lower Bollinger";
+  if (ind.indexOf("EMA") === 0) return (up ? "above " : "below ") + ind;
+  if (ind.indexOf("Daily TP") === 0) return up ? "above pivot" : "below pivot";
+  if (ind.indexOf("ADX") === 0) return up ? "strong uptrend" : "strong downtrend";
+  return ind;
+}
+function screenerWhy1351(item) {
+  const bd = (item.signal && item.signal.indicator_breakdown) || [];
+  const act = ((item.signal && item.signal.combined_signal) || "").toUpperCase();
+  const dir = act === "BUY" ? 1 : (act === "SELL" || act === "SHORT SELL" ? -1 : 0);
+  const nz = bd.filter((f) => f.vote !== 0 && f.vote !== null && f.vote !== undefined);
+  let ordered;
+  if (dir !== 0) {
+    ordered = [...nz.filter((f) => Math.sign(f.vote) === dir), ...nz.filter((f) => Math.sign(f.vote) !== dir)];
+  } else {
+    const pos = nz.filter((f) => f.vote > 0), neg = nz.filter((f) => f.vote < 0);
+    ordered = [];
+    for (let i = 0; i < Math.max(pos.length, neg.length); i++) {
+      if (pos[i]) ordered.push(pos[i]);
+      if (neg[i]) ordered.push(neg[i]);
+    }
+  }
+  return ordered.slice(0, 3).map(screenerWhyPhrase1351).join(" · ");
+}
+function screenerSortVal1351(it, key) {
+  const dp = (it.daily_pivots && it.daily_pivots.classic) || {};
+  const wp = (it.weekly_pivots && it.weekly_pivots.pivots) || {};
+  const act = ((it.signal && it.signal.combined_signal) || "").toUpperCase();
+  switch (key) {
+    case "symbol": return it.symbol || "";
+    case "close": return it.close;
+    case "chg": return it.change_pct;
+    case "rsi": return it.rsi14;
+    case "zone": return it.rsi14;
+    case "pivot": return dp.P;
+    case "r1": return dp.R1;
+    case "r2": return dp.R2;
+    case "s1": return dp.S1;
+    case "s2": return dp.S2;
+    case "wpivot": return wp.P;
+    case "toR1": return (dp.R1 != null && it.close) ? (dp.R1 - it.close) / it.close * 100 : null;
+    case "macd": return it.macd;
+    case "macdSig": return it.macd_sig;
+    case "ema": return it.ema21;
+    case "adx": return it.adx14;
+    case "score": return it.signal ? it.signal.score : null;
+    case "action": return { "BUY": 3, "HOLD / NEUTRAL": 2, "SELL": 1, "SHORT SELL": 0 }[act] ?? -1;
+    default: return null;
+  }
+}
+function screenerSortedItems1351(items) {
+  const st = state.technical.screenerSort || { key: null, dir: -1 };
+  if (!st.key) return items.slice();
+  return items.slice().sort((a, b) => {
+    const va = screenerSortVal1351(a, st.key), vb = screenerSortVal1351(b, st.key);
+    if (va == null && vb == null) return 0;
+    if (va == null) return 1;
+    if (vb == null) return -1;
+    if (typeof va === "string") return st.dir * va.localeCompare(vb);
+    return st.dir * (va - vb);
+  });
+}
+function screenerSort1351(key) {
+  const st = state.technical.screenerSort || { key: null, dir: -1 };
+  if (st.key === key) { st.dir = -st.dir; }
+  else { st.key = key; st.dir = (key === "symbol" ? 1 : -1); }
+  state.technical.screenerSort = st;
+  const tb = document.querySelector("#uniSummaryTable tbody");
+  if (tb) tb.innerHTML = screenerSortedItems1351(state.technical.screenerItems || []).map(screenerRow1351).join("");
+  document.querySelectorAll("#uniSummaryTable th[data-sort]").forEach((th) => {
+    const ind = th.querySelector(".screener-sort-ind");
+    if (ind) ind.textContent = (th.getAttribute("data-sort") === key) ? (st.dir === 1 ? "▲" : "▼") : "";
+  });
+  applyUniverseClientFilter();
+}
+function screenerSummary1351(items) {
+  let buy = 0, sell = 0, hold = 0, short = 0;
+  let strongest = null, weakest = null, rsiMin = null, rsiMax = null;
+  for (const it of items) {
+    const a = ((it.signal && it.signal.combined_signal) || "").toUpperCase();
+    if (a === "BUY") buy++;
+    else if (a === "SELL") sell++;
+    else if (a === "SHORT SELL") short++;
+    else hold++;
+    const s = it.signal ? it.signal.score : null;
+    if (s !== null && s !== undefined) {
+      if (!strongest || s > strongest.score) strongest = { sym: it.symbol, score: s };
+      if (!weakest || s < weakest.score) weakest = { sym: it.symbol, score: s };
+    }
+    const r = it.rsi14;
+    if (r !== null && r !== undefined && !Number.isNaN(Number(r))) {
+      if (!rsiMin || r < rsiMin.r) rsiMin = { sym: it.symbol, r };
+      if (!rsiMax || r > rsiMax.r) rsiMax = { sym: it.symbol, r };
+    }
+  }
+  const fmtScore = (x) => x ? `${x.sym} ${x.score > 0 ? "+" : ""}${x.score}/9` : "—";
+  return `<div style="font-size:12px;line-height:1.9"><span class="pos"><b>BUY ${buy}</b></span> · <span class="neg"><b>SELL ${sell}</b></span> · <b>HOLD ${hold}</b> · <span class="neg"><b>SHORT SELL ${short}</b></span> &nbsp;|&nbsp; Strongest: <b>${escapeHtml(fmtScore(strongest))}</b> · Weakest: <b>${escapeHtml(fmtScore(weakest))}</b> &nbsp;|&nbsp; RSI low: <b>${rsiMin ? escapeHtml(rsiMin.sym + " " + fmtNum(rsiMin.r)) : "—"}</b> · RSI high: <b>${rsiMax ? escapeHtml(rsiMax.sym + " " + fmtNum(rsiMax.r)) : "—"}</b></div>`;
+}
+function screenerRow1351(item) {
+  const dp = item.daily_pivots.classic;
+  const wp = item.weekly_pivots?.pivots || {};
+  const act = item.signal.action;
+  const bCls = act === "BUY" ? "badge-green" : (act === "SELL" || act === "SHORT SELL" ? "badge-red" : "badge-amber");
+  const zone = screenerRsiZone1351(item.rsi14);
+  const zoneCls = zone === "STRONG" ? "badge-green" : (zone === "OVERSOLD" || zone === "OVERBOUGHT" ? "badge-red" : (zone === "WEAK" ? "badge-amber" : ""));
+  const rsi = item.rsi14;
+  const rsiBar = (rsi === null || rsi === undefined) ? "" : `<div title="RSI(14) ${fmtNum(rsi)}" style="width:56px;height:6px;background:var(--bg-card-alt);border-radius:3px;overflow:hidden;margin-top:3px"><div style="width:${Math.max(0, Math.min(100, Number(rsi)))}%;height:100%;background:${zone === "OVERSOLD" || zone === "OVERBOUGHT" ? "var(--neg-red)" : (zone === "WEAK" ? "var(--warn-amber)" : "var(--pos-green)")}"></div></div>`;
+  const toR1 = (dp.R1 != null && item.close) ? (dp.R1 - item.close) / item.close * 100 : null;
+  const toS1 = (dp.S1 != null && item.close) ? (dp.S1 - item.close) / item.close * 100 : null;
+  const why = screenerWhy1351(item);
+  const tp = item.signal.trade_plan;
+  let planHtml = "";
+  if (tp) {
+    if (tp.status === "VALID") planHtml = `<small class="pos">Trade plan valid · RR ${fmtNum(tp.risk_reward, 2)}:1</small>`;
+    else if (tp.reason) planHtml = `<small title="${escapeHtml(tp.reason)}">No trade — ${escapeHtml(tp.reason)}</small>`;
+  }
+  const histTitle = `${fmtDate(item.first_date)} → ${fmtDate(item.latest_date)} · ${fmtInt(item.bars_count)} sessions · ${item.data_freshness?.status || "UNKNOWN"}`;
+  const stickyL = "position:sticky;left:0;background:var(--bg-card);z-index:2;box-shadow:1px 0 0 var(--separator-color)";
+  const stickyR = "position:sticky;right:0;background:var(--bg-card);z-index:2;box-shadow:-1px 0 0 var(--separator-color);white-space:normal;min-width:200px";
+  const emaCell = (v, lbl) => `<span style="color:var(--text-muted);font-size:10px">${lbl}&nbsp;</span>${v == null ? "—" : fmtNum(v, 1)}`;
+  return `
+                  <tr style="cursor:pointer" data-symbol="${item.symbol}" data-label="${item.display_label}" title="${escapeHtml(histTitle)}" onclick="openTickerDeepDive('${item.symbol}')">
+                    <td style="${stickyL}"><b>${item.symbol}</b>${item.bars_count < 1000 ? ` <span class="badge badge-amber" title="Only ${fmtInt(item.bars_count)} sessions of history — indicators use less data than the 2,600+ session majority.">short history</span>` : ""}${item.company ? `<br><small style="color:var(--text-muted)">${escapeHtml(item.company)}</small>` : ""}</td>
+                    <td class="num">${fmtNum(item.close)}</td>
+                    <td class="num ${pnlClass(item.change_pct)}">${fmtPct(item.change_pct, false)}</td>
+                    <td class="num">${fmtNum(item.rsi14)}${rsiBar}</td>
+                    <td>${zoneCls ? `<span class="badge ${zoneCls}">${zone}</span>` : zone}</td>
+                    <td class="num">${fmtNum(dp.P)}</td>
+                    <td class="num">${fmtNum(dp.R1)}</td>
+                    <td class="num">${fmtNum(dp.R2)}</td>
+                    <td class="num">${fmtNum(dp.S1)}</td>
+                    <td class="num">${fmtNum(dp.S2)}</td>
+                    <td class="num">${fmtNum(wp.P)}</td>
+                    <td class="num" title="Distance from close up to daily R1 and down to daily S1">${toR1 == null ? "—" : fmtPct(toR1, false)} / ${toS1 == null ? "—" : fmtPct(toS1, false)}</td>
+                    <td class="num">${fmtNum(item.macd)}</td>
+                    <td class="num">${fmtNum(item.macd_sig)}</td>
+                    <td class="num">${emaCell(item.ema9, "9")} · ${emaCell(item.ema21, "21")} · ${emaCell(item.ema50, "50")}</td>
+                    <td class="num">${fmtNum(item.adx14)}</td>
+                    <td class="num ${pnlClass(item.signal.score)}">${item.signal.score > 0 ? "+" : ""}${item.signal.score}/9${(item.valid_indicators ?? 9) < 9 ? `<br><small>${item.valid_indicators} valid indicators</small>` : ""}</td>
+                    <td style="${stickyR}"><span class="badge ${bCls}">${item.signal.combined_signal}</span>${why ? `<br><small style="color:var(--text-muted)">${escapeHtml(why)}</small>` : ""}${planHtml ? `<br>${planHtml}` : ""}</td>
+                  </tr>
+                `;
+}
 function onUniverseSearchInput(val) {
   state.technical.search = val;
   applyUniverseClientFilter();
