@@ -21,6 +21,8 @@ def _seed():
             ('SEL_COMP_LIST', 'DDD', 'DDD Bank Ltd', 'Commercial Banks'),
             ('SEL_COMP_LIST', 'LOCK', 'Lock Test Ltd', 'Technology'),
             ('SEL_COMP_LIST', 'STRK', 'Streak Test Ltd', 'Technology'),
+            ('SEL_COMP_LIST', 'RND', 'RND Test Ltd', 'Technology'),
+            ('SECTORWISE', 'EEE', 'EEE Bank Ltd', 'Commercial Banks'),
             ('KSE100', 'AAA', 'AAA Tech Ltd', 'Technology'),
             ('KSE100', 'BBB', 'BBB Tech Ltd', 'Technology'),
         ]:
@@ -49,6 +51,9 @@ def _seed():
             ('CCC', '2026-11-20', 100, 101, 99, 100, 99),
             ('CCC', '2026-11-27', 100, 101, 99, 100, 100),
             ('DDD', '2026-11-20', 50, 51, 49, 50, 49),
+            ('EEE', '2026-11-20', 50, 51, 49, 50, 49),
+            ('EEE', '2026-11-27', 50, 51, 49, 50, 50),
+            ('RND', '2026-11-27', 1000, 1001, 999, 999.99, 1000),
         ]:
             _bar(c, *args)
         c.commit()
@@ -72,8 +77,12 @@ def test_heat_map_day_week_kse100_sector():
     hm = HeatMap(DB_PATH)
     day = hm.report('2026-11-27', 'day', 'all')
     assert day['status'] == 'OK' and day['as_of'] == '2026-11-27'
-    assert day['counts']['up'] == 3 and day['counts']['down'] == 1 and day['counts']['unchanged'] == 1
+    assert day['counts']['up'] == 3 and day['counts']['down'] == 1 and day['counts']['unchanged'] == 3
     assert abs(next(m for m in day['members'] if m['symbol'] == 'AAA')['pct'] - 10.0) < 1e-9
+    # A -0.001% move displays as 0.00% and counts as unchanged, not down.
+    assert abs(next(m for m in day['members'] if m['symbol'] == 'RND')['pct'] + 0.001) < 1e-9
+    assert day['counts']['down'] == 1
+    assert next(x for x in day['sectors'] if x['sector'] == 'Commercial Banks')['symbols'] == 3
     # A non-trading date snaps to the nearest stored date on or before it.
     assert hm.report('2026-11-28', 'day', 'all')['as_of'] == '2026-11-27'
     wk = hm.report('2026-11-27', 'week', 'all')
@@ -82,8 +91,10 @@ def test_heat_map_day_week_kse100_sector():
     k = hm.report('2026-11-27', 'day', 'kse100')
     assert k['membership'] == 2 and [m['symbol'] for m in k['members']] == ['AAA', 'BBB']
     s = hm.report('2026-11-27', 'day', 'sector', 'Commercial Banks')
-    assert [m['symbol'] for m in s['members']] == ['CCC', 'DDD']
-    assert s['counts']['no_data'] == 1 and s['counts']['unchanged'] == 1
+    # The whole sector, not just its selected-list members: EEE is only in
+    # the sectorwise reference, yet it belongs in the sector heat map.
+    assert [m['symbol'] for m in s['members']] == ['CCC', 'EEE', 'DDD']
+    assert s['counts']['no_data'] == 1 and s['counts']['unchanged'] == 2
     assert any(x['sector'] == 'Commercial Banks' for x in s['sectors'])
 
 
