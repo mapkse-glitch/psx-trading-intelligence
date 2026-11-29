@@ -84,6 +84,8 @@ const state = {
     signalFilter: "ALL",
     screenerSort: { key: null, dir: -1 },
     screenerItems: [],
+    forecastSort: { key: null, dir: -1 },
+    forecastItems: [],
   },
   selectedDoc: "CLOUD_HOSTING_AND_SYNC_GUIDE.md",
 };
@@ -2145,6 +2147,66 @@ async function renderTechnicalLegacy(container) {
       ${buildTradingIdeasCardHtml(ideasRes, filtersMeta)}
       ${buildAutomatedAnalystCardHtml(analystRes)}
     `;
+  } else if (t.subtab === "museForecast") {
+    const qs = new URLSearchParams({ scope: "core36" });
+    if (t.signalFilter && t.signalFilter !== "ALL") qs.set("signal_filter", t.signalFilter);
+    const fc = await apiGet(`/api/technical/muse-forecast?${qs.toString()}`);
+    state.technical.forecastItems = fc.items;
+    const sortInd1355 = (k) => { const st = state.technical.forecastSort || {}; return st.key === k ? (st.dir === 1 ? "▲" : "▼") : ""; };
+
+    bodyHtml = `
+      <div class="filter-bar">
+        <div class="filter-group">
+          <label>Search Ticker:</label>
+          <input type="text" id="uniSearchInput" value="${t.search}" placeholder="Type full symbol freely — filters live, never auto-enters (e.g. ATRL, MLCF or MLF)..." style="width:230px;" oninput="onUniverseSearchInput(this.value)" />
+          <span id="uniVisibleCount" style="color:var(--text-muted);font-size:11px;">${fc.count} / ${fc.count}</span>
+        </div>
+        <div class="filter-group">
+          <label>Signal Filter:</label>
+          <select onchange="state.technical.signalFilter=this.value;renderTechnicalView(document.getElementById('viewContainer'))">
+            <option value="ALL" ${t.signalFilter === "ALL" ? "selected" : ""}>ALL SIGNALS (${fc.count})</option>
+            <option value="BUY" ${t.signalFilter === "BUY" ? "selected" : ""}>BUY</option>
+            <option value="HOLD / NEUTRAL" ${t.signalFilter === "HOLD / NEUTRAL" ? "selected" : ""}>HOLD / NEUTRAL</option>
+            <option value="SELL" ${t.signalFilter === "SELL" ? "selected" : ""}>SELL</option>
+            <option value="SHORT SELL" ${t.signalFilter === "SHORT SELL" ? "selected" : ""}>SHORT SELL</option>
+          </select>
+        </div>
+        <div style="margin-left:auto;font-size:12px;color:var(--text-muted)">Based on prices through ${fmtDate(fc.as_of)}</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Muse Forecast — Core 36-Ticker Forecast Matrix</div>
+            <div class="card-subtitle">Same 36 stocks as the screener, with the next level, backtested odds for the current signal and a short-term bias. No price is predicted — click any ticker row to open its deep dive.</div>
+          </div>
+        </div>
+        ${screenerSummary1351(fc.items)}
+        <div class="table-wrap">
+          <table class="data-table" id="uniSummaryTable" style="border-collapse:separate;border-spacing:0;font-size:11.8px">
+            <thead>
+              <tr>
+                <th data-sort="symbol" onclick="forecastSort1355('symbol')" style="cursor:pointer;position:sticky;left:0;background:#152544;z-index:4;box-shadow:1px 0 0 var(--separator-color)" title="Click a row to open the deep dive. History shown on hover.">Symbol <span class="screener-sort-ind">${sortInd1355("symbol")}</span></th>
+                <th class="num" data-sort="close" onclick="forecastSort1355('close')" style="cursor:pointer" title="Latest close in PKR">Close (PKR) <span class="screener-sort-ind">${sortInd1355("close")}</span></th>
+                <th class="num" data-sort="chg" onclick="forecastSort1355('chg')" style="cursor:pointer" title="Day change vs previous close">Chg % <span class="screener-sort-ind">${sortInd1355("chg")}</span></th>
+                <th class="num" data-sort="rsi" onclick="forecastSort1355('rsi')" style="cursor:pointer" title="Wilder RSI(14)">RSI(14) <span class="screener-sort-ind">${sortInd1355("rsi")}</span></th>
+                <th data-sort="zone" onclick="forecastSort1355('zone')" style="cursor:pointer" title="OVERSOLD below 30 · WEAK 30–45 · NEUTRAL 45–55 · STRONG 55–70 · OVERBOUGHT above 70">RSI Zone <span class="screener-sort-ind">${sortInd1355("zone")}</span></th>
+                <th class="num" data-sort="score" onclick="forecastSort1355('score')" style="cursor:pointer" title="9-factor composite score">Score <span class="screener-sort-ind">${sortInd1355("score")}</span></th>
+                <th class="num" data-sort="nextLevel" onclick="forecastSort1355('nextLevel')" style="cursor:pointer" title="Next daily pivot level in the signal's direction: R2 above R1 for a BUY, S2 below S1 for a SELL/SHORT SELL, nearest of R1/S1 otherwise">Next level <span class="screener-sort-ind">${sortInd1355("nextLevel")}</span></th>
+                <th class="num" data-sort="daysToLevel" onclick="forecastSort1355('daysToLevel')" style="cursor:pointer" title="Distance to the next level divided by the average daily move of the last 20 sessions — roughly how many normal days the level is away">Days to level <span class="screener-sort-ind">${sortInd1355("daysToLevel")}</span></th>
+                <th data-sort="odds" onclick="forecastSort1355('odds')" style="cursor:pointer" title="How often past sessions that fired this same 9-factor signal moved in the signal's direction 10 sessions later. Hover for 5 and 20 sessions. Samples overlap; not independent trades.">Backtested odds (10 sessions) <span class="screener-sort-ind">${sortInd1355("odds")}</span></th>
+                <th data-sort="bias" onclick="forecastSort1355('bias')" style="cursor:pointer" title="Short-term bias from the RSI slope and MACD histogram slope over the last 5 sessions vs the 5 before">Bias <span class="screener-sort-ind">${sortInd1355("bias")}</span></th>
+                <th data-sort="action" onclick="forecastSort1355('action')" style="cursor:pointer;position:sticky;right:0;background:#152544;z-index:4;box-shadow:-1px 0 0 var(--separator-color)" title="Combined signal">Action / Combined Signal <span class="screener-sort-ind">${sortInd1355("action")}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${forecastSortedItems1355(fc.items).map(forecastRow1355).join("")}
+            </tbody>
+          </table>
+        </div>
+        <p class="panels-note1321" style="margin:10px 4px 2px">How to read this: Next level is the nearest daily pivot in the signal's direction. Days to level divides that distance by the average daily move of the last 20 sessions. Backtested odds count past sessions where this stock fired the same 9-factor signal, then how often the close moved in the signal's direction 10 sessions later (5 and 20 sessions on hover); the samples overlap and are not independent trades, and futures eligibility uses today's status for all past bars. Bias compares the last 5 sessions with the 5 before on RSI and MACD histogram. No price is predicted — past signals do not guarantee future moves. Save logs today's forecast in Saved predictions &amp; results, where it is scored after the next trading records.</p>
+      </div>
+    `;
   } else if (t.subtab === "core36" || t.subtab === "all531") {
     const scope = t.subtab === "core36" ? "core36" : "all";
     const qs = new URLSearchParams({ scope });
@@ -2353,7 +2415,7 @@ async function renderTechnicalLegacy(container) {
     </div>
     ${bodyHtml}
   `;
-  if (t.subtab === "core36" || t.subtab === "all531") applyUniverseClientFilter();
+  if (t.subtab === "core36" || t.subtab === "all531" || t.subtab === "museForecast") applyUniverseClientFilter();
 }
 
 // Live client-side ticker filtering — typing NEVER triggers a submit or page
@@ -2516,6 +2578,117 @@ function screenerRow1351(item) {
                     <td style="${stickyR}"><span class="badge ${bCls}">${item.signal.combined_signal}</span>${why ? `<br><small style="color:var(--text-muted)">${escapeHtml(why)}</small>` : ""}${planHtml ? `<br>${planHtml}` : ""}</td>
                   </tr>
                 `;
+}
+function forecastSortVal1355(it, key) {
+  const f = it.forecast || {};
+  const nl = f.next_level || {};
+  const act = ((it.signal && it.signal.combined_signal) || "").toUpperCase();
+  switch (key) {
+    case "symbol": return it.symbol || "";
+    case "close": return it.close;
+    case "chg": return it.change_pct;
+    case "rsi": return it.rsi14;
+    case "zone": return it.rsi14;
+    case "score": return it.signal ? it.signal.score : null;
+    case "nextLevel": return (nl.pct == null ? null : Math.abs(nl.pct));
+    case "daysToLevel": return f.days_to_level;
+    case "odds": { const o = (f.odds && f.odds["10"]) || null; return (o && o.pct != null && o.n >= 10) ? o.pct : null; }
+    case "bias": return { "Strengthening": 2, "Flat": 1, "Weakening": 0 }[(f.bias && f.bias.label) || "Flat"] ?? 1;
+    case "action": return { "BUY": 3, "HOLD / NEUTRAL": 2, "SELL": 1, "SHORT SELL": 0 }[act] ?? -1;
+    default: return null;
+  }
+}
+function forecastSortedItems1355(items) {
+  const st = state.technical.forecastSort || { key: null, dir: -1 };
+  if (!st.key) return items.slice();
+  return items.slice().sort((a, b) => {
+    const va = forecastSortVal1355(a, st.key), vb = forecastSortVal1355(b, st.key);
+    if (va == null && vb == null) return 0;
+    if (va == null) return 1;
+    if (vb == null) return -1;
+    if (typeof va === "string") return st.dir * va.localeCompare(vb);
+    return st.dir * (va - vb);
+  });
+}
+function forecastSort1355(key) {
+  const st = state.technical.forecastSort || { key: null, dir: -1 };
+  if (st.key === key) { st.dir = -st.dir; }
+  else { st.key = key; st.dir = (key === "symbol" ? 1 : -1); }
+  state.technical.forecastSort = st;
+  const tb = document.querySelector("#uniSummaryTable tbody");
+  if (tb) tb.innerHTML = forecastSortedItems1355(state.technical.forecastItems || []).map(forecastRow1355).join("");
+  document.querySelectorAll("#uniSummaryTable th[data-sort]").forEach((th) => {
+    const ind = th.querySelector(".screener-sort-ind");
+    if (ind) ind.textContent = (th.getAttribute("data-sort") === key) ? (st.dir === 1 ? "▲" : "▼") : "";
+  });
+  applyUniverseClientFilter();
+}
+function forecastOddsCell1355(f) {
+  if (!f || !f.odds) return "—";
+  const o10 = f.odds["10"];
+  if (f.odds_note || o10.n < 10) return `<small title="${escapeHtml(f.odds_note || "")}">Too few cases (n=${o10.n})</small>`;
+  const word = o10.direction === "down" ? "Down" : "Up";
+  const avg = o10.avg_pct == null ? "" : ` · avg ${o10.avg_pct > 0 ? "+" : ""}${fmtNum(o10.avg_pct)}%`;
+  const tip = [5, 10, 20].map((h) => {
+    const o = f.odds[String(h)];
+    return `${h} sessions: ${o.direction === "down" ? "Down" : "Up"} ${o.pct}% (n=${o.n}, avg ${o.avg_pct > 0 ? "+" : ""}${fmtNum(o.avg_pct)}%)`;
+  }).join(" · ");
+  return `<span title="${escapeHtml(tip)}"><b>${word} ${fmtNum(o10.pct)}%</b> <small style="color:var(--text-muted)">n=${o10.n}${avg}</small></span>`;
+}
+function forecastRow1355(item) {
+  const f = item.forecast || {};
+  const nl = f.next_level || {};
+  const act = item.signal.action;
+  const bCls = act === "BUY" ? "badge-green" : (act === "SELL" || act === "SHORT SELL" ? "badge-red" : "badge-amber");
+  const zone = screenerRsiZone1351(item.rsi14);
+  const zoneCls = zone === "STRONG" ? "badge-green" : (zone === "OVERSOLD" || zone === "OVERBOUGHT" ? "badge-red" : (zone === "WEAK" ? "badge-amber" : ""));
+  const rsi = item.rsi14;
+  const rsiBar = (rsi === null || rsi === undefined) ? "" : `<div title="RSI(14) ${fmtNum(rsi)}" style="width:56px;height:6px;background:var(--bg-card-alt);border-radius:3px;overflow:hidden;margin-top:3px"><div style="width:${Math.max(0, Math.min(100, Number(rsi)))}%;height:100%;background:${zone === "OVERSOLD" || zone === "OVERBOUGHT" ? "var(--neg-red)" : (zone === "WEAK" ? "var(--warn-amber)" : "var(--pos-green)")}"></div></div>`;
+  const why = screenerWhy1351(item);
+  const tp = item.signal.trade_plan;
+  let planHtml = "";
+  if (tp) {
+    if (tp.status === "VALID") planHtml = `<small class="pos">Trade plan valid · RR ${fmtNum(tp.risk_reward, 2)}:1</small>`;
+    else if (tp.reason) planHtml = `<small title="${escapeHtml(tp.reason)}">No trade — ${escapeHtml(tp.reason)}</small>`;
+  }
+  const histTitle = `${fmtDate(item.first_date)} → ${fmtDate(item.latest_date)} · ${fmtInt(item.bars_count)} sessions · ${item.data_freshness?.status || "UNKNOWN"}`;
+  const stickyL = "position:sticky;left:0;background:var(--bg-card);z-index:2;box-shadow:1px 0 0 var(--separator-color)";
+  const stickyR = "position:sticky;right:0;background:var(--bg-card);z-index:2;box-shadow:-1px 0 0 var(--separator-color);white-space:normal;min-width:200px";
+  const nextCell = (nl.level == null) ? "—" : `<b>${nl.level}</b> ${fmtNum(nl.price)}<br><small style="color:var(--text-muted)">${nl.pct > 0 ? "+" : ""}${fmtNum(nl.pct)}% ${nl.direction}</small>`;
+  const daysCell = (f.days_to_level == null) ? "—" : `<span title="Average daily move ${fmtNum(f.avg_daily_move_pct)}% over the last 20 sessions">~${fmtNum(f.days_to_level, 1)} days</span>`;
+  const bias = f.bias || {};
+  const biasCls = bias.label === "Strengthening" ? "badge-green" : (bias.label === "Weakening" ? "badge-red" : "badge-amber");
+  const biasCell = bias.label ? `<span class="badge ${biasCls}">${bias.label}</span>${bias.evidence ? `<br><small style="color:var(--text-muted)" title="${escapeHtml(bias.evidence)}">${escapeHtml(bias.evidence)}</small>` : ""}` : "—";
+  return `
+                  <tr style="cursor:pointer" data-symbol="${item.symbol}" data-label="${item.display_label}" title="${escapeHtml(histTitle)}" onclick="openTickerDeepDive('${item.symbol}')">
+                    <td style="${stickyL}"><b>${item.symbol}</b>${item.bars_count < 1000 ? ` <span class="badge badge-amber" title="Only ${fmtInt(item.bars_count)} sessions of history — indicators use less data than the 2,600+ session majority.">short history</span>` : ""}${item.company ? `<br><small style="color:var(--text-muted)">${escapeHtml(item.company)}</small>` : ""}</td>
+                    <td class="num">${fmtNum(item.close)}</td>
+                    <td class="num ${pnlClass(item.change_pct)}">${fmtPct(item.change_pct, false)}</td>
+                    <td class="num">${fmtNum(item.rsi14)}${rsiBar}</td>
+                    <td>${zoneCls ? `<span class="badge ${zoneCls}">${zone}</span>` : zone}</td>
+                    <td class="num ${pnlClass(item.signal.score)}">${item.signal.score > 0 ? "+" : ""}${item.signal.score}/9${(item.valid_indicators ?? 9) < 9 ? `<br><small>${item.valid_indicators} valid indicators</small>` : ""}</td>
+                    <td class="num">${nextCell}</td>
+                    <td class="num">${daysCell}</td>
+                    <td>${forecastOddsCell1355(f)}</td>
+                    <td>${biasCell}</td>
+                    <td style="${stickyR}"><span class="badge ${bCls}">${item.signal.combined_signal}</span>${why ? `<br><small style="color:var(--text-muted)">${escapeHtml(why)}</small>` : ""}${planHtml ? `<br>${planHtml}` : ""}<br><button class="btn btn-secondary" style="margin-top:4px;padding:2px 8px;font-size:11px" onclick="event.stopPropagation();saveMuseForecast1355('${item.symbol}', this)">Save forecast</button></td>
+                  </tr>
+                `;
+}
+async function saveMuseForecast1355(sym, btn) {
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = "Saving…";
+  try {
+    const r = await post139("forecasts/record", { symbol: sym });
+    btn.textContent = "Saved";
+    showToast(`Forecast saved for ${sym} — data as of ${fmtDate(r.as_of)}. See Saved predictions & results.`);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = orig;
+    showToast("Forecast NOT saved: " + e.message, true);
+  }
 }
 function onUniverseSearchInput(val) {
   state.technical.search = val;

@@ -29,7 +29,7 @@ function tableRowFlags1318(records){
  return records.map(row=>({maxHigh:typeof row.high==='number'&&Number.isFinite(row.high)&&row.high===high,minLow:typeof row.low==='number'&&Number.isFinite(row.low)&&row.low===low}));
 }
 function marketRecordsTable1318(headers,rows,records){return smallTable(headers,rows,tableRowFlags1318(records));}
-function techNav139(tab){return `<div class="subtabs">${[['ideas','1. Trading Ideas Generator'],['analyst','2. Automated Technical Analyst'],['forecasts','Saved predictions & results'],['core36','Stock screener'],['deep_dive','Charts & past rule tests']].map(([id,label])=>`<button class="subtab-btn ${(tab===id||(tab==='all531'&&id==='core36'))?'active':''}" onclick="state.technical.subtab='${id}';renderTechnicalView(document.getElementById('viewContainer')).catch(e=>showToast(e.message,true))">${label}</button>`).join('')}</div>`;}
+function techNav139(tab){return `<div class="subtabs">${[['ideas','1. Trading Ideas Generator'],['analyst','2. Automated Technical Analyst'],['forecasts','Saved predictions & results'],['core36','Stock screener'],['museForecast','Muse Forecast'],['deep_dive','Charts & past rule tests']].map(([id,label])=>`<button class="subtab-btn ${(tab===id||(tab==='all531'&&id==='core36'))?'active':''}" onclick="state.technical.subtab='${id}';renderTechnicalView(document.getElementById('viewContainer')).catch(e=>showToast(e.message,true))">${label}</button>`).join('')}</div>`;}
 function skeleton139(){return '<div class="card loading139" role="status"><span></span><span></span><span></span><p>Analysing imported data…</p></div>';}
 function contractCard139(result){
  const p=result.contract,valid=p.status==='CONDITIONAL';
