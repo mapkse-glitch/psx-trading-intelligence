@@ -64,6 +64,12 @@ def quick_view_report(symbol:str):
     try:return QuickView(DB_PATH).report(symbol)
     except ValueError as error:raise HTTPException(422,str(error))
 
+@router.get('/market/heat-map')
+def heat_map_route(date:str|None=Query(None,max_length=10),period:str=Query('day',max_length=10),scope:str=Query('all',max_length=10),sector:str|None=Query(None,max_length=150)):
+    from psx_app.services.heat_map1350 import HeatMap
+    try:return HeatMap(DB_PATH).report(date,period,scope,sector)
+    except ValueError as error:raise HTTPException(422,str(error))
+
 @router.get('/market/symbol/{symbol}')
 def symbol(symbol:str,n:int=Query(50,ge=1,le=6000),end:str|None=None):return MarketExplorer(DB_PATH).symbol(symbol,n,end)
 from psx_app.services.market_panels import MarketPanels
