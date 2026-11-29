@@ -67,6 +67,27 @@ function heatMapSquarify1350(items,x,y,w,h){
  }
  return out;
 }
+function heatMapTipEl1350(){
+ let t=document.getElementById('heatTip1350');
+ if(!t){
+  t=document.createElement('div');t.id='heatTip1350';
+  t.style.cssText='position:fixed;z-index:9999;display:none;pointer-events:none;max-width:340px;padding:8px 10px;border-radius:6px;background:#1a2233;color:#f2f5fa;border:1px solid #3a4763;font-size:12px;line-height:1.55;box-shadow:0 4px 14px rgba(0,0,0,.45);';
+  document.body.appendChild(t);
+ }
+ return t;
+}
+function heatMapShowTip1350(e,html){
+ const t=heatMapTipEl1350();
+ t.innerHTML=html;t.style.display='block';heatMapMoveTip1350(e);
+}
+function heatMapMoveTip1350(e){
+ const t=document.getElementById('heatTip1350');if(!t||t.style.display==='none')return;
+ const pad=14,x=Math.min(e.clientX+pad,window.innerWidth-t.offsetWidth-8),y=Math.min(e.clientY+pad,window.innerHeight-t.offsetHeight-8);
+ t.style.left=Math.max(8,x)+'px';t.style.top=Math.max(8,y)+'px';
+}
+function heatMapHideTip1350(){
+ const t=document.getElementById('heatTip1350');if(t)t.style.display='none';
+}
 function heatMapTileEl1350(m,rect,periodLabel){
  const pct=m.pct==null?null:Math.round(m.pct*100)/100;
  const label=heatMapLabel1350(m);
@@ -75,8 +96,12 @@ function heatMapTileEl1350(m,rect,periodLabel){
  el.style.left=Math.round(rect.x+1)+'px';el.style.top=Math.round(rect.y+1)+'px';
  el.style.width=Math.max(0,Math.round(rect.w-2))+'px';el.style.height=Math.max(0,Math.round(rect.h-2))+'px';
  const title=`${m.symbol}${m.company?' · '+m.company:''} · Close ${m.close==null?'Not available':fmtNum(m.close)} · ${periodLabel} change ${label}${m.baseline_date?' · vs '+fmtDate(m.baseline_date):''} · Volume ${m.volume==null?'Not available':fmtInt(m.volume)+' shares'} · Value ${m.value==null?'Not available':'PKR '+fmtInt(m.value)}`;
- el.title=title;el.setAttribute('aria-label',title);
- el.onclick=()=>{setExplorerSymbol(m.symbol);marketTab1321('quickView');};
+ el.setAttribute('aria-label',title);
+ const tipHtml=`<b>${h(m.symbol)}</b>${m.company?' · '+h(m.company):''}<br>Close ${m.close==null?'Not available':h(fmtNum(m.close))} · ${h(periodLabel)} change ${h(label)}${m.baseline_date?' · vs '+h(fmtDate(m.baseline_date)):''}<br>Volume ${m.volume==null?'Not available':h(fmtInt(m.volume))+' shares'} · Value ${m.value==null?'Not available':'PKR '+h(fmtInt(m.value))}`;
+ el.onmouseenter=e=>heatMapShowTip1350(e,tipHtml);
+ el.onmousemove=e=>heatMapMoveTip1350(e);
+ el.onmouseleave=()=>heatMapHideTip1350();
+ el.onclick=()=>{heatMapHideTip1350();setExplorerSymbol(m.symbol);marketTab1321('quickView');};
  if(pct==null){el.classList.add('heat-nodata1350');}
  else{const col=heatMapColor1350(pct);el.style.background=col.bg;el.style.color=col.fg;}
  if(rect.w>=52&&rect.h>=34){el.innerHTML=`<b>${h(m.symbol)}</b><span>${h(label)}</span>`;}
@@ -86,6 +111,7 @@ function heatMapTileEl1350(m,rect,periodLabel){
 function heatMapDraw1350(r,periodLabel){
  const tree=document.getElementById('heatTree1350');
  if(!tree)return;
+ heatMapHideTip1350();
  tree.innerHTML='';
  const s=heatMap1350;
  const W=tree.clientWidth,H=tree.clientHeight;
