@@ -58,7 +58,7 @@ function quickUnusualText1346(u){
  if(u.kind==='both_locks')return `Both locks touched in one session — high ${quickVal1343(u.high)} reached the estimated upper lock ${quickVal1343(u.upper_limit)}, low ${quickVal1343(u.low)} reached the estimated lower lock ${quickVal1343(u.lower_limit)}.`;
  if(u.kind==='upper_lock_negative_close')return `Touched the estimated upper lock ${quickVal1343(u.upper_limit)} but closed negative at ${quickVal1343(u.close)} (${u.change_pct>0?'+':''}${h(fmtNum(u.change_pct))}% vs previous close ${quickVal1343(u.previous)}).`;
  if(u.kind==='lower_lock_positive_close')return `Touched the estimated lower lock ${quickVal1343(u.lower_limit)} but closed positive at ${quickVal1343(u.close)} (${u.change_pct>0?'+':''}${h(fmtNum(u.change_pct))}% vs previous close ${quickVal1343(u.previous)}).`;
- if(u.kind==='lock_flip')return `Flipped from a ${prevSide} lock on ${quickDate1343(u.previous_date)} to a ${side.toLowerCase()} lock.`;
+ if(u.kind==='lock_flip')return `Flipped from ${prevSide==='upper'?'an':'a'} ${prevSide} lock on ${quickDate1343(u.previous_date)} to ${u.side==='upper'?'an':'a'} ${side.toLowerCase()} lock.`;
  return 'Unusual price movement.';
 }
 function quickMovementCard1346(r){
