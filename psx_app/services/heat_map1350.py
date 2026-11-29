@@ -12,7 +12,6 @@ reconstitutions are not modelled.
 from datetime import date, timedelta
 import math
 from psx_app.database.schema import get_connection
-from psx_app.services.market_panels import reference_name
 from psx_app.services.result_cache import persisted_result
 
 PERIODS = {'day': 'Day', 'week': 'Week', 'month': 'Month', 'quarter': 'Quarter', 'year': 'Year'}
@@ -126,20 +125,28 @@ class HeatMap:
                 as_of = max(d for d in dates if d <= requested.isoformat())
             anchor = date.fromisoformat(as_of)
             refs = _reference_map(c)
-            name = reference_name(c)
-            sectors = [dict(r) for r in c.execute(
-                'SELECT sector,COUNT(*) AS symbols FROM company_reference WHERE list_name=? GROUP BY sector ORDER BY sector', (name,))] if name else []
+            # Sector list and sector membership come from the full company
+            # reference, not the selected-companies list: a sector heat map
+            # shows the whole sector, not just its KSE-100 members.
+            sector_counts = {}
+            for r in refs.values():
+                sec = (r.get('sector') or '').strip()
+                if sec:
+                    sector_counts[sec] = sector_counts.get(sec, 0) + 1
+            sectors = [{'sector': sec, 'symbols': sector_counts[sec]} for sec in sorted(sector_counts)]
             if scope == 'kse100':
                 members = [dict(r) for r in c.execute(
                     "SELECT symbol,company,sector FROM company_reference WHERE list_name='KSE100' ORDER BY symbol")]
                 membership = len(members)
             elif scope == 'sector':
-                if not name:
+                if not refs:
                     return {'status': 'NO_REFERENCE', 'as_of': as_of, 'requested': on_date, 'first': first, 'last': last,
                             'period': period, 'scope': scope, 'sector': sector, 'sectors': [], 'members': [],
                             'counts': {'total': 0, 'with_data': 0, 'up': 0, 'down': 0, 'unchanged': 0, 'no_data': 0}}
-                members = [dict(r) for r in c.execute(
-                    'SELECT symbol,company,sector FROM company_reference WHERE list_name=? AND sector=? ORDER BY symbol', (name, sector))]
+                want = (sector or '').strip().upper()
+                members = [{'symbol': sym, 'company': r.get('company'), 'sector': r.get('sector')}
+                           for sym, r in sorted(refs.items())
+                           if (r.get('sector') or '').strip().upper() == want]
                 membership = len(members)
             else:
                 members = []
@@ -175,10 +182,21 @@ class HeatMap:
                             'close': close, 'baseline_close': base, 'baseline_date': base_date,
                             'change': change, 'pct': pct})
             out.sort(key=lambda x: (x['pct'] is None, -(x['pct'] or 0), x['symbol']))
+            # Direction follows the displayed 2-decimal value: a move smaller
+            # than half a paisa of a percent (e.g. -0.001%) shows as 0.00%
+            # and counts as unchanged, not down.
+            def _direction(pct):
+                if pct is None:
+                    return 'no_data'
+                if pct >= 0.005:
+                    return 'up'
+                if pct <= -0.005:
+                    return 'down'
+                return 'unchanged'
             counts = {'total': len(out), 'with_data': sum(1 for x in out if x['pct'] is not None),
-                      'up': sum(1 for x in out if x['pct'] is not None and x['pct'] > 0),
-                      'down': sum(1 for x in out if x['pct'] is not None and x['pct'] < 0),
-                      'unchanged': sum(1 for x in out if x['pct'] == 0),
+                      'up': sum(1 for x in out if _direction(x['pct']) == 'up'),
+                      'down': sum(1 for x in out if _direction(x['pct']) == 'down'),
+                      'unchanged': sum(1 for x in out if _direction(x['pct']) == 'unchanged'),
                       'no_data': sum(1 for x in out if x['pct'] is None)}
             return {'status': 'OK', 'as_of': as_of, 'requested': on_date, 'first': first, 'last': last,
                     'period': period, 'scope': scope, 'sector': sector, 'sectors': sectors,
