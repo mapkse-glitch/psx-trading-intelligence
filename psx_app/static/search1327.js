@@ -1,6 +1,6 @@
 /* Progressive, keyboard-accessible suggestions for native dashboard filters. */
 (function installLongSelectSearch1327(){
- const norm=s=>String(s??'').normalize('NFKD').toLocaleLowerCase().trim();
+ const norm=s=>String(s??'').normalize('NFKD').toLocaleLowerCase().replace(/\s+/g,'').trim();
  let sequence=0;
  function install(select){
   if(select.dataset.search1327||select.disabled||select.multiple||select.querySelector('optgroup'))return;
@@ -30,11 +30,15 @@
   function choose(option){if(!option||option.disabled||option.hidden)return;const value=option.value;committed=value;input.value='';select.replaceChildren(...original);select.value=value;result.textContent='';matches=[];close();select.dispatchEvent(new Event('change',{bubbles:true}));}
   function filter(){
    const q=norm(input.value);if(!q){clear();return;}
-   matches=original.filter(o=>!o.disabled&&!o.hidden&&(norm(o.textContent).includes(q)||norm(o.value).includes(q)));
-   matches.sort((a,b)=>{const prefix=o=>norm(o.value).startsWith(q)||norm(o.textContent).startsWith(q);return Number(prefix(b))-Number(prefix(a));});
+   /* Old symbol typed exactly: resolve it to the current symbol and offer that option labelled "OLD → CURRENT" (e.g. TPLI → JAZZSURE). */
+   let aliasOld=null,aliasCurrent=null;
+   if(typeof resolveCurrentSymbol==='function'){const res=resolveCurrentSymbol(q.toUpperCase());if(res&&res!==q.toUpperCase()){aliasOld=q.toUpperCase();aliasCurrent=res;}}
+   const isAlias=o=>aliasCurrent&&norm(o.value)===norm(aliasCurrent);
+   matches=original.filter(o=>!o.disabled&&!o.hidden&&(norm(o.textContent).includes(q)||norm(o.value).includes(q)||isAlias(o)));
+   matches.sort((a,b)=>{const prefix=o=>norm(o.value).startsWith(q)||norm(o.textContent).startsWith(q)||isAlias(o);return Number(prefix(b))-Number(prefix(a));});
    select.replaceChildren(placeholder,...matches);placeholder.selected=true;
    list.replaceChildren();active=-1;input.removeAttribute('aria-activedescendant');
-   const fragment=document.createDocumentFragment();const shown=matches.slice(0,300);const starts=o=>norm(o.value).startsWith(q)||norm(o.textContent).startsWith(q);const mixed=shown.some(starts)&&shown.some(o=>!starts(o));let lastGroup='';shown.forEach((option,i)=>{const section=starts(option)?'Starts with your search':'Also contains your search';if(mixed&&section!==lastGroup){const caption=document.createElement('div');caption.className='search-suggestion-heading1330';caption.setAttribute('role','presentation');caption.textContent=section;fragment.append(caption);lastGroup=section;}const row=document.createElement('div');row.id=list.id+'-'+i;row.setAttribute('role','option');row.setAttribute('aria-selected','false');row.className='search-suggestion1330';row.textContent=option.textContent.trim();row.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault();});row.addEventListener('click',()=>choose(option));fragment.append(row);});list.append(fragment);
+   const fragment=document.createDocumentFragment();const shown=matches.slice(0,300);const starts=o=>norm(o.value).startsWith(q)||norm(o.textContent).startsWith(q)||isAlias(o);const mixed=shown.some(starts)&&shown.some(o=>!starts(o));let lastGroup='';shown.forEach((option,i)=>{const section=starts(option)?'Starts with your search':'Also contains your search';if(mixed&&section!==lastGroup){const caption=document.createElement('div');caption.className='search-suggestion-heading1330';caption.setAttribute('role','presentation');caption.textContent=section;fragment.append(caption);lastGroup=section;}const row=document.createElement('div');row.id=list.id+'-'+i;row.setAttribute('role','option');row.setAttribute('aria-selected','false');row.className='search-suggestion1330';row.textContent=isAlias(option)?option.textContent.trim().replace(/^\S+/,aliasOld+' → '+aliasCurrent):option.textContent.trim();row.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault();});row.addEventListener('click',()=>choose(option));fragment.append(row);});list.append(fragment);
    list.hidden=!matches.length;input.setAttribute('aria-expanded',String(!!matches.length));
    result.textContent=matches.length?`${matches.length} matching option${matches.length===1?'':'s'}${matches.length>300?' · first 300 shown; type more to narrow':''}`:'No matching options';
   }

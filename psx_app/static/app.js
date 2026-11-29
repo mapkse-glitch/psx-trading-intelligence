@@ -425,6 +425,7 @@ function buildDetailedAnalystCardHtml(analystRes) {
         <button class="btn btn-primary" onclick="runAutomatedAnalyst()">Refresh analysis</button>
       </div>
 
+      ${typeof previousSymbolLine1339==='function'?previousSymbolLine1339(anState.symbol):''}
       <div class="grid-4" style="margin-bottom:14px;">
         <div class="kpi-box">
           <div class="kpi-label">${escapeHtml(analystRes.display_label)} (${escapeHtml(analystRes.sector)})</div>
@@ -583,6 +584,7 @@ async function runAutomatedAnalyst(explicitSymbol = null) {
     state.analyst.symbol = symEl.value.trim().toUpperCase();
   }
   if (actEl) state.analyst.action = actEl.value;
+  if (typeof resolveCurrentSymbol==='function') state.analyst.symbol=resolveCurrentSymbol(state.analyst.symbol);
 
   recordSymbolSearch(state.analyst.symbol);
 
@@ -597,7 +599,8 @@ async function runAutomatedAnalyst(explicitSymbol = null) {
 }
 
 async function triggerAnalystForTicker(sym) {
-  const clean = (sym || "ATRL").trim().toUpperCase();
+  const clean0 = (sym || "ATRL").trim().toUpperCase();
+  const clean = typeof resolveCurrentSymbol==='function'?resolveCurrentSymbol(clean0):clean0;
   state.analyst.symbol = clean;
   recordSymbolSearch(clean);
   const cardEl = document.getElementById("automatedAnalystCard");
@@ -2244,6 +2247,7 @@ async function renderTechnicalLegacy(container) {
         </div>
       </div>
 
+      ${typeof previousSymbolLine1339==='function'?previousSymbolLine1339(t.selectedSymbol):''}
       <div class="card" style="line-height:1.8;">
         <b>History used:</b> ${fmtDate(lat.first_date)} → ${fmtDate(lat.latest_date)} • ${fmtInt(lat.bars_count)} sessions • <b>${escapeHtml(lat.data_freshness?.status || "UNKNOWN")}</b><br>
         Latest imported market session: ${fmtDate(lat.data_freshness?.market_latest_date)}. Chart trimming does not trim indicator history.<br>
@@ -2385,7 +2389,8 @@ function applyUniverseClientFilter() {
 }
 
 function openTickerDeepDive(sym) {
-  const clean = (sym || "ATRL").toUpperCase().trim();
+  const clean0 = (sym || "ATRL").toUpperCase().trim();
+  const clean = typeof resolveCurrentSymbol==='function'?resolveCurrentSymbol(clean0):clean0;
   recordSymbolSearch(clean);
   state.technical.selectedSymbol = clean;
   state.analyst.symbol = clean;

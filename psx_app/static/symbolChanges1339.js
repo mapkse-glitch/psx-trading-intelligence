@@ -1,4 +1,43 @@
 const symbolChanges1339={search:'',year:'',sort:'date',direction:'desc',page:1,chain:null};
+/* Previous-symbol helpers: shared by the Explorer company cards, Quick View and Technical Analysis. */
+function symbolChangesToday1339(override){
+ if(override)return override;
+ const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function symbolChangesData1339(){return (typeof SYMBOL_CHANGES_1339!=='undefined'&&Array.isArray(SYMBOL_CHANGES_1339))?SYMBOL_CHANGES_1339:[];}
+/* Walk a change chain forward to the latest current symbol, following only changes already in effect on `today` (client date). Returns the input unchanged when there is no chain. */
+function resolveCurrentSymbol(sym, today){
+ const data=symbolChangesData1339();if(!sym)return sym||'';
+ let cur=String(sym).trim().toUpperCase();if(!data.length)return cur;
+ const now=symbolChangesToday1339(today);
+ const byOld={};for(const r of data)byOld[String(r.old).toUpperCase()]=r;
+ const seen=new Set();
+ while(byOld[cur]&&!seen.has(cur)){const step=byOld[cur];if(step.date>now)break;seen.add(cur);cur=String(step.nw).toUpperCase();}
+ return cur;
+}
+/* Immediate previous step (already in effect) or upcoming next step (effective in the future) for a symbol, or null. Upcoming wins when present, so LOTCHEM shows "Will become NOVENTRA" until 30 Nov 2026. */
+function previousSymbolInfo(sym, today){
+ const data=symbolChangesData1339();if(!sym||!data.length)return null;
+ const cur=String(sym).trim().toUpperCase(), now=symbolChangesToday1339(today);
+ const incoming=data.filter(r=>String(r.nw).toUpperCase()===cur&&r.date<=now).sort((a,b)=>b.date.localeCompare(a.date));
+ const outgoing=data.filter(r=>String(r.old).toUpperCase()===cur&&r.date>now).sort((a,b)=>a.date.localeCompare(b.date));
+ if(outgoing.length)return {kind:'upcoming',symbol:outgoing[0].nw,date:outgoing[0].date};
+ if(incoming.length)return {kind:'previous',symbol:incoming[0].old,date:incoming[0].date};
+ return null;
+}
+function previousSymbolLine1339(sym, today){
+ const info=previousSymbolInfo(sym, today);if(!info)return '';
+ const label=info.kind==='upcoming'
+  ?`Will become ${info.symbol} on ${fmtDate(info.date)}`
+  :`Previously traded as ${info.symbol} (until ${fmtDate(info.date)})`;
+ return `<p class="muted previous-symbol1339"><button class="text-button" onclick="openSymbolChain1339('${h(sym)}')" title="See the full symbol change history in Records">${h(label)}</button></p>`;
+}
+function openSymbolChain1339(sym){
+ if(typeof records1339==='undefined'||typeof switchView!=='function')return;
+ records1339.tab='symbolchanges';symbolChanges1339.chain=sym;symbolChanges1339.search='';symbolChanges1339.year='';symbolChanges1339.page=1;
+ switchView('records');
+}
 function symbolSet1339(key,value){symbolChanges1339[key]=value;if(key!=='page')symbolChanges1339.page=1;return renderSymbolChanges1339(document.getElementById('viewContainer'));}
 function symbolSearch1339(input){symbolChanges1339.search=input.value;symbolChanges1339.page=1;renderSymbolChanges1339(document.getElementById('viewContainer'));const next=document.getElementById('symbol-search1339');if(next){next.focus();next.setSelectionRange(next.value.length,next.value.length);}}
 function symbolSort1339(key){const s=symbolChanges1339;if(s.sort===key)s.direction=s.direction==='asc'?'desc':'asc';else{s.sort=key;s.direction=key==='date'?'desc':'asc';}s.page=1;return renderSymbolChanges1339(document.getElementById('viewContainer'));}
