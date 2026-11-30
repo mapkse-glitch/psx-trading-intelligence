@@ -1,6 +1,7 @@
 """Split Shares tab (6th Records tab): verified dataset, date-aware Upcoming badge, wiring."""
 import json
 import re
+import subprocess
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -112,15 +113,62 @@ def test_renderer_uses_date_aware_badge_not_static_note():
     assert js.count("<th>Verification Status</th>") == 1
 
 
+def _run_split_helper(tmp_path):
+    """Run splitInfoHtml1339 in node with app-like fmtNum/fmtDate/h stubs."""
+    harness = tmp_path / "split_helper_harness.js"
+    harness.write_text(
+        "const fs=require('fs');\n"
+        "const h=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');\n"
+        "const fmtNum=v=>v==null?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});\n"
+        "const fmtDate=d=>d||'';\n"
+        f"const src=fs.readFileSync('{STATIC}/shareSplitsData1339.js','utf8')+'\\n'+fs.readFileSync('{STATIC}/shareSplits1339.js','utf8');\n"
+        "const out={};\n"
+        "eval(src+'\\n;out.beco=splitInfoHtml1339(\"BECO\");out.natf=splitInfoHtml1339(\"NATF\");out.ogdc=splitInfoHtml1339(\"OGDC\");out.lower=splitInfoHtml1339(\"beco\");');\n"
+        "console.log(JSON.stringify(out));\n"
+    )
+    proc = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=30)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+def test_split_info_helper_rows_and_no_split(tmp_path):
+    out = _run_split_helper(tmp_path)
+    beco, natf, ogdc = out["beco"], out["natf"], out["ogdc"]
+    assert beco.count('data-split-nosplit="BECO|') == 1  # one BECO split
+    assert natf.count('data-split-nosplit="NATF|') == 2  # NATF split twice
+    assert natf.index("2026-12-14") < natf.index("2014-11-28")  # newest first
+    assert ogdc == ""  # no split: renders nothing extra
+    assert out["lower"] == beco  # symbol lookup is case-insensitive
+    assert "41.80" in beco  # no-split price: last close 4.18 x 10
+    assert "72.12" in beco and "8.14" in beco  # pre/post-split highs
+    assert "Rs.10" in beco and "Re.1" in beco  # face value
+    assert "<h3>Stock Split</h3>" in beco
+    assert "<h3>Stock Splits</h3>" in natf
+    assert "openSplitShares1339" in beco  # link to the Records tab
+
+
+def test_split_info_wired_into_explorer_subtabs():
+    for name in ("quickView1343.js", "upgrade139.js", "insights1328.js", "compare1333.js"):
+        js = (STATIC / name).read_text()
+        assert "typeof splitInfoHtml1339==='function'" in js, name
+        assert "splitInfoHtml1339(" in js, name
+        assert "typeof shareSplitsRefreshCloses1339==='function'" in js, name
+
+
 def test_tab_is_wired():
     records = (STATIC / "records1339.js").read_text()
     assert "['sharesplits','Split Shares']" in records
     assert "renderShareSplits1339(container)" in records
     html = (STATIC / "index.html").read_text()
-    assert '<script src="/shareSplitsData1339.js?v=1.3.59"></script>' in html
-    assert '<script src="/shareSplits1339.js?v=1.3.59"></script>' in html
+    assert '<script src="/shareSplitsData1339.js?v=1.3.60"></script>' in html
+    assert '<script src="/shareSplits1339.js?v=1.3.60"></script>' in html
     # Data file loads before the renderer, both before records1339.js.
     assert html.index("shareSplitsData1339.js") < html.index("shareSplits1339.js") < html.index("records1339.js")
-    assert "Trading workspace · v1.3.59" in html
-    assert '<script src="/app.js?v=1.3.59"></script>' in html
+    assert "Trading workspace · v1.3.60" in html
+    assert '<script src="/app.js?v=1.3.60"></script>' in html
     assert '<script src="/heatMap1350.js?v=1.3.54"></script>' in html
+    # Renderer files changed in this round carry the new version too, so
+    # browsers fetch the changed code instead of a cached copy.
+    assert '<script src="/quickView1343.js?v=1.3.60"></script>' in html
+    assert '<script src="/insights1328.js?v=1.3.60"></script>' in html
+    assert '<script src="/compare1333.js?v=1.3.60"></script>' in html
