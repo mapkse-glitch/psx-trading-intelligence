@@ -120,7 +120,7 @@ function fmtNum(v, decimals = 2) {
 
 // Display dates only; database values, date inputs and sorting keys stay ISO.
 function fmtDate(v) {
- if(!v)return '—';const str=String(v),months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'];
+ if(!v)return '—';const str=String(v),months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
  const display=(y,m,d)=>`${Number(d)} ${months[Number(m)-1]} ${y}`;
  let match=str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
  const legacy=str.match(/^(\d{2})-(\d{2})-(\d{4})$/);if(!match&&legacy)match=[str,legacy[3],legacy[2],legacy[1]];
@@ -145,6 +145,10 @@ function fmtPct(v, isFraction = true) {
   const sign = pct > 0 ? "+" : "";
   return `${sign}${pct.toFixed(2)}%`;
 }
+
+// Singular/plural helper for count+noun strings (approved text-corrections batch, 2026-11-30).
+// n===1 returns the singular; otherwise the explicit plural, or singular+'s'.
+function plural1339(n, singular, plural) { return Number(n) === 1 ? singular : (plural || singular + 's'); }
 
 function pnlClass(v) {
   if (v === null || v === undefined || v === "N/A") return "";
@@ -635,7 +639,7 @@ async function renderOverview(container) {
     <div class="trust-strip"><span><b>Source</b> Imported end-of-day data</span><span><b>Cash as of</b> ${fmtDate(source.cash?.latest_date)}</span><span><b>Futures as of</b> ${fmtDate(source.futures?.latest_date)}</span><span><b>Cloud</b> ${escapeHtml(cloud.health)}</span></div>
     <div class="section-heading"><h2>Your accounts</h2><span>YTD within imported coverage · PKR · separate ledgers</span></div>
     <div class="grid-2 account-overview">
-      ${[[a,'91404'],[b,'91269']].map(([acc,id])=>`<section class="card account-card"><div class="account-card-top"><span class="eyebrow">ACCOUNT ${id}</span><button class="text-button" onclick="switchView('acc${id}')">Open account →</button></div><div class="metric-caption">Net P&amp;L</div><div class="account-value ${pnlClass(acc.ytd.net_pnl)}">${fmtNum(acc.ytd.net_pnl)} <small>PKR</small></div><div class="account-footer"><span>Latest trading day <b>${fmtDate(acc.latest_trading_day)}</b></span><span>${fmtInt(acc.trading_days_count)} days · ${fmtInt(acc.symbols_count)} symbols</span></div>${acc.has_commission_review ? `<div role="status">Commission review required; totals may include unverified historical charges.</div>` : ""}</section>`).join('')}
+      ${[[a,'91404'],[b,'91269']].map(([acc,id])=>`<section class="card account-card"><div class="account-card-top"><span class="eyebrow">ACCOUNT ${id}</span><button class="text-button" onclick="switchView('acc${id}')">Open account →</button></div><div class="metric-caption">Net P&amp;L</div><div class="account-value ${pnlClass(acc.ytd.net_pnl)}">${fmtNum(acc.ytd.net_pnl)} <small>PKR</small></div><div class="account-footer"><span>Latest trading day <b>${fmtDate(acc.latest_trading_day)}</b></span><span>${fmtInt(acc.trading_days_count)} ${plural1339(acc.trading_days_count,'day')} · ${fmtInt(acc.symbols_count)} ${plural1339(acc.symbols_count,'symbol')}</span></div>${acc.has_commission_review ? `<div role="status">Commission review required; totals may include unverified historical charges.</div>` : ""}</section>`).join('')}
     </div>
     <div class="section-heading"><h2>Continue your analysis</h2><span>Detailed tools, without the clutter</span></div>
     <div class="workflow-grid">
@@ -644,7 +648,7 @@ async function renderOverview(container) {
       <section class="card workflow-card"><span class="eyebrow">03 / TECHNICALS</span><h3>Research your next setup</h3><p>Core 36 watchlist, indicator history and rule-based scores—not win probabilities.</p><button class="btn btn-secondary" onclick="switchView('technical')">Open technicals →</button></section>
     </div>
     <section class="card utility-card"><div><h3>Keep your data dependable</h3><p>Integrity, reference reconciliation and cloud sync are separate checks. No blanket “100% reconciled” claim.</p></div><div class="action-row"><button class="btn btn-secondary" onclick="switchView('reconciliation')">Check data quality</button><button class="btn btn-secondary" onclick="switchView('settings')">Backups &amp; settings</button></div></section>
-    <p class="workspace-note">Historical analysis only. This workspace does not supply live quotes or execute trades. Dates: 6 Sept 2019 · Times: Asia/Karachi.</p>`;
+    <p class="workspace-note">Historical analysis only. This workspace does not supply live quotes or execute trades. Dates: 6 Sep 2019 · Times: Asia/Karachi.</p>`;
 }
 
 // ============================================================================
@@ -1086,8 +1090,8 @@ async function renderTop5View(container) {
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">Top 5 Volume &amp; Rate Register Blocks (${data.blocks_count} Ticker-Date Blocks • ${data.total_rows} Rows)</div>
-          <div class="card-subtitle">Latest trading date first • Displayed dates: 6 Sept 2019 • Visible Columns: Rank, Rate, Volume, Trades (Sorted by Volume Descending)</div>
+          <div class="card-title">Top 5 Volume &amp; Rate Register Blocks (${data.blocks_count} Ticker-Date Blocks • ${data.total_rows} ${plural1339(data.total_rows,'row')})</div>
+          <div class="card-subtitle">Latest trading date first • Displayed dates: 6 Sep 2019 • Visible Columns: Rank, Rate, Volume, Trades (Sorted by Volume Descending)</div>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:14px;">
@@ -1155,7 +1159,7 @@ function renderTop5SvgChart(trend) {
     const x = padL + i * stepX;
     const bh = (d.top5_total_volume / maxVol) * plotH;
     const y = padT + plotH - bh;
-    return `<rect class="top5-mark1329" tabindex="0" role="img" x="${x - 4}" y="${y}" width="8" height="${bh}" fill="rgba(56,189,248,0.35)" rx="2"><title>${escapeHtml(fmtDate(d.trade_date))}: Top 5 volume ${fmtInt(d.top5_total_volume)} shares · Rank 1 rate ${fmtNum(d.rank1_rate)} PKR</title></rect>`;
+    return `<rect class="top5-mark1329" tabindex="0" role="img" x="${x - 4}" y="${y}" width="8" height="${bh}" fill="rgba(56,189,248,0.35)" rx="2"><title>${escapeHtml(fmtDate(d.trade_date))}: Top 5 volume ${fmtInt(d.top5_total_volume)} ${plural1339(d.top5_total_volume,'share')} · Rank 1 rate ${fmtNum(d.rank1_rate)} PKR</title></rect>`;
   }).join("");
 
   const pts = trend.map((d, i) => {
@@ -1297,7 +1301,7 @@ async function renderAccountView(container, accountId) {
               ${tot ? `
                 <tr class="total-row">
                   <td>TOTAL</td>
-                  <td style="color:var(--text-muted);font-size:10.5px;" title="${tot.symbols_str || ""}">${tot.symbols_count || 0} symbols</td>
+                  <td style="color:var(--text-muted);font-size:10.5px;" title="${tot.symbols_str || ""}">${tot.symbols_count || 0} ${plural1339(tot.symbols_count || 0,'symbol')}</td>
                   <td class="num">${fmtInt(tot.buy_qty)}</td>
                   <td class="num">${fmtInt(tot.sell_qty)}</td>
                   <td class="num">${fmtInt(tot.net_qty)}</td>
@@ -1438,7 +1442,7 @@ async function renderAccountView(container, accountId) {
               `).join("")}
               <tr class="total-row">
                 <td>TOTAL</td>
-                <td style="color:var(--text-muted);font-size:10.5px;">${b.symbols_count || 0} symbols</td>
+                <td style="color:var(--text-muted);font-size:10.5px;">${b.symbols_count || 0} ${plural1339(b.symbols_count || 0,'symbol')}</td>
                 <td class="num">${fmtInt(b.buy_qty)}</td>
                 <td class="num">${fmtInt(b.sell_qty)}</td>
                 <td class="num">${fmtInt(b.net_qty)}</td>
@@ -1746,7 +1750,7 @@ function switchFuturesTab1324(tab){clearCalendarNotice1311();state.futures.subta
 function lastFuturesData1324(report){
  const text=escapeHtml;
  const price=v=>fmtNum(v),pct=v=>fmtPct(v,false),hiLo=v=>(v==null||v===0||v==='N/A')?'Not available':fmtNum(v);
- const cells=report.rows.map(r=>`<tr><td><b>${text(r.symbol)}</b></td><td><span class="badge badge-blue" title="${text(r.contract_symbol)}">${text(r.contract)}</span><small class="last-contract-date1324">${r.rule_date?'Last Fri '+fmtDate(r.rule_date):'Rule date unavailable'}</small></td><td class="num">${price(r.current_value)}</td><td class="num">${fmtInt(r.current_volume)}</td><td class="num">${price(r.future_value)}</td><td class="num">${fmtInt(r.future_volume)}</td><td class="num">${r.future_vs_ready_pct==null?'N/A':fmtPct(r.future_vs_ready_pct,false)}</td><td class="num pos">${hiLo(r.high)}</td><td class="num neg">${hiLo(r.low)}</td><td class="num ${pnlClass(r.difference)}">${price(r.difference)}</td><td class="num ${pnlClass(r.difference_pct)}">${pct(r.difference_pct)}</td><td class="num last-days1324" title="${text(r.rule_date?`${r.days_status==='EXPIRED'?'Passed rule date. ':''}Calendar days from ${fmtDate(r.trade_date)} to ${fmtDate(r.rule_date)}${r.year_inferred?' · Year inferred from data month':''}`:'Unrecognized contract month/year')}">${fmtInt(r.days)}</td><td class="num ${pnlClass(r.annualized_pct)}" title="${r.annualized_pct==null?'Unavailable: a positive cash close and positive Days with a known rule date are required.':'Difference % × 365 ÷ Days'}">${pct(r.annualized_pct)}</td></tr>`).join('');
+ const cells=report.rows.map(r=>`<tr><td><b>${text(r.symbol)}</b></td><td><span class="badge badge-blue" title="${text(r.contract_symbol)}">${text(r.contract)}</span><small class="last-contract-date1324">${r.rule_date?'Last Fri '+fmtDate(r.rule_date):'Rule date unavailable'}</small></td><td class="num">${price(r.current_value)}</td><td class="num">${fmtInt(r.current_volume)}</td><td class="num">${price(r.future_value)}</td><td class="num">${fmtInt(r.future_volume)}</td><td class="num">${r.future_vs_ready_pct==null?'Not available':fmtPct(r.future_vs_ready_pct,false)}</td><td class="num pos">${hiLo(r.high)}</td><td class="num neg">${hiLo(r.low)}</td><td class="num ${pnlClass(r.difference)}">${price(r.difference)}</td><td class="num ${pnlClass(r.difference_pct)}">${pct(r.difference_pct)}</td><td class="num last-days1324" title="${text(r.rule_date?`${r.days_status==='EXPIRED'?'Passed rule date. ':''}Calendar days from ${fmtDate(r.trade_date)} to ${fmtDate(r.rule_date)}${r.year_inferred?' · Year inferred from data month':''}`:'Unrecognized contract month/year')}">${fmtInt(r.days)}</td><td class="num ${pnlClass(r.annualized_pct)}" title="${r.annualized_pct==null?'Unavailable: a positive cash close and positive Days with a known rule date are required.':'Difference % × 365 ÷ Days'}">${pct(r.annualized_pct)}</td></tr>`).join('');
  return `<div class="last-data-summary1324"><section class="card"><span class="eyebrow">Latest imported futures data</span><strong class="last-data-date1324">${report.latest_date?fmtDate(report.latest_date):'Not available'}</strong><span class="badge ${report.latest_date?'badge-green':'badge-amber'}">${report.latest_date?'Auto · latest available':'Awaiting import'}</span></section><section class="card"><span class="eyebrow">Contracts on this date</span><strong>${fmtInt(report.rows_count)}</strong><span>Symbol A–Z · each contract retained</span></section><section class="card"><span class="eyebrow">Same-date cash matches</span><strong>${fmtInt(report.same_date_spot_count)} / ${fmtInt(report.rows_count)}</strong><span>No earlier or later cash price substituted</span></section></div><section class="card"><div class="card-header"><div><h3 class="card-title">Last Data — Futures Comparison</h3><p class="card-subtitle">Prices in PKR · Volume = cash volume · High/Low = futures prices. Days count calendar days from the displayed data date to each contract month’s last Friday.</p></div><button class="btn btn-secondary" onclick="renderFuturesView(document.getElementById('viewContainer'))">Refresh latest</button></div>${!report.latest_date?'<p class="last-data-note1324">No imported futures data yet. Import your authentic futures file to populate this view.</p>':''}<div class="table-wrap last-data-table1324" tabindex="0" role="region" aria-label="Scrollable latest futures comparison"><table class="data-table"><thead><tr>${['Symbol','Contract/Month','Current Value','Ready Volume','Future Value','Future Volume','Future vs Ready Volume (%)','High','Low','Difference','Difference %','Days','Annualized %'].map((label,i)=>`<th${i>1?' class="num"':''}>${label}</th>`).join('')}</tr></thead><tbody>${cells||'<tr><td colspan="13">No futures records available.</td></tr>'}</tbody></table></div><p class="last-data-note1324">Annualized % = Difference % × 365 ÷ Days. Zero/expired Days or unknown rule dates are not annualized.${report.year_inferred_count?' Yearless months use the next occurrence from the data date, including the current month.':''}${report.missing_same_date_spot_count?' Missing cash matches remain unavailable.':''}</p></section>`;
 }
 
@@ -1789,7 +1793,7 @@ async function renderFuturesView(container) {
     const isAll = !/^\d{4}-\d{2}-\d{2}$/.test(val || "");
     const shown = isAll ? latestDate : val;
     return `
-      <div class="filter-group" title="Worksheet date filter — select an imported trading date, matching the Excel ListDates dropdown. Dates are displayed as 6 Sept 2019; no browser-locale month/day ambiguity.">
+      <div class="filter-group" title="Worksheet date filter — select an imported trading date, matching the Excel ListDates dropdown. Dates are displayed as 6 Sep 2019; no browser-locale month/day ambiguity.">
         <label>Selected Date:</label>
         <span class="date-readout">${isAll ? "All dates" : fmtDate(shown)}</span>
         <input type="date" aria-label="Selected date for this worksheet" value="${shown}" min="${[...availDates].sort()[0]}" max="${[...availDates].sort().at(-1)}" ${isAll ? "disabled" : ""} onchange="futuresCalendar1311('${tabKey}',this.value,${escapeHtml(JSON.stringify(availDates))})"/>
@@ -1832,7 +1836,7 @@ async function renderFuturesView(container) {
     `;
     contentHtml = renderFuturesComparisonTableCard(
       "MONTHLY COMPARISON — FUTURES vs CURRENT",
-      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} Rows) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
+      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
       comp.rows
     );
   } else if (f.subtab === "month_filter") {
@@ -1862,7 +1866,7 @@ async function renderFuturesView(container) {
     `;
     contentHtml = renderFuturesComparisonTableCard(
       "MONTH / CONTRACT FILTER",
-      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} • Month/Contract: ${st.contract_month} (${comp.rows_count} Rows) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
+      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} • Month/Contract: ${st.contract_month} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
       comp.rows
     );
   } else if (f.subtab === "symbol_filter") {
@@ -1900,7 +1904,7 @@ async function renderFuturesView(container) {
     `;
     contentHtml = renderFuturesComparisonTableCard(
       "SYMBOL FILTER — ALL DATES FOR SELECTED CONTRACT & SYMBOL",
-      `Month/Contract: ${st.contract_month} • Symbol: ${st.base_symbol} • Days: ${st.days} (${comp.rows_count} Date Rows, Latest Trading Date First)`,
+      `Month/Contract: ${st.contract_month} • Symbol: ${st.base_symbol} • Days: ${st.days} (${comp.rows_count} Date rows, Latest Trading Date First)`,
       comp.rows
     );
   } else if (f.subtab === "annualized_comparison") {
@@ -1922,7 +1926,7 @@ async function renderFuturesView(container) {
     `;
     contentHtml = renderFuturesComparisonTableCard(
       "ANNUALIZED COMPARISON — ALL SYMBOLS & CONTRACTS",
-      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} Rows) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
+      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
       comp.rows
     );
   } else if (f.subtab === "date_filter") {
@@ -1944,7 +1948,7 @@ async function renderFuturesView(container) {
     `;
     contentHtml = renderFuturesComparisonTableCard(
       "DATE FILTER — FULL DAY COMPARISON",
-      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} Rows) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
+      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
       comp.rows
     );
   } else if (f.subtab === "future_symbol_summary") {
@@ -1993,9 +1997,9 @@ async function renderFuturesView(container) {
                   <td class="num">${fmtNum(r.LOW)}</td>
                   <td class="num">${fmtNum(r.AVG)}</td>
                   <td class="num">${fmtNum(r.CLOSE)}</td>
-                  <td class="num">${r.READY_VOLUME==null?'N/A':fmtInt(r.READY_VOLUME)}</td>
+                  <td class="num">${r.READY_VOLUME==null?'Not available':fmtInt(r.READY_VOLUME)}</td>
                   <td class="num">${fmtInt(r.VOLUME)}</td>
-                  <td class="num">${r.FUTURE_VS_READY_PCT==null?'N/A':fmtPct(r.FUTURE_VS_READY_PCT,false)}</td>
+                  <td class="num">${r.FUTURE_VS_READY_PCT==null?'Not available':fmtPct(r.FUTURE_VS_READY_PCT,false)}</td>
                   <td class="num ${pnlClass(r.Change)}">${fmtNum(r.Change)}</td>
                 </tr>
               `).join("")}
@@ -2038,9 +2042,9 @@ async function renderFuturesView(container) {
                   <td class="num">${fmtNum(r.LOW)}</td>
                   <td class="num">${fmtNum(r.AVG)}</td>
                   <td class="num">${fmtNum(r.CLOSE)}</td>
-                  <td class="num">${r.READY_VOLUME==null?'N/A':fmtInt(r.READY_VOLUME)}</td>
+                  <td class="num">${r.READY_VOLUME==null?'Not available':fmtInt(r.READY_VOLUME)}</td>
                   <td class="num">${fmtInt(r.VOLUME)}</td>
-                  <td class="num">${r.FUTURE_VS_READY_PCT==null?'N/A':fmtPct(r.FUTURE_VS_READY_PCT,false)}</td>
+                  <td class="num">${r.FUTURE_VS_READY_PCT==null?'Not available':fmtPct(r.FUTURE_VS_READY_PCT,false)}</td>
                   <td class="num ${pnlClass(r.Change)}">${fmtNum(r.Change)}</td>
                 </tr>
               `).join("")}
@@ -2094,9 +2098,9 @@ function renderFuturesComparisonTableCard(title, subtitle, rows) {
                 <td><span class="badge badge-blue">${r.contract}</span></td>
                 <td class="num">${fmtNum(r.current_value)}</td>
                 <td class="num">${fmtNum(r.future_value)}</td>
-                <td class="num">${r.ready_volume==null?'N/A':fmtInt(r.ready_volume)}</td>
+                <td class="num">${r.ready_volume==null?'Not available':fmtInt(r.ready_volume)}</td>
                 <td class="num">${fmtInt(r.future_volume)}</td>
-                <td class="num">${r.future_vs_ready_pct==null?'N/A':fmtPct(r.future_vs_ready_pct,false)}</td>
+                <td class="num">${r.future_vs_ready_pct==null?'Not available':fmtPct(r.future_vs_ready_pct,false)}</td>
                 <td class="num">${fmtNum(r.high)}</td>
                 <td class="num">${fmtNum(r.low)}</td>
                 <td class="num ${pnlClass(r.difference)}">${r.difference > 0 ? "+" : ""}${fmtNum(r.difference)}</td>
@@ -2241,7 +2245,7 @@ async function renderTechnicalLegacy(container) {
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">${scope === "core36" ? "Core 36-Ticker Technical Matrix (with source ticker labels)" : `Full PSX Cash Equity Screener (${uni.count} Symbols)`}</div>
+            <div class="card-title">${scope === "core36" ? "Core 36-Ticker Technical Matrix (with source ticker labels)" : `Full PSX Cash Equity Screener (${uni.count} ${plural1339(uni.count,'Symbol')})`}</div>
             <div class="card-subtitle">Click any ticker row to open its full 9-Factor Signal Deep-Dive, Daily/Weekly Pivots &amp; Interactive Chart</div>
           </div>
         </div>
@@ -2307,7 +2311,7 @@ async function renderTechnicalLegacy(container) {
 
       ${typeof previousSymbolLine1339==='function'?previousSymbolLine1339(t.selectedSymbol):''}
       <div class="card" style="line-height:1.8;">
-        <b>History used:</b> ${fmtDate(lat.first_date)} → ${fmtDate(lat.latest_date)} • ${fmtInt(lat.bars_count)} sessions • <b>${escapeHtml(lat.data_freshness?.status || "UNKNOWN")}</b><br>
+        <b>History used:</b> ${fmtDate(lat.first_date)} → ${fmtDate(lat.latest_date)} • ${fmtInt(lat.bars_count)} ${plural1339(lat.bars_count,'session')} • <b>${escapeHtml(lat.data_freshness?.status || "UNKNOWN")}</b><br>
         Latest imported market session: ${fmtDate(lat.data_freshness?.market_latest_date)}. Chart trimming does not trim indicator history.<br>
         <b>RSI ${escapeHtml(lat.rsi_ytd_year || "current year")}:</b> ${fmtNum(lat.rsi_ytd_low?.value)}–${fmtNum(lat.rsi_ytd_high?.value)} • <b>Full-history RSI:</b> ${fmtNum(lat.rsi_history_low?.value)}–${fmtNum(lat.rsi_history_high?.value)}<br>
         History review flags: ${lat.history_quality?.large_close_changes_over_30pct ?? 0} large close changes; ${lat.history_quality?.zero_volume_sessions ?? 0} zero-volume sessions. Flags do not prove an error.<br>Rule strength is not a win probability. Corporate-action adjustment status is unverified. Same-date futures data is not broker approval to short.
@@ -2331,7 +2335,7 @@ async function renderTechnicalLegacy(container) {
         <div class="kpi-box">
           <div class="kpi-label">VWAP &amp; EMA-200 Methodology Note</div>
           <div class="kpi-value" style="font-size:14px;">Typ. Price: ${fmtNum(lat.vwap_typical_daily)} | 20d VWAP: ${fmtNum(lat.vwap_rolling20)}</div>
-          <div class="kpi-sub">${lat.bars_count} sessions • EMA200: ${lat.ema200_sufficient ? fmtNum(lat.ema200) : "N/A — fewer than 200 sessions; excluded in strict mode"}</div>
+          <div class="kpi-sub">${lat.bars_count} ${plural1339(lat.bars_count,'session')} • EMA200: ${lat.ema200_sufficient ? fmtNum(lat.ema200) : "N/A — fewer than 200 sessions; excluded in strict mode"}</div>
         </div>
       </div>
 
@@ -2552,7 +2556,7 @@ function screenerRow1351(item) {
     if (tp.status === "VALID") planHtml = `<small class="pos">Trade plan valid · RR ${fmtNum(tp.risk_reward, 2)}:1</small>`;
     else if (tp.reason) planHtml = `<small title="${escapeHtml(tp.reason)}">No trade — ${escapeHtml(tp.reason)}</small>`;
   }
-  const histTitle = `${fmtDate(item.first_date)} → ${fmtDate(item.latest_date)} · ${fmtInt(item.bars_count)} sessions · ${item.data_freshness?.status || "UNKNOWN"}`;
+  const histTitle = `${fmtDate(item.first_date)} → ${fmtDate(item.latest_date)} · ${fmtInt(item.bars_count)} ${plural1339(item.bars_count,'session')} · ${item.data_freshness?.status || "UNKNOWN"}`;
   const stickyL = "position:sticky;left:0;background:var(--bg-card);z-index:2;box-shadow:1px 0 0 var(--separator-color)";
   const stickyR = "position:sticky;right:0;background:var(--bg-card);z-index:2;box-shadow:-1px 0 0 var(--separator-color);white-space:normal;min-width:200px";
   const emaCell = (v, lbl) => `<span style="color:var(--text-muted);font-size:10px">${lbl}&nbsp;</span>${v == null ? "—" : fmtNum(v, 1)}`;
@@ -2651,7 +2655,7 @@ function forecastRow1355(item) {
     if (tp.status === "VALID") planHtml = `<small class="pos">Trade plan valid · RR ${fmtNum(tp.risk_reward, 2)}:1</small>`;
     else if (tp.reason) planHtml = `<small title="${escapeHtml(tp.reason)}">No trade — ${escapeHtml(tp.reason)}</small>`;
   }
-  const histTitle = `${fmtDate(item.first_date)} → ${fmtDate(item.latest_date)} · ${fmtInt(item.bars_count)} sessions · ${item.data_freshness?.status || "UNKNOWN"}`;
+  const histTitle = `${fmtDate(item.first_date)} → ${fmtDate(item.latest_date)} · ${fmtInt(item.bars_count)} ${plural1339(item.bars_count,'session')} · ${item.data_freshness?.status || "UNKNOWN"}`;
   const stickyL = "position:sticky;left:0;background:var(--bg-card);z-index:2;box-shadow:1px 0 0 var(--separator-color)";
   const stickyR = "position:sticky;right:0;background:var(--bg-card);z-index:2;box-shadow:-1px 0 0 var(--separator-color);white-space:normal;min-width:200px";
   const nextCell = (nl.level == null) ? "—" : `<b>${nl.level}</b> ${fmtNum(nl.price)}<br><small style="color:var(--text-muted)">${nl.pct > 0 ? "+" : ""}${fmtNum(nl.pct)}% ${nl.direction}</small>`;
@@ -2790,7 +2794,7 @@ async function renderReconciliationView(container) {
     <div class="section-heading"><div><h2>Data checks, with evidence</h2><p>Reference parity is limited to the historical workbook scope shown below. Missing references are not a pass.</p></div></div>
     <section class="card"><h3>Why keep Data Quality?</h3><p>SQLite integrity checks the database file—not whether dates or prices are correct. Date checks detect swapped-date duplicates; reconciliation compares imported records with available references.</p><button class="btn btn-secondary" onclick="switchView('settings')">Open date scan &amp; backups</button></section>
     <div class="check-grid">
-      ${Object.entries(leg).map(([key,result])=>`<section class="card"><div class="eyebrow">${escapeHtml(key.replaceAll('_',' '))}</div><h3 class="${result.status==='MATCH'?'pos':result.status==='DISCREPANCY'?'neg':''}">${escapeHtml(result.status.replaceAll('_',' '))}</h3><p>${escapeHtml(result.scope || result.reason)}</p><p>${fmtInt(result.checked_rows || 0)} rows checked${result.mismatches_count!==undefined ? ` · ${fmtInt(result.mismatches_count)} differences` : ''}</p><details><summary>View comparison evidence</summary><pre class="doc-viewer">${escapeHtml(JSON.stringify(result,null,2))}</pre></details></section>`).join('')}
+      ${Object.entries(leg).map(([key,result])=>`<section class="card"><div class="eyebrow">${escapeHtml(key.replaceAll('_',' '))}</div><h3 class="${result.status==='MATCH'?'pos':result.status==='DISCREPANCY'?'neg':''}">${escapeHtml(result.status.replaceAll('_',' '))}</h3><p>${escapeHtml(result.scope || result.reason)}</p><p>${fmtInt(result.checked_rows || 0)} ${plural1339(result.checked_rows || 0,'row')} checked${result.mismatches_count!==undefined ? ` · ${fmtInt(result.mismatches_count)} differences` : ''}</p><details><summary>View comparison evidence</summary><pre class="doc-viewer">${escapeHtml(JSON.stringify(result,null,2))}</pre></details></section>`).join('')}
     </div>
 
     <div class="grid-2">
@@ -3066,7 +3070,7 @@ async function scanDateNormalization() {
     }
     html += `</tbody></table>`;
     if (t.candidates > 0) {
-      html += `<div style="margin-top:10px;"><button class="btn btn-success" onclick="applyDateNormalization()">✔ Apply Repair (${fmtInt(t.candidates)} rows)</button> <span style="font-size:11.5px;color:var(--text-muted);">One transaction • DB copy kept before applying • audit-logged • idempotent (re-scan afterwards shows 0)</span></div>`;
+      html += `<div style="margin-top:10px;"><button class="btn btn-success" onclick="applyDateNormalization()">✔ Apply Repair (${fmtInt(t.candidates)} ${plural1339(t.candidates,'row')})</button> <span style="font-size:11.5px;color:var(--text-muted);">One transaction • DB copy kept before applying • audit-logged • idempotent (re-scan afterwards shows 0)</span></div>`;
     }
     box.innerHTML = html;
   } catch (e) {
@@ -3323,8 +3327,8 @@ async function runHistoricalValidation() {
     const r=await apiGet(`/api/technical/validation/${encodeURIComponent(symbol)}?${q}`,false), m=r.summary;
     if(!box.isConnected)return;
     box.innerHTML=`<b>${escapeHtml(r.status)}</b><p>${escapeHtml(r.method)}</p>
-      <p>Closed trades: ${fmtInt(m.closed_trades)} • Win rate after assumed costs: ${m.win_rate_pct===null?'N/A':fmtNum(m.win_rate_pct)+'%'} • Mean net return/trade: ${m.mean_net_return_pct===null?'N/A':fmtNum(m.mean_net_return_pct)+'%'}<br>
-      Hypothetical compounded trade return: ${m.compounded_trade_return_pct===null?'N/A':fmtNum(m.compounded_trade_return_pct)+'%'} • Trade-close drawdown (not intratrade): ${m.trade_close_drawdown_pct===null?'N/A':fmtNum(m.trade_close_drawdown_pct)+'%'}</p>
+      <p>Closed trades: ${fmtInt(m.closed_trades)} • Win rate after assumed costs: ${m.win_rate_pct===null?'Not available':fmtNum(m.win_rate_pct)+'%'} • Mean net return/trade: ${m.mean_net_return_pct===null?'Not available':fmtNum(m.mean_net_return_pct)+'%'}<br>
+      Hypothetical compounded trade return: ${m.compounded_trade_return_pct===null?'Not available':fmtNum(m.compounded_trade_return_pct)+'%'} • Trade-close drawdown (not intratrade): ${m.trade_close_drawdown_pct===null?'Not available':fmtNum(m.trade_close_drawdown_pct)+'%'}</p>
       <p>${escapeHtml(m.sample_warning || "")} Unresolved positions excluded: ${fmtInt(m.unresolved_positions_excluded || 0)}.</p><p>Historical trade frequency is not a calibrated probability for the current setup. No independent out-of-sample claim is made.</p>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Entry year</th><th class="num">Closed trades</th><th class="num">Winning trades</th><th class="num">Mean net return/trade</th></tr></thead><tbody>${TableDisplay.newestFirst(r.yearly, y => y.year).map(y=>`<tr><td>${escapeHtml(y.year)}</td><td class="num">${fmtInt(y.trades)}</td><td class="num">${fmtInt(y.wins)}</td><td class="num">${fmtNum(y.net_sum_pct/y.trades)}%</td></tr>`).join('')}</tbody></table></div>
       <p><b>Limitations:</b> ${r.limitations.map(escapeHtml).join(' ')}</p>
