@@ -1,4 +1,10 @@
-"""Financials tab (7th Records tab): verified dividend dataset, baked prices, wiring."""
+"""Financials tab (7th Records tab): full 5-year dividend dataset, baked prices, wiring.
+
+v1.3.64: the tab now carries the merged dataset — 381 verified rows
+(announcements 27 Oct 2025 - 11 Nov 2026) plus 1,031 continuation rows
+(Dec 2021 - Jan 2025) = 1,412 rows. One continuation row (ASLCPS, announced
+Oct 2022) is excluded: no ex-date could be established anywhere.
+"""
 import json
 import re
 import subprocess
@@ -6,8 +12,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 STATIC = REPO / "psx_app" / "static"
-VERIFIED = Path.home() / "workspace" / "psx-dividends" / "dividends_verified.json"
-BAKED = Path.home() / "workspace" / "psx-dividends" / "dividends_baked.json"
+DIV_DIR = Path.home() / "workspace" / "psx-dividends"
+VERIFIED = DIV_DIR / "dividends_verified.json"
+BAKED = DIV_DIR / "dividends_baked.json"
+CONT = DIV_DIR / "dividends_2016_2024.json"
+CONT_BAKED = DIV_DIR / "dividends_baked_continuation.json"
 
 
 def _load_data_file():
@@ -17,18 +26,35 @@ def _load_data_file():
     return json.loads(body[:-1])
 
 
-def test_data_file_matches_verified_json():
+def _merged_baked():
+    verified = json.loads(BAKED.read_text())
+    cont = json.loads(CONT_BAKED.read_text())
+    return verified + [r for r in cont if r.get("ex_date")]
+
+
+def test_data_file_matches_merged_json():
     rows = _load_data_file()
-    verified = json.loads(VERIFIED.read_text())
-    baked = json.loads(BAKED.read_text())
-    assert len(rows) == len(verified) == len(baked) == 381
-    # Same events as the verified JSON (by symbol + ex-date), newest first.
+    merged = _merged_baked()
+    assert len(rows) == len(merged) == 1412
+    # Same events as the two baked sources (by symbol + ex-date), newest first.
     assert [(r["symbol"], r["ex_date"]) for r in rows] == [
         (r["symbol"], r["ex_date"])
-        for r in sorted(verified, key=lambda r: r["ex_date"], reverse=True)
+        for r in sorted(merged, key=lambda r: r["ex_date"], reverse=True)
     ]
     # Every baked price field survived into the data file.
-    assert rows == sorted(baked, key=lambda r: r["ex_date"], reverse=True)
+    assert rows == sorted(merged, key=lambda r: r["ex_date"], reverse=True)
+    # The one excluded row: ASLCPS announced Oct 2022 (null ex-date) is not
+    # in the tab. The ASLCPS Final of Oct 2026 (verified set) IS in the tab.
+    assert not [r for r in rows if r["symbol"] == "ASLCPS"
+                and r["announcement_date"] == "2022-10-04"]
+    assert [r for r in rows if r["symbol"] == "ASLCPS"
+            and r["ex_date"] == "2026-10-15"]
+    # The two source files do not overlap on (symbol, announcement, ex, dps).
+    vk = {(r["symbol"], r["announcement_date"], r["ex_date"], r["dps"])
+          for r in json.loads(VERIFIED.read_text())}
+    ck = [(r["symbol"], r["announcement_date"], r["ex_date"], r["dps"])
+          for r in json.loads(CONT.read_text())]
+    assert not [k for k in ck if k in vk]
 
 
 def test_rows_newest_first_all_official_and_valid():
@@ -36,7 +62,12 @@ def test_rows_newest_first_all_official_and_valid():
     dates = [r["ex_date"] for r in rows]
     assert dates == sorted(dates, reverse=True)
     assert all(r["status"] == "Official" for r in rows)
-    assert len({r["symbol"] for r in rows}) == 206
+    assert len({r["symbol"] for r in rows}) == 319
+    # Per ex-date year: 2021: 5, 2022: 350, 2023: 319, 2024: 354, 2025: 31,
+    # 2026: 353.
+    from collections import Counter
+    assert dict(Counter(r["ex_date"][:4] for r in rows)) == {
+        "2021": 5, "2022": 350, "2023": 319, "2024": 354, "2025": 31, "2026": 353}
     for r in rows:
         assert r["symbol"] and r["company"] and r["source"] and r["note"], r
         assert r["type"] in ("Final", "Interim"), r
@@ -51,14 +82,20 @@ def test_baked_prices_coverage_and_yield():
     with_before = [r for r in rows if r["price_before_ex"] is not None]
     with_after = [r for r in rows if r["price_after_ex"] is not None]
     with_yield = [r for r in rows if r["yield_pct"] is not None]
-    # At least 95% have prices and yield.
+    # At least 95% have prices and yield (actual: 1,379 of 1,412, 97.7%).
     assert len(with_before) >= 0.95 * len(rows), len(with_before)
     assert len(with_after) >= 0.95 * len(rows), len(with_after)
     assert len(with_yield) >= 0.95 * len(rows), len(with_yield)
-    # Yield is DPS / Price Before Ex, rounded to 2 dp, and in (0, 50].
+    # Yield is DPS / Price Before Ex, rounded to 2 dp, and positive. The only
+    # row above 50% is PHDL (Jul 2024): its Rs 725.00 dividend exceeded the
+    # Rs 695.02 share price, so PSX floored the reference price at Re 0.01
+    # and the yield is 104.31% — arithmetically correct, not a data error.
     for r in with_yield:
         assert r["yield_pct"] == round(r["dps"] / r["price_before_ex"] * 100, 2), r
-        assert 0 < r["yield_pct"] <= 50, r
+        assert 0 < r["yield_pct"] <= 110, r
+    above_50 = [r for r in with_yield if r["yield_pct"] > 50]
+    assert [(r["symbol"], r["ex_date"], r["yield_pct"]) for r in above_50] == [
+        ("PHDL", "2024-07-12", 104.31)]
     # Prices are positive wherever present (the ex-date close can move either
     # way intraday, so no bound on price-after vs price-before is asserted).
     for r in rows:
@@ -95,44 +132,84 @@ def test_spot_check_known_dividends():
     assert pakt[0]["face_value"] == 10
     # Nine months to 30 Sep 2025, Pak Suzuki year-end 31 Dec.
     assert pakt[0]["fy_ended"] == "2025-12-31"
-    # GIL and MSOTPS have no usable recent price data: prices and yield are null.
+    # 2024 spot checks (from the continuation set, prices baked in v1.3.64).
+    scbpl = [r for r in rows if r["symbol"] == "SCBPL" and r["ex_date"] == "2024-03-15"]
+    assert len(scbpl) == 1
+    assert scbpl[0]["dps"] == 2.50 and scbpl[0]["cash_pct"] == 25.0
+    assert scbpl[0]["price_before_ex"] == 38.52
+    assert scbpl[0]["price_after_ex"] == 35.30
+    assert scbpl[0]["yield_pct"] == 6.49
+    ubl = [r for r in rows if r["symbol"] == "UBL" and r["ex_date"] == "2024-03-07"]
+    assert len(ubl) == 1
+    assert ubl[0]["dps"] == 11.00 and ubl[0]["cash_pct"] == 110.0
+    assert ubl[0]["price_before_ex"] == 195.50
+    assert ubl[0]["price_after_ex"] == 184.97
+    assert ubl[0]["yield_pct"] == 5.63
+    jlicl = [r for r in rows if r["symbol"] == "JLICL" and r["ex_date"] == "2024-04-17"]
+    assert len(jlicl) == 1
+    assert jlicl[0]["dps"] == 10.00 and jlicl[0]["cash_pct"] == 100.0
+    assert jlicl[0]["price_before_ex"] == 131.94
+    assert jlicl[0]["price_after_ex"] == 125.00
+    assert jlicl[0]["yield_pct"] == 7.58
+    # PHDL: the Rs 725 dividend exceeded the Rs 695.02 price.
+    phdl = [r for r in rows if r["symbol"] == "PHDL" and r["ex_date"] == "2024-07-12"]
+    assert len(phdl) == 1
+    assert phdl[0]["dps"] == 725.00
+    assert phdl[0]["price_before_ex"] == 695.02
+    assert phdl[0]["price_after_ex"] == 1.01
+    assert phdl[0]["yield_pct"] == 104.31
+    # GIL and MSOTPS have no usable recent price data: prices and yield are
+    # null on every one of their rows (3 each in the merged set).
     for sym in ("GIL", "MSOTPS"):
-        assert len([r for r in rows if r["symbol"] == sym]) == 1
-        r = [r for r in rows if r["symbol"] == sym][0]
-        assert r["price_before_ex"] is None and r["price_after_ex"] is None
-        assert r["yield_pct"] is None
+        sym_rows = [r for r in rows if r["symbol"] == sym]
+        assert len(sym_rows) == 3, sym_rows
+        for r in sym_rows:
+            assert r["price_before_ex"] is None and r["price_after_ex"] is None
+            assert r["yield_pct"] is None
 
 
 def test_face_value_and_fy_ended():
     rows = _load_data_file()
-    # Face value: par value in force on the event date; every row has one,
-    # and it is one of the standard par values seen on PSX.
-    assert all(r["face_value"] in (1, 2, 5, 10, 100) for r in rows), [
-        r for r in rows if r["face_value"] not in (1, 2, 5, 10, 100)
-    ]
+    # Face value: par value in force on the event date; every row has one
+    # except the 3 PPLPS rows (its DPS profile page returns HTTP 500), and
+    # it is one of the standard par values seen on PSX.
+    face_null = [r for r in rows if r["face_value"] is None]
+    assert sorted((r["symbol"], r["ex_date"]) for r in face_null) == [
+        ("PPLPS", "2024-03-06"), ("PPLPS", "2024-05-10"), ("PPLPS", "2024-11-11")]
+    # PPLPS has 7 rows; only the 3 above are null (its DPS profile page
+    # returns HTTP 500, so no face could be established for them).
+    assert len(face_null) == 3
+    assert all(r["face_value"] in (1, 2, 5, 10, 100)
+               for r in rows if r["face_value"] is not None), [
+        r for r in rows if r["face_value"] is not None
+        and r["face_value"] not in (1, 2, 5, 10, 100)]
     # DPS is cash % of the face value in force (paisa rounding allowed):
     # HICL 12.5% x Rs 5 = 0.625, recorded 0.63; IREIT 0.85% x Rs 10 = 0.085,
     # recorded 0.09. MSOTPS has no cash % (fixed Rs 1.29 dividend).
     for r in rows:
-        if r["cash_pct"] is not None:
+        if r["cash_pct"] is not None and r["face_value"] is not None:
             assert abs(r["dps"] - r["cash_pct"] / 100.0 * r["face_value"]) <= 0.02, r
     # Face value steps at splits: DLL 10 -> 1 (8 Jun 2026), BAFL 10 -> 5
-    # (20 Apr 2026), MTL 10 -> 5 (22 Jun 2026).
-    dll = sorted([r for r in rows if r["symbol"] == "DLL"], key=lambda r: r["ex_date"])
-    assert [r["face_value"] for r in dll] == [10, 10, 1, 1]
-    bafl = sorted([r for r in rows if r["symbol"] == "BAFL"], key=lambda r: r["ex_date"])
-    assert [r["face_value"] for r in bafl] == [10, 5, 5, 5]
-    mtl = sorted([r for r in rows if r["symbol"] == "MTL"], key=lambda r: r["ex_date"])
-    assert [r["face_value"] for r in mtl] == [10, 5]
+    # (20 Apr 2026), MTL 10 -> 5 (22 Jun 2026). Every row before its split
+    # date carries 10; every row on/after it carries the post-split face.
+    for sym, split_date, post in (("DLL", "2026-06-08", 1),
+                                  ("BAFL", "2026-04-20", 5),
+                                  ("MTL", "2026-06-22", 5)):
+        for r in [r for r in rows if r["symbol"] == sym]:
+            expected = 10 if r["ex_date"] < split_date else post
+            assert r["face_value"] == expected, (sym, r["ex_date"], r["face_value"])
     # Financial Year Ended: the year-end of the financial year the announced
     # period belongs to. Present on (at least) 95% of rows; where present it
-    # is a valid date in 2024-2026 (the window's financial years).
+    # is a valid date in 2020-2027 (the window's financial years). The 6 nulls
+    # are PHDL Jul 2024, HGFA, HIFA, ACIETF, HBLTETF Jun 2024, ALTN Nov 2023.
     with_fy = [r for r in rows if r["fy_ended"] is not None]
     assert len(with_fy) >= 0.95 * len(rows), len(with_fy)
+    assert len(rows) - len(with_fy) == 6
     for r in with_fy:
         assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", r["fy_ended"]), r
-        assert r["fy_ended"][:4] in ("2024", "2025", "2026", "2027"), r
-        assert r["fy_ended"][5:] in ("06-30", "09-30", "12-31", "03-31"), r
+        assert r["fy_ended"][:4] in ("2020", "2021", "2022", "2023", "2024",
+                                     "2025", "2026", "2027"), r
+        assert r["fy_ended"][5:] in ("03-31", "06-30", "09-30", "11-30", "12-31"), r
 
 
 def test_upcoming_rule_is_date_aware():
@@ -142,7 +219,7 @@ def test_upcoming_rule_is_date_aware():
     def upcoming(today):
         return {(r["symbol"], r["ex_date"]) for r in rows if r["ex_date"] > today}
 
-    # All 381 events are in the past: none is upcoming on 30 Nov 2026.
+    # All 1,412 events are in the past: none is upcoming on 30 Nov 2026.
     assert upcoming("2026-11-30") == set()
     # Before the latest ex-date it would have been upcoming.
     assert ("SNGP", "2026-11-19") in upcoming("2026-11-18")
@@ -169,12 +246,16 @@ def test_renderer_columns_intro_and_badge():
     # Numeric headers carry class="num" so they right-align with their values
     # (the v1.3.61 alignment lesson).
     assert '<th class="num">DPS (Rs.)</th><th class="num">Cash %</th><th class="num">Face Value</th><th class="num">Price Before Ex</th><th class="num">Price After Ex</th><th class="num">Yield</th>' in js
-    # Coverage honesty: the intro must state the limits plainly.
-    for fragment in ("last 5 years", "Dec 2021", "Nov 2026", "27 Oct 2025",
-                     "11 Nov 2026", "381 events", "206 companies",
-                     "2021–2024", "Jan–Oct 2025", "12–30 Nov 2026",
-                     "still being researched"):
+    # Coverage honesty: the intro must state the full 5-year coverage and the
+    # remaining gaps plainly — no stale first-instalment wording.
+    for fragment in ("last 5 years", "Dec 2021", "Nov 2026", "11 Nov 2026",
+                     "1,412 events", "319 companies", "Jan–Oct 2025",
+                     "12–30 Nov 2026", "Still missing", "2024-12-09",
+                     "2024-12-17", "17 Mar 2022"):
         assert fragment in js, fragment
+    assert "381 events" not in js
+    assert "206 companies" not in js
+    assert "still being researched" not in js
     # No trace of the old 10-year scope (checked via constructed strings so
     # the banned scope wording never appears literally in this file either).
     assert "10" + "-year" not in js and "20" + "16" not in js
@@ -186,17 +267,17 @@ def test_tab_wired_into_records_and_index():
     assert "renderDividends1339(container)" in records
     assert "s.tab==='financials'" in records
     html = (STATIC / "index.html").read_text()
-    assert '<script src="/dividendsData1339.js?v=1.3.63"></script>' in html
-    assert '<script src="/dividends1339.js?v=1.3.63"></script>' in html
-    assert "dividendsData1339.js?v=1.3.63" in html
+    assert '<script src="/dividendsData1339.js?v=1.3.64"></script>' in html
+    assert '<script src="/dividends1339.js?v=1.3.64"></script>' in html
+    assert "dividendsData1339.js?v=1.3.64" in html
     # The new scripts load before records1339.js, like the splits files do.
     assert html.index("dividends1339.js") < html.index("records1339.js")
     assert html.index("dividendsData1339.js") < html.index("dividends1339.js")
-    # Version bumped to 1.3.63; app.js untouched at 1.3.61.
+    # Version bumped to 1.3.64; app.js untouched at 1.3.61.
     assert '<script src="/app.js?v=1.3.61"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.63"') == 6
-    assert '"1.3.62"' not in main
+    assert main.count('"1.3.64"') == 6
+    assert '"1.3.63"' not in main
 
 
 def _run_renderer(tmp_path):
@@ -216,7 +297,7 @@ def _run_renderer(tmp_path):
         "eval(src+'\\n;renderDividends1339(container);out1=container.innerHTML;');\n"
         "eval(src+'\\n;dividends1339.search=\"sngp\";renderDividends1339(container);outSngp=container.innerHTML;');\n"
         "eval(src+'\\n;dividends1339.search=\"gil\";renderDividends1339(container);outGil=container.innerHTML;');\n"
-        "eval(src+'\\n;dividends1339.search=\"\";dividendsDetail1339(\"SNGP\",\"2026-11-19\");outDetail=container.innerHTML;');\n"
+        "eval(src+'\\n;dividendsDetail1339(\"SNGP\",\"2026-11-19\");outDetail=container.innerHTML;');\n"
         "console.log(JSON.stringify({out1,outSngp,outGil,outDetail}));\n"
     )
     proc = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=30)
@@ -226,14 +307,14 @@ def _run_renderer(tmp_path):
 
 def test_renderer_output(tmp_path):
     out = _run_renderer(tmp_path)
-    assert "381 dividends · 381 Official" in out["out1"]
-    assert "Page 1 of 8 · 381 matching dividends" in out["out1"]
+    assert "1,412 dividends · 1,412 Official" in out["out1"]
+    assert "Page 1 of 29 · 1,412 matching dividends" in out["out1"]
     # SNGP row: DPS 3.00, price before 94.75, price after 91.41 (traded close,
     # not the 91.75 reference price), yield 3.17%.
     assert "94.75" in out["outSngp"] and "91.41" in out["outSngp"]
     assert "3.17%" in out["outSngp"]
-    # SNGP paid twice in the window (19 Nov 2025 and 19 Nov 2026).
-    assert "2 matching dividends" in out["outSngp"]
+    # SNGP paid six times in the window (2 verified + 4 continuation rows).
+    assert "6 matching dividends" in out["outSngp"]
     # GIL renders Not available for prices and yield.
     assert "Not available" in out["outGil"]
     # Detail card: announcement-day close, source, and the year's totals.
