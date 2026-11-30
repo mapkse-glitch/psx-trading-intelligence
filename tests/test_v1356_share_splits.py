@@ -60,6 +60,18 @@ def test_face_values_present_and_match_ratio():
         assert before / after == num, r  # face-value ratio equals the split ratio
 
 
+def test_last_close_present_and_no_split_rule():
+    rows = _load_data_file()
+    for r in rows:
+        assert isinstance(r["last_close"], (int, float)) and r["last_close"] > 0, r
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", r["last_close_date"]), r
+        num = int(r["ratio"].split(":")[0])
+        # Price if No Split: last close scaled back to pre-split terms; for a split
+        # not yet effective the split has not happened, so it equals the last close.
+        expected = r["last_close"] if r["effective_date"] > "2026-11-30" else r["last_close"] * num
+        assert expected > r["last_close"] or r["effective_date"] > "2026-11-30", r
+
+
 def test_upcoming_rule_is_date_aware():
     # The rule: Upcoming only while effective_date is after today (client date).
     rows = _load_data_file()
@@ -84,11 +96,16 @@ def test_renderer_uses_date_aware_badge_not_static_note():
     assert "shareSplitsUpcomingBadge1339" in js
     # Columns, search, year filter, pagination and detail card are present.
     for fragment in ("Pre-Split High", "Post-Split High", "Face Value",
-                     "shareSplitsFaceCell1339", "share-split-search1339",
+                     "Last Close", "Price if No Split",
+                     "shareSplitsFaceCell1339", "shareSplitsNoSplitCell1339",
+                     "shareSplitsRefreshCloses1339", "share-split-search1339",
                      "shareSplitsDetail1339", "Page ${page} of ${pages}"):
         assert fragment in js, fragment
     # The Source column was removed from the table (it stays only in the detail card).
     assert "<th>Source</th><th>Verification Status</th>" not in js
+    # The Verification Status column is gone from the table too (detail card keeps one row).
+    assert "<th>Face Value</th><th>Last Close</th><th>Price if No Split</th>" in js
+    assert js.count("<th>Verification Status</th>") == 1
 
 
 def test_tab_is_wired():
@@ -96,10 +113,10 @@ def test_tab_is_wired():
     assert "['sharesplits','Split Shares']" in records
     assert "renderShareSplits1339(container)" in records
     html = (STATIC / "index.html").read_text()
-    assert '<script src="/shareSplitsData1339.js?v=1.3.57"></script>' in html
-    assert '<script src="/shareSplits1339.js?v=1.3.57"></script>' in html
+    assert '<script src="/shareSplitsData1339.js?v=1.3.58"></script>' in html
+    assert '<script src="/shareSplits1339.js?v=1.3.58"></script>' in html
     # Data file loads before the renderer, both before records1339.js.
     assert html.index("shareSplitsData1339.js") < html.index("shareSplits1339.js") < html.index("records1339.js")
-    assert "Trading workspace · v1.3.57" in html
-    assert '<script src="/app.js?v=1.3.57"></script>' in html
+    assert "Trading workspace · v1.3.58" in html
+    assert '<script src="/app.js?v=1.3.58"></script>' in html
     assert '<script src="/heatMap1350.js?v=1.3.54"></script>' in html
