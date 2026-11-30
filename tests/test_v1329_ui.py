@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def insight_js(expression):
  source=(ROOT/'psx_app/static/insights1328.js').read_text()
- setup='''const vm=require('node:vm');const c={h:x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),fmtNum:x=>x==null?'Not available':Number(x).toFixed(2),fmtInt:x=>String(x),fmtPct:x=>x==null?'Not available':String(x)+'%',fmtDate:x=>String(x??'—'),pnlClass:x=>x>0?'pos':x<0?'neg':''};vm.createContext(c);'''
+ setup='''const vm=require('node:vm');const c={h:x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),fmtNum:x=>x==null?'Not available':Number(x).toFixed(2),fmtInt:x=>String(x),fmtPct:x=>x==null?'Not available':String(x)+'%',fmtDate:x=>String(x??'—'),plural1339:(n,singular,plural)=>Number(n)===1?singular:(plural||singular+'s'),pnlClass:x=>x>0?'pos':x<0?'neg':''};vm.createContext(c);'''
  code=setup+'vm.runInContext('+json.dumps(source)+',c);console.log(JSON.stringify(vm.runInContext('+json.dumps(expression)+',c)));'
  return json.loads(subprocess.check_output(['node','-e',code],text=True))
 

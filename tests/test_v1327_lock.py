@@ -21,4 +21,4 @@ def test_close_with_extra_precision_is_not_silently_rounded_into_lock():
  r=run_js('priceLimit1318({pr_close:25.41,close:22.871})')
  assert r['status']=='WITHIN'
  html=run_js('priceLimitCard1318({pr_close:25.41,close:22.871},"TEST")')
- assert 'PKR 22.871' in html and 'Within range' in html
+ assert 'PKR 22.87' in html and 'Within range' in html

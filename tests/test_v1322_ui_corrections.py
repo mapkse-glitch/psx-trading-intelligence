@@ -7,7 +7,7 @@ def node(source):return json.loads(subprocess.check_output(['node','-e',source],
 def test_universal_display_dates_validate_and_preserve_time_zone():
  s=(ROOT/'psx_app/static/app.js').read_text();s=s[s.index('function fmtDate('):s.index('function escapeHtml(')]
  out=node(s+'''console.log(JSON.stringify(['2019-09-06','06-09-2019','2024-02-29','2025-02-29','2026-10-30T22:30:00Z',null,'raw'].map(fmtDate)));''')
- assert out==['6 Sept 2019','6 Sept 2019','29 Feb 2024','2025-02-29','31 Oct 2026 03:30 PKT','—','raw']
+ assert out==['6 Sep 2019','6 Sep 2019','29 Feb 2024','2025-02-29','31 Oct 2026 03:30 PKT','—','raw']
 def test_endpoint_labels_are_above_bar_without_old_duplicate_rows():
  html=frontend('rangeBar1321({high:110,low:90})')
  assert html.index('High')<html.index('110.00')<html.index('Low')<html.index('90.00')<html.index('range-window-bar1321')

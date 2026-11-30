@@ -247,12 +247,16 @@ def test_renderer_columns_intro_and_badge():
     # (the v1.3.61 alignment lesson).
     assert '<th class="num">DPS (Rs.)</th><th class="num">Cash %</th><th class="num">Face Value</th><th class="num">Price Before Ex</th><th class="num">Price After Ex</th><th class="num">Yield</th>' in js
     # Coverage honesty: the intro must state the full 5-year coverage and the
-    # remaining gaps plainly — no stale first-instalment wording.
+    # remaining gaps plainly — no stale first-instalment wording. (v1.3.65:
+    # the 30 Nov 2026 sheet is published with no new dividend, so the
+    # "12–30 Nov 2026" gap item is gone from the intro.)
     for fragment in ("last 5 years", "Dec 2021", "Nov 2026", "11 Nov 2026",
                      "1,412 events", "319 companies", "Jan–Oct 2025",
-                     "12–30 Nov 2026", "Still missing", "2024-12-09",
+                     "Still missing", "2024-12-09",
                      "2024-12-17", "17 Mar 2022"):
         assert fragment in js, fragment
+    assert "12–30 Nov 2026" not in js
+    assert "the PSX sheet is unavailable" not in js
     assert "381 events" not in js
     assert "206 companies" not in js
     assert "still being researched" not in js
@@ -268,16 +272,16 @@ def test_tab_wired_into_records_and_index():
     assert "s.tab==='financials'" in records
     html = (STATIC / "index.html").read_text()
     assert '<script src="/dividendsData1339.js?v=1.3.64"></script>' in html
-    assert '<script src="/dividends1339.js?v=1.3.64"></script>' in html
+    assert '<script src="/dividends1339.js?v=1.3.65"></script>' in html
     assert "dividendsData1339.js?v=1.3.64" in html
     # The new scripts load before records1339.js, like the splits files do.
     assert html.index("dividends1339.js") < html.index("records1339.js")
     assert html.index("dividendsData1339.js") < html.index("dividends1339.js")
-    # Version bumped to 1.3.64; app.js untouched at 1.3.61.
-    assert '<script src="/app.js?v=1.3.61"></script>' in html
+    # Version bumped to 1.3.65; app.js changed in this round (plural helper).
+    assert '<script src="/app.js?v=1.3.65"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.64"') == 6
-    assert '"1.3.63"' not in main
+    assert main.count('"1.3.65"') == 6
+    assert '"1.3.64"' not in main
 
 
 def _run_renderer(tmp_path):

@@ -41,7 +41,7 @@ def test_chart_data_updates_and_symbols_are_escaped():
 
 def test_headline_and_responsive_chart_container():
     js=(ROOT/'psx_app/static/upgrade139.js').read_text()
-    assert 'stocks account for ${r.top_pct.toFixed(2)}% of total volume' in js
+    assert 'Top ${r.top_n} ${plural1339(r.top_n,\'stock\')} account for ${r.top_pct.toFixed(2)}% of total volume' in js
     assert '39.45' not in js
     css=(ROOT/'psx_app/static/styles.css').read_text()
     assert '.volume-chart139{overflow-x:auto' in css

@@ -99,3 +99,49 @@ def test_staging_flags_volume_only_revisions(tmp_path):
     db,orch=orch_at(tmp_path);apply(orch,book())
     stage=orch.stage_uploaded_files([('2026F.xlsx',book(volume=2000))])
     assert stage['revisions_count']==1
+
+
+def index_book(date=datetime(2026,11,30), pr_close=177663, open_=178284, high=178344, low=176739, close=177663):
+    wb=openpyxl.Workbook();wb.active.title='INDEX'
+    wb.active.append(['DATE','PR-CLOSE','OPEN','HIGH','LOW','CLOSE'])
+    wb.active.append([date,pr_close,open_,high,low,close])
+    out=BytesIO();wb.save(out);return out.getvalue()
+
+
+def apply_index(orch,data,allow=True):
+    stage=orch.stage_uploaded_files([('INDEX.xlsx',data)])
+    return orch.commit_staged_batch(stage['batch_uuid'],allow_revisions=allow)
+
+
+def test_index_revision_updates_stored_row(tmp_path):
+    # Batch #225 stored a flat 30 Nov 2026 row (close 177,663); a re-uploaded
+    # INDEX.xlsx with a revised close must UPDATE it, not count a duplicate.
+    db,orch=orch_at(tmp_path);apply_index(orch,index_book())
+    res=apply_index(orch,index_book(pr_close=177663, open_=178500, high=178600, low=177000, close=178100))
+    assert res['revisions_count']==1
+    with get_connection(db) as c:
+        row=c.execute('SELECT pr_close, open, high, low, close FROM index_ohlcv WHERE trade_date=?',('2026-11-30',)).fetchone()
+        assert tuple(row)==(177663,178500,178600,177000,178100)
+        rev=c.execute("SELECT table_name, business_key, old_value_json, new_value_json, reason FROM source_revisions").fetchone()
+        assert rev[0]=='index_ohlcv' and rev[1]=='2026-11-30' and rev[4]=='Revised source upload'
+        assert json.loads(rev[2])['close']==177663 and json.loads(rev[3])['close']==178100
+
+
+def test_index_identical_reupload_stays_duplicate(tmp_path):
+    db,orch=orch_at(tmp_path);apply_index(orch,index_book())
+    res=apply_index(orch,index_book());assert res['revisions_count']==0 and res['duplicates_ignored']==1
+    with get_connection(db) as c:
+        assert c.execute('SELECT COUNT(*) FROM index_ohlcv').fetchone()[0]==1
+        assert c.execute('SELECT COUNT(*) FROM source_revisions').fetchone()[0]==0
+
+
+def test_index_open_only_revision_is_detected_at_preview(tmp_path):
+    # Same close, different open/high/low: the preview must flag a revision,
+    # not a duplicate (the old preview compared close only).
+    db,orch=orch_at(tmp_path);apply_index(orch,index_book())
+    stage=orch.stage_uploaded_files([('INDEX.xlsx',index_book(open_=178900, high=178950))])
+    assert stage['revisions_count']==1
+    res=orch.commit_staged_batch(stage['batch_uuid'],allow_revisions=True)
+    assert res['revisions_count']==1
+    with get_connection(db) as c:
+        assert c.execute("SELECT open FROM index_ohlcv WHERE trade_date='2026-11-30'").fetchone()[0]==178900

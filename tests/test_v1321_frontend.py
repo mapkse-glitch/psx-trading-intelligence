@@ -5,7 +5,7 @@ def frontend(expression):
  source=(ROOT/'psx_app/static/upgrade139.js').read_text()+'\n'+(ROOT/'psx_app/static/market1321.js').read_text()
  setup='''const vm=require('node:vm');const context={state:{technical:{}},VIEW_TITLES:{},
  escapeHtml:x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),
- fmtDate:x=>String(x),fmtNum:x=>x==null?'Not available':Number(x).toFixed(2),fmtInt:x=>String(x),fmtPct:x=>x==null?'Not available':Number(x).toFixed(2)+'%',pnlClass:x=>x>0?'pos':x<0?'neg':'',
+ fmtDate:x=>String(x),fmtNum:x=>x==null?'Not available':Number(x).toFixed(2),fmtInt:x=>String(x),fmtPct:x=>x==null?'Not available':Number(x).toFixed(2)+'%',plural1339:(n,singular,plural)=>Number(n)===1?singular:(plural||singular+'s'),pnlClass:x=>x>0?'pos':x<0?'neg':'',
  document:{addEventListener:()=>{},querySelectorAll:()=>[],getElementById:()=>null,body:{}},MutationObserver:class{observe(){}}};vm.createContext(context);'''
  code=setup+'vm.runInContext('+json.dumps(source)+',context);console.log(JSON.stringify(vm.runInContext('+json.dumps(expression)+',context)));'
  return json.loads(subprocess.check_output(['node','-e',code],text=True))
@@ -38,7 +38,7 @@ def test_no_price_reference_symbol_still_has_one_card():
 
 def test_assets_scoped_css_and_no_changed_cache_namespace():
  html=(ROOT/'psx_app/static/index.html').read_text();css=(ROOT/'psx_app/static/styles.css').read_text()
- assert '/market1321.js?v=1.3.50' in html
+ assert '/market1321.js?v=1.3.65' in html
  assert '.sector-cards1321,.index-rail1322{display:flex;flex-wrap:nowrap;overflow-x:auto' in css
  assert '--pos-green: #03D815' in css and '--neg-red: #F63131' in css
  assert 'range-window-bar1321' in css and 'var(--pos-green)' in css and 'var(--neg-red)' in css
