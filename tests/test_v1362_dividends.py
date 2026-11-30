@@ -82,6 +82,9 @@ def test_spot_check_known_dividends():
     # reference price pr_close (91.75) the identity check uses.
     assert sngp[0]["price_after_ex"] == 91.41
     assert sngp[0]["yield_pct"] == 3.17
+    # New columns (v1.3.63): Financial Year Ended + Face Value.
+    assert sngp[0]["face_value"] == 10
+    assert sngp[0]["fy_ended"] == "2026-06-30"  # full year to 30 Jun 2026
     pakt = [r for r in rows if r["symbol"] == "PAKT" and r["ex_date"] == "2025-10-30"]
     assert len(pakt) == 1
     assert pakt[0]["dps"] == 20.00
@@ -89,12 +92,47 @@ def test_spot_check_known_dividends():
     # Traded close on the ex-date (1549.59); pr_close was 1585.00.
     assert pakt[0]["price_after_ex"] == 1549.59
     assert pakt[0]["yield_pct"] == 1.25
+    assert pakt[0]["face_value"] == 10
+    # Nine months to 30 Sep 2025, Pak Suzuki year-end 31 Dec.
+    assert pakt[0]["fy_ended"] == "2025-12-31"
     # GIL and MSOTPS have no usable recent price data: prices and yield are null.
     for sym in ("GIL", "MSOTPS"):
         assert len([r for r in rows if r["symbol"] == sym]) == 1
         r = [r for r in rows if r["symbol"] == sym][0]
         assert r["price_before_ex"] is None and r["price_after_ex"] is None
         assert r["yield_pct"] is None
+
+
+def test_face_value_and_fy_ended():
+    rows = _load_data_file()
+    # Face value: par value in force on the event date; every row has one,
+    # and it is one of the standard par values seen on PSX.
+    assert all(r["face_value"] in (1, 2, 5, 10, 100) for r in rows), [
+        r for r in rows if r["face_value"] not in (1, 2, 5, 10, 100)
+    ]
+    # DPS is cash % of the face value in force (paisa rounding allowed):
+    # HICL 12.5% x Rs 5 = 0.625, recorded 0.63; IREIT 0.85% x Rs 10 = 0.085,
+    # recorded 0.09. MSOTPS has no cash % (fixed Rs 1.29 dividend).
+    for r in rows:
+        if r["cash_pct"] is not None:
+            assert abs(r["dps"] - r["cash_pct"] / 100.0 * r["face_value"]) <= 0.02, r
+    # Face value steps at splits: DLL 10 -> 1 (8 Jun 2026), BAFL 10 -> 5
+    # (20 Apr 2026), MTL 10 -> 5 (22 Jun 2026).
+    dll = sorted([r for r in rows if r["symbol"] == "DLL"], key=lambda r: r["ex_date"])
+    assert [r["face_value"] for r in dll] == [10, 10, 1, 1]
+    bafl = sorted([r for r in rows if r["symbol"] == "BAFL"], key=lambda r: r["ex_date"])
+    assert [r["face_value"] for r in bafl] == [10, 5, 5, 5]
+    mtl = sorted([r for r in rows if r["symbol"] == "MTL"], key=lambda r: r["ex_date"])
+    assert [r["face_value"] for r in mtl] == [10, 5]
+    # Financial Year Ended: the year-end of the financial year the announced
+    # period belongs to. Present on (at least) 95% of rows; where present it
+    # is a valid date in 2024-2026 (the window's financial years).
+    with_fy = [r for r in rows if r["fy_ended"] is not None]
+    assert len(with_fy) >= 0.95 * len(rows), len(with_fy)
+    for r in with_fy:
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", r["fy_ended"]), r
+        assert r["fy_ended"][:4] in ("2024", "2025", "2026", "2027"), r
+        assert r["fy_ended"][5:] in ("06-30", "09-30", "12-31", "03-31"), r
 
 
 def test_upcoming_rule_is_date_aware():
@@ -119,14 +157,18 @@ def test_renderer_columns_intro_and_badge():
     assert "dividendsUpcomingBadge1339" in js
     # Columns, search, year filter, pagination and detail card are present.
     for fragment in ("DPS (Rs.)", "Cash %", "Price Before Ex", "Price After Ex",
-                     "Yield", "dividendsPriceCell1339", "dividendsYieldCell1339",
+                     "Yield", "Financial Year Ended", "Face Value",
+                     "dividendsPriceCell1339", "dividendsYieldCell1339",
+                     "dividendsFyCell1339", "dividendsFaceCell1339",
                      "dividendsYearTotal1339", "dividend-search1339",
                      "dividendsDetail1339", "Page ${page} of ${pages}",
-                     "Announcement-Day Close", "matching dividends"):
+                     "Announcement-Day Close", "matching dividends",
+                     "Face Value is the par value in force on the ex-date",
+                     "Financial Year Ended is the year-end the dividend relates to"):
         assert fragment in js, fragment
     # Numeric headers carry class="num" so they right-align with their values
     # (the v1.3.61 alignment lesson).
-    assert '<th class="num">DPS (Rs.)</th><th class="num">Cash %</th><th class="num">Price Before Ex</th><th class="num">Price After Ex</th><th class="num">Yield</th>' in js
+    assert '<th class="num">DPS (Rs.)</th><th class="num">Cash %</th><th class="num">Face Value</th><th class="num">Price Before Ex</th><th class="num">Price After Ex</th><th class="num">Yield</th>' in js
     # Coverage honesty: the intro must state the limits plainly.
     for fragment in ("last 5 years", "Dec 2021", "Nov 2026", "27 Oct 2025",
                      "11 Nov 2026", "381 events", "206 companies",
@@ -144,17 +186,17 @@ def test_tab_wired_into_records_and_index():
     assert "renderDividends1339(container)" in records
     assert "s.tab==='financials'" in records
     html = (STATIC / "index.html").read_text()
-    assert '<script src="/dividendsData1339.js?v=1.3.62"></script>' in html
-    assert '<script src="/dividends1339.js?v=1.3.62"></script>' in html
-    assert "dividendsData1339.js?v=1.3.62" in html
+    assert '<script src="/dividendsData1339.js?v=1.3.63"></script>' in html
+    assert '<script src="/dividends1339.js?v=1.3.63"></script>' in html
+    assert "dividendsData1339.js?v=1.3.63" in html
     # The new scripts load before records1339.js, like the splits files do.
     assert html.index("dividends1339.js") < html.index("records1339.js")
     assert html.index("dividendsData1339.js") < html.index("dividends1339.js")
-    # Version bumped to 1.3.62; app.js untouched at 1.3.61.
+    # Version bumped to 1.3.63; app.js untouched at 1.3.61.
     assert '<script src="/app.js?v=1.3.61"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.62"') == 6
-    assert '"1.3.61"' not in main
+    assert main.count('"1.3.63"') == 6
+    assert '"1.3.62"' not in main
 
 
 def _run_renderer(tmp_path):
@@ -199,3 +241,9 @@ def test_renderer_output(tmp_path):
     assert "PSX Announcement Sheet, 2026-11-06" in out["outDetail"]
     assert "In 2026" in out["outDetail"] and "Total DPS Rs." in out["outDetail"]
     assert "across" in out["outDetail"] and "payout" in out["outDetail"]
+    # New columns render: SNGP row shows FY ended 2026-06-30 (harness fmtDate
+    # is identity, so the ISO date appears) and face value Rs.10.
+    assert "2026-06-30" in out["outSngp"]
+    assert "Rs.10" in out["outSngp"]
+    assert "Financial Year Ended" in out["outDetail"]
+    assert "Face Value" in out["outDetail"]
