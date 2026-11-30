@@ -285,10 +285,10 @@ def test_tab_is_wired():
     assert "renderShareSplits1339(container)" in records
     html = (STATIC / "index.html").read_text()
     assert '<script src="/shareSplitsData1339.js?v=1.3.62"></script>' in html
-    assert '<script src="/shareSplits1339.js?v=1.3.65"></script>' in html
+    assert '<script src="/shareSplits1339.js?v=1.3.66"></script>' in html
     # Data file loads before the renderer, both before records1339.js.
     assert html.index("shareSplitsData1339.js") < html.index("shareSplits1339.js") < html.index("records1339.js")
-    assert "Trading workspace · v1.3.65" in html
+    assert "Trading workspace · v1.3.66" in html
     assert '<script src="/app.js?v=1.3.65"></script>' in html
     assert '<script src="/heatMap1350.js?v=1.3.54"></script>' in html
     # Renderer files changed in this round carry the new version too, so

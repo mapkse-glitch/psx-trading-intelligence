@@ -80,6 +80,7 @@ def _run_symbol_changes(tmp_path, fixed_date):
         "const fmtNum=v=>v==null?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});\n"
         "const fmtInt=v=>Number(v).toLocaleString('en-US');\n"
         "const fmtDate=d=>d||'';\n"
+        "const plural1339=(n,singular,plural)=>Number(n)===1?singular:(plural||singular+'s');\n"
         "const recordsTabs1339=()=>'';\n"
         "const enhanceWorkspace=()=>{};\n"
         "globalThis.fetch=undefined;\n"
@@ -133,9 +134,11 @@ def test_pagination_hidden_on_single_page(tmp_path):
         assert "Previous" not in out[key], key
         assert "Next" not in out[key], key
         assert "Page 1 of 1" not in out[key], key
-    assert "1 matching changes" in out["outWafi"]
+    assert "1 matching change" in out["outWafi"]
+    assert "1 matching changes" not in out["outWafi"]
     assert "6 matching dividends" in out["outDivSngp"]
-    assert "1 matching splits" in out["outSplitBeco"]
+    assert "1 matching split" in out["outSplitBeco"]
+    assert "1 matching splits" not in out["outSplitBeco"]
     # The multi-page tabs still paginate when there is more than one page.
     assert "Page 1 of 29" in out["outDivAll"]
     # The other Records renderers carry the same guard (rendered by the same
@@ -150,8 +153,8 @@ def test_tab_wired_into_records_and_index():
     assert "renderSymbolChanges1339(container)" in records
     html = (STATIC / "index.html").read_text()
     assert '<script src="/symbolChangesData1339.js?v=1.3.65"></script>' in html
-    assert '<script src="/symbolChanges1339.js?v=1.3.65"></script>' in html
+    assert '<script src="/symbolChanges1339.js?v=1.3.66"></script>' in html
     assert html.index("symbolChangesData1339.js") < html.index("symbolChanges1339.js") < html.index("records1339.js")
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.65"') == 6
-    assert '"1.3.64"' not in main
+    assert main.count('"1.3.66"') == 6
+    assert '"1.3.65"' not in main

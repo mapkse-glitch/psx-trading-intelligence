@@ -239,7 +239,7 @@ def test_renderer_columns_intro_and_badge():
                      "dividendsFyCell1339", "dividendsFaceCell1339",
                      "dividendsYearTotal1339", "dividend-search1339",
                      "dividendsDetail1339", "Page ${page} of ${pages}",
-                     "Announcement-Day Close", "matching dividends",
+                     "Announcement-Day Close", "plural1339(rows.length,'dividend','dividends')",
                      "Face Value is the par value in force on the ex-date",
                      "Financial Year Ended is the year-end the dividend relates to"):
         assert fragment in js, fragment
@@ -272,16 +272,16 @@ def test_tab_wired_into_records_and_index():
     assert "s.tab==='financials'" in records
     html = (STATIC / "index.html").read_text()
     assert '<script src="/dividendsData1339.js?v=1.3.64"></script>' in html
-    assert '<script src="/dividends1339.js?v=1.3.65"></script>' in html
+    assert '<script src="/dividends1339.js?v=1.3.66"></script>' in html
     assert "dividendsData1339.js?v=1.3.64" in html
     # The new scripts load before records1339.js, like the splits files do.
     assert html.index("dividends1339.js") < html.index("records1339.js")
     assert html.index("dividendsData1339.js") < html.index("dividends1339.js")
-    # Version bumped to 1.3.65; app.js changed in this round (plural helper).
+    # Version bumped to 1.3.66; app.js changed in the v1.3.65 round (plural helper).
     assert '<script src="/app.js?v=1.3.65"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.65"') == 6
-    assert '"1.3.64"' not in main
+    assert main.count('"1.3.66"') == 6
+    assert '"1.3.65"' not in main
 
 
 def _run_renderer(tmp_path):
@@ -293,6 +293,7 @@ def _run_renderer(tmp_path):
         "const fmtNum=v=>v==null?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});\n"
         "const fmtInt=v=>Number(v).toLocaleString('en-US');\n"
         "const fmtDate=d=>d||'';\n"
+        "const plural1339=(n,singular,plural)=>Number(n)===1?singular:(plural||singular+'s');\n"
         "const recordsTabs1339=()=>'';\n"
         "const enhanceWorkspace=()=>{};\n"
         f"const src=fs.readFileSync('{STATIC}/dividendsData1339.js','utf8')+'\\n'+fs.readFileSync('{STATIC}/dividends1339.js','utf8');\n"
