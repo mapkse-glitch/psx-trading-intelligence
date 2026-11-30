@@ -18,7 +18,7 @@ def _load_data_file():
 def test_data_file_matches_verified_json():
     rows = _load_data_file()
     verified = json.loads((Path.home() / "workspace" / "psx-share-splits" / "share_splits_verified.json").read_text())
-    assert len(rows) == len(verified) == 27
+    assert len(rows) == len(verified) == 29
     assert rows == sorted(verified, key=lambda r: r["effective_date"], reverse=True)
 
 
@@ -184,12 +184,39 @@ def test_split_info_wired_into_explorer_subtabs():
 
 def test_consolidation_dataset_counts():
     rows = _load_data_file()
-    assert len(rows) == 27
+    assert len(rows) == 29
     assert all(r["status"] == "Official" for r in rows)
     cons = [r for r in rows if r["consolidation_factor"] is not None]
     assert {r["symbol"] for r in cons} == {"BML", "ICIBL", "LSEFSL"}
     # LSEFSL has two rows: the Dec 2025 consolidation and the Aug 2026 10:1 split.
     assert len([r for r in rows if r["symbol"] == "LSEFSL"]) == 2
+
+
+def test_dll_bafl_rows():
+    # DLL and BAFL were found in a later PSX face-value-notice sweep and added
+    # in v1.3.62 (29 rows). Both are ordinary splits, not consolidations.
+    rows = _load_data_file()
+    by_sym = {r["symbol"]: r for r in rows}
+    dll = by_sym["DLL"]
+    assert dll["company"] == "Dawood Lawrencepur Limited"
+    assert dll["ratio"] == "10:1" and dll["ratio_label"] == "10:1 split"
+    assert dll["consolidation_factor"] is None
+    assert dll["effective_date"] == "2026-06-08"
+    assert dll["face_value_before"] == 10 and dll["face_value_after"] == 1
+    assert dll["pre_split_high"] == 629.99 and dll["pre_split_high_date"] == "2026-06-05"
+    assert dll["post_split_high"] == 62.49 and dll["post_split_high_date"] == "2026-06-08"
+    assert dll["last_close"] == 46.54 and dll["last_close_date"] == "2026-11-27"
+    assert "PSX/N-667" in dll["source"]
+    bafl = by_sym["BAFL"]
+    assert bafl["company"] == "Bank Alfalah Limited"
+    assert bafl["ratio"] == "2:1" and bafl["ratio_label"] == "2:1 split"
+    assert bafl["consolidation_factor"] is None
+    assert bafl["effective_date"] == "2026-04-20"
+    assert bafl["face_value_before"] == 10 and bafl["face_value_after"] == 5
+    assert bafl["pre_split_high"] == 126.48 and bafl["pre_split_high_date"] == "2026-04-17"
+    assert bafl["post_split_high"] == 66.50 and bafl["post_split_high_date"] == "2026-04-20"
+    assert bafl["last_close"] == 59.88 and bafl["last_close_date"] == "2026-11-27"
+    assert "PSX/N-403" in bafl["source"]
 
 
 def test_tab_intro_names_consolidations():
@@ -214,7 +241,7 @@ def _run_no_split_prices(tmp_path):
         "const h=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');\n"
         f"const src=fs.readFileSync('{STATIC}/shareSplitsData1339.js','utf8')+'\\n'+fs.readFileSync('{STATIC}/shareSplits1339.js','utf8');\n"
         "const out={};\n"
-        "eval(src+'\\n;out.bml=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"BML\"),\"2026-11-30\"));out.icibl=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"ICIBL\"),\"2026-11-30\"));out.lsefsl=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"LSEFSL\"&&r.effective_date===\"2025-12-15\"),\"2026-11-30\"));out.luck=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"LUCK\"),\"2026-11-30\"));out.natf=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"NATF\"&&r.effective_date===\"2026-12-14\"),\"2026-11-30\"));');\n"
+        "eval(src+'\\n;out.bml=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"BML\"),\"2026-11-30\"));out.icibl=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"ICIBL\"),\"2026-11-30\"));out.lsefsl=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"LSEFSL\"&&r.effective_date===\"2025-12-15\"),\"2026-11-30\"));out.luck=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"LUCK\"),\"2026-11-30\"));out.natf=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"NATF\"&&r.effective_date===\"2026-12-14\"),\"2026-11-30\"));out.dll=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"DLL\"),\"2026-11-30\"));out.bafl=fmtNum(shareSplitsNoSplitPrice1339(SHARE_SPLITS_1339.find(r=>r.symbol===\"BAFL\"),\"2026-11-30\"));');\n"
         "console.log(JSON.stringify(out));\n"
     )
     proc = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=30)
@@ -231,6 +258,12 @@ def test_consolidation_no_split_prices_use_exact_factor(tmp_path):
     # Ordinary splits still multiply; a future split equals the last close.
     assert out["luck"] == "2,118.05"  # 423.61 x 5
     assert out["natf"] == "335.78"
+
+
+def test_dll_bafl_no_split_prices(tmp_path):
+    out = _run_no_split_prices(tmp_path)
+    assert out["dll"] == "465.40"  # 46.54 x 10
+    assert out["bafl"] == "119.76"  # 59.88 x 2
 
 
 def test_consolidation_rows_in_explorer_block(tmp_path):
@@ -251,11 +284,11 @@ def test_tab_is_wired():
     assert "['sharesplits','Split Shares']" in records
     assert "renderShareSplits1339(container)" in records
     html = (STATIC / "index.html").read_text()
-    assert '<script src="/shareSplitsData1339.js?v=1.3.61"></script>' in html
+    assert '<script src="/shareSplitsData1339.js?v=1.3.62"></script>' in html
     assert '<script src="/shareSplits1339.js?v=1.3.61"></script>' in html
     # Data file loads before the renderer, both before records1339.js.
     assert html.index("shareSplitsData1339.js") < html.index("shareSplits1339.js") < html.index("records1339.js")
-    assert "Trading workspace · v1.3.61" in html
+    assert "Trading workspace · v1.3.62" in html
     assert '<script src="/app.js?v=1.3.61"></script>' in html
     assert '<script src="/heatMap1350.js?v=1.3.54"></script>' in html
     # Renderer files changed in this round carry the new version too, so
