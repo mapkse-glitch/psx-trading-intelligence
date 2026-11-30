@@ -23,7 +23,7 @@ async function renderMatchingOne1327(container,ticket){
  if(r.status!=='OK'){container.innerHTML=html+'<section class="card">No imported prices for this symbol.</section>';enhanceWorkspace();return;}
  const heading=`<section class="card"><div class="matching-heading1321"><h3>${h(r.symbol)} · Matching Rate 1</h3><span>Latest symbol: ${fmtDate(r.latest.trade_date)}${r.latest_index?' · Latest index: '+fmtDate(r.latest_index.trade_date):' · Index unavailable'}</span></div>`;
  let note;
- if(snapshot.applied){const a=snapshot.applied;note=`Prices from ${match1Number1327(a.low)} to ${match1Number1327(a.high)} inclusive · ${a.includeRecent?'all stored dates, including the latest date':`strictly before ${fmtDate(r.cutoff)}`} · ${fmtInt(r.total)} matching records. Closest to the latest close first; newest date first on ties.`;}
+ if(snapshot.applied){const a=snapshot.applied;note=`Prices from ${match1Number1327(a.low)} to ${match1Number1327(a.high)} inclusive · ${a.includeRecent?'all stored dates, including the latest date':`strictly before ${fmtDate(r.cutoff)}`} · ${fmtInt(r.total)} matching ${plural1339(r.total,'record','records')}. Closest to the latest close first; newest date first on ties.`;}
  else note=`10 nearest historical closes strictly before ${fmtDate(r.cutoff)}. Enter a price range above to find every matching record.`;
  html+=heading+`<p class="panels-note1321">${h(note)} Differences = latest close − historical close. Gaps count stored trading sessions for this symbol. Index dates must match exactly.</p>`;
  const headers=['Latest close','Latest index close','Nearby close','Match date','Close difference','Sessions ago','Index date','Index close on match','Index difference'];
