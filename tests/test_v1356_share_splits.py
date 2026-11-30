@@ -1,0 +1,92 @@
+"""Split Shares tab (6th Records tab): verified dataset, date-aware Upcoming badge, wiring."""
+import json
+import re
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+STATIC = REPO / "psx_app" / "static"
+
+
+def _load_data_file():
+    text = (STATIC / "shareSplitsData1339.js").read_text()
+    body = text.split("const SHARE_SPLITS_1339=", 1)[1].strip()
+    assert body.endswith("];")
+    return json.loads(body[:-1])
+
+
+def test_data_file_matches_verified_json():
+    rows = _load_data_file()
+    verified = json.loads((Path.home() / "workspace" / "psx-share-splits" / "share_splits_verified.json").read_text())
+    assert len(rows) == len(verified) == 14
+    assert rows == sorted(verified, key=lambda r: r["effective_date"], reverse=True)
+
+
+def test_rows_newest_first_all_official_and_labels():
+    rows = _load_data_file()
+    dates = [r["effective_date"] for r in rows]
+    assert dates == sorted(dates, reverse=True)
+    assert all(r["status"] == "Official" for r in rows)
+    for r in rows:
+        assert re.fullmatch(r"\d+:\d+ split", r["ratio_label"]), r
+        assert r["ratio_label"].startswith(r["ratio"] + " ")
+        assert r["symbol"] and r["company"] and r["source"] and r["note"]
+        assert r["ratio"] in ("2:1", "5:1", "10:1")
+
+
+def test_highs_null_only_where_expected_and_ratio_consistent():
+    rows = _load_data_file()
+    for r in rows:
+        if r["pre_split_high"] is None or r["post_split_high"] is None:
+            # Future splits (no prices yet) or 2014 splits (before dashboard data).
+            assert r["effective_date"] > "2026-11-30" or r["effective_date"].startswith("2014"), r
+        else:
+            assert r["pre_split_high"] > r["post_split_high"] > 0
+            num = int(r["ratio"].split(":")[0])
+            ratio = r["pre_split_high"] / r["post_split_high"]
+            assert abs(ratio - num) / num < 0.10, r  # pre-split high ~ ratio x post-split high
+    # The two 2014 rows have null highs.
+    old = [r for r in rows if r["effective_date"].startswith("2014")]
+    assert {r["symbol"] for r in old} == {"NATF", "HUMNL"}
+    assert all(r["pre_split_high"] is None and r["post_split_high"] is None for r in old)
+
+
+def test_upcoming_rule_is_date_aware():
+    # The rule: Upcoming only while effective_date is after today (client date).
+    rows = _load_data_file()
+
+    def upcoming(today):
+        return {(r["symbol"], r["effective_date"]) for r in rows if r["effective_date"] > today}
+
+    # On 30 Nov 2026 only the two future splits are upcoming.
+    assert upcoming("2026-11-30") == {("NATF", "2026-12-14"), ("LSECL", "2026-12-07")}
+    # After both effective dates, none is upcoming — including the 2014 rows.
+    assert upcoming("2026-12-15") == set()
+    # Before the MACTER split it would also have been upcoming.
+    assert ("MACTER", "2026-11-16") in upcoming("2026-11-15")
+
+
+def test_renderer_uses_date_aware_badge_not_static_note():
+    js = (STATIC / "shareSplits1339.js").read_text()
+    assert "shareSplitsIsUpcoming1339" in js
+    assert "String(r.effective_date)>now" in js.replace(" ", "")
+    # The NOVENTRA bug was a static-note check; this renderer must not have one.
+    assert "includes('Upcoming')" not in js
+    assert "shareSplitsUpcomingBadge1339" in js
+    # Columns, search, year filter, pagination and detail card are present.
+    for fragment in ("Pre-Split High", "Post-Split High", "share-split-search1339",
+                     "shareSplitsDetail1339", "Page ${page} of ${pages}"):
+        assert fragment in js, fragment
+
+
+def test_tab_is_wired():
+    records = (STATIC / "records1339.js").read_text()
+    assert "['sharesplits','Split Shares']" in records
+    assert "renderShareSplits1339(container)" in records
+    html = (STATIC / "index.html").read_text()
+    assert '<script src="/shareSplitsData1339.js?v=1.3.56"></script>' in html
+    assert '<script src="/shareSplits1339.js?v=1.3.56"></script>' in html
+    # Data file loads before the renderer, both before records1339.js.
+    assert html.index("shareSplitsData1339.js") < html.index("shareSplits1339.js") < html.index("records1339.js")
+    assert "Trading workspace · v1.3.56" in html
+    assert '<script src="/app.js?v=1.3.56"></script>' in html
+    assert '<script src="/heatMap1350.js?v=1.3.54"></script>' in html
