@@ -56,6 +56,22 @@ function shareSplitsNoSplitCell1339(r, today){
  if(v==null)return 'Not available';
  return fmtNum(v);
 }
+/* Shared split block for the Explorer company/title cards (Quick View, Symbol vs
+   Index, Symbol Insights): one compact table per symbol, newest first. Returns ''
+   when the symbol has no split, so symbols without splits render nothing extra. */
+function splitInfoHtml1339(sym, today){
+ if(!sym)return '';
+ const rows=shareSplitsData1339().filter(r=>String(r.symbol).toUpperCase()===String(sym).trim().toUpperCase()).sort((a,b)=>b.effective_date.localeCompare(a.effective_date));
+ if(!rows.length)return '';
+ const label=rows.length>1?'Stock Splits':'Stock Split';
+ const body=rows.map(r=>`<tr><td><b>${h(r.symbol)}</b></td><td>${h(r.ratio_label)}</td><td>${h(fmtDate(r.effective_date))}${shareSplitsUpcomingBadge1339(r, today)}</td><td class="num">${shareSplitsHighCell1339(r.pre_split_high,r.pre_split_high_date)}</td><td class="num">${shareSplitsHighCell1339(r.post_split_high,r.post_split_high_date)}</td><td class="num">${shareSplitsFaceCell1339(r)}</td><td class="num" data-split-nosplit="${h(r.symbol)}|${h(r.effective_date)}">${shareSplitsNoSplitCell1339(r, today)}</td></tr>`).join('');
+ return `<section class="card split-info1339"><div class="card-header"><h3>${label}</h3></div><div class="table-wrap" tabindex="0" role="region" aria-label="Stock splits for ${h(rows[0].symbol)}"><table class="data-table"><thead><tr><th>Symbol</th><th>Ratio</th><th>Effective Date</th><th>Pre-Split High</th><th>Post-Split High</th><th>Face Value</th><th>Price if No Split</th></tr></thead><tbody>${body}</tbody></table></div><p class="muted"><button class="text-button" onclick="openSplitShares1339()">View all splits in Records</button></p></section>`;
+}
+function openSplitShares1339(){
+ if(typeof records1339==='undefined'||typeof switchView!=='function')return;
+ records1339.tab='sharesplits';
+ switchView('records');
+}
 /* Live refresh of the last close: the baked value is shown immediately and kept as the
    fallback; when the dashboard's symbol API answers, the stored rows and the visible
    cells are updated in place (no full re-render, so search focus is never lost). */
