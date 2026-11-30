@@ -1,0 +1,46 @@
+const shareSplits1339={search:'',year:'',sort:'date',direction:'desc',page:1,detail:null};
+/* Client date in YYYY-MM-DD (local). */
+function shareSplitsToday1339(override){
+ if(override)return override;
+ const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function shareSplitsData1339(){return (typeof SHARE_SPLITS_1339!=='undefined'&&Array.isArray(SHARE_SPLITS_1339))?SHARE_SPLITS_1339:[];}
+/* DATE-AWARE Upcoming rule (lesson from the NOVENTRA badge bug): a split is Upcoming
+   only while its effective date is after today. Never driven by a static note. */
+function shareSplitsIsUpcoming1339(r, today){
+ const now=shareSplitsToday1339(today);
+ return String(r.effective_date)>now;
+}
+function shareSplitsUpcomingBadge1339(r, today){
+ return shareSplitsIsUpcoming1339(r, today)?' <span class="badge badge-amber">Upcoming</span>':'';
+}
+function shareSplitsSet1339(key,value){shareSplits1339[key]=value;if(key!=='page')shareSplits1339.page=1;return renderShareSplits1339(document.getElementById('viewContainer'));}
+function shareSplitsSearch1339(input){shareSplits1339.search=input.value;shareSplits1339.page=1;renderShareSplits1339(document.getElementById('viewContainer'));const next=document.getElementById('share-split-search1339');if(next){next.focus();next.setSelectionRange(next.value.length,next.value.length);}}
+function shareSplitsSort1339(key){const s=shareSplits1339;if(s.sort===key)s.direction=s.direction==='asc'?'desc':'asc';else{s.sort=key;s.direction=key==='date'?'desc':'asc';}s.page=1;return renderShareSplits1339(document.getElementById('viewContainer'));}
+function shareSplitsDetail1339(sym, date){shareSplits1339.detail={symbol:sym,date:date};return renderShareSplits1339(document.getElementById('viewContainer'));}
+function shareSplitsDetailClose1339(){shareSplits1339.detail=null;return renderShareSplits1339(document.getElementById('viewContainer'));}
+function shareSplitsFiltered1339(){
+ const s=shareSplits1339,q=s.search.trim().toLowerCase();
+ let rows=shareSplitsData1339().filter(r=>(!s.year||r.effective_date.slice(0,4)===s.year)&&(!q||[r.symbol,r.company].some(v=>String(v).toLowerCase().includes(q))));
+ const key=s.sort,dir=s.direction==='asc'?1:-1;
+ rows=[...rows].sort((a,b)=>{let x=key==='date'?a.effective_date:key==='symbol'?a.symbol:a.company,y=key==='date'?b.effective_date:key==='symbol'?b.symbol:b.company;return String(x).localeCompare(String(y))*dir||b.effective_date.localeCompare(a.effective_date);});
+ return rows;
+}
+function shareSplitsHighCell1339(value, date){
+ if(value==null)return 'Not available';
+ return `${fmtNum(value)}<br><small class="muted">${h(fmtDate(date))}</small>`;
+}
+function renderShareSplits1339(container){
+ const s=shareSplits1339,all=shareSplitsData1339();
+ const official=all.filter(r=>r.status==='Official').length;
+ const rows=shareSplitsFiltered1339(),pages=Math.max(1,Math.ceil(rows.length/50)),page=Math.min(s.page,pages);s.page=page;
+ const years=[...new Set(all.map(r=>r.effective_date.slice(0,4)))].sort().reverse();
+ const yearOptions=['<option value="">All years</option>'].concat(years.map(y=>`<option value="${y}"${s.year===y?' selected':''}>${y}</option>`)).join('');
+ const sortHead=(key,label)=>`<th aria-sort="${s.sort===key?(s.direction==='asc'?'ascending':'descending'):'none'}"><button class="text-button" onclick="shareSplitsSort1339('${key}')">${h(label)}${s.sort===key?(s.direction==='asc'?' ▲':' ▼'):''}</button></th>`;
+ const heads=sortHead('symbol','Symbol')+'<th>Company</th><th>Ratio</th>'+sortHead('date','Effective Date')+'<th>Pre-Split High</th><th>Post-Split High</th><th>Source</th><th>Verification Status</th>';
+ const d=s.detail?all.find(r=>r.symbol===s.detail.symbol&&r.effective_date===s.detail.date):null;
+ const detailHtml=!d?'':`<section class="card"><div class="card-header"><h3>Split detail: ${h(d.symbol)} — ${h(d.company)}</h3><button class="btn btn-secondary" onclick="shareSplitsDetailClose1339()">Close</button></div><div class="table-wrap" tabindex="0" role="region" aria-label="Split detail"><table class="data-table"><tbody><tr><th>Ratio</th><td>${h(d.ratio_label)}</td></tr><tr><th>Effective Date</th><td>${h(fmtDate(d.effective_date))}${shareSplitsUpcomingBadge1339(d)}</td></tr><tr><th>Pre-Split High</th><td>${d.pre_split_high==null?'Not available':`${fmtNum(d.pre_split_high)} (${h(fmtDate(d.pre_split_high_date))})`}</td></tr><tr><th>Post-Split High</th><td>${d.post_split_high==null?'Not available':`${fmtNum(d.post_split_high)} (${h(fmtDate(d.post_split_high_date))})`}</td></tr><tr><th>Source</th><td>${h(d.source)}</td></tr><tr><th>Verification Status</th><td>${h(d.status)}</td></tr><tr><th>Note</th><td>${h(d.note||'')}</td></tr></tbody></table></div></section>`;
+ const body=rows.slice((page-1)*50,page*50).map(r=>`<tr><td><button class="text-button" onclick="shareSplitsDetail1339('${h(r.symbol)}','${h(r.effective_date)}')"><b>${h(r.symbol)}</b></button></td><td><button class="text-button" onclick="shareSplitsDetail1339('${h(r.symbol)}','${h(r.effective_date)}')">${h(r.company)}</button></td><td>${h(r.ratio_label)}</td><td>${h(fmtDate(r.effective_date))}${shareSplitsUpcomingBadge1339(r)}</td><td class="num">${shareSplitsHighCell1339(r.pre_split_high,r.pre_split_high_date)}</td><td class="num">${shareSplitsHighCell1339(r.post_split_high,r.post_split_high_date)}</td><td>${h(r.source)}</td><td>${h(r.status)}</td></tr>`).join('');
+ container.innerHTML=recordsTabs1339()+`<section class="card"><div class="card-header"><h3>Split Shares</h3><span>${fmtInt(all.length)} splits · ${fmtInt(official)} Official</span></div><p class="muted">Stock splits on PSX, up and down in price — every split changes the face value, so none of these is a bonus or rights issue. Highs are the session high on the last trading day before the split and the first trading day after it, from the dashboard's own price data. The 2014 splits pre-date the dashboard's data (from Jan 2016), so their highs are not available. No reverse split (consolidation) has been found on PSX.</p><div class="si-search1336"><label>Search symbol or company <input id="share-split-search1339" type="search" aria-label="Search symbol or company" value="${h(s.search)}" oninput="shareSplitsSearch1339(this)"></label><label>Year <select aria-label="Filter by year" onchange="shareSplitsSet1339('year',this.value)">${yearOptions}</select></label></div>${detailHtml}<div class="table-wrap" tabindex="0" role="region" aria-label="Split shares"><table class="data-table"><thead><tr>${heads}</tr></thead><tbody>${body||'<tr><td colspan="8">No splits match these filters.</td></tr>'}</tbody></table></div><div class="daily-pages1331"><button class="btn btn-secondary" onclick="shareSplitsSet1339('page',${page-1})" ${page<=1?'disabled':''}>Previous</button><span>Page ${page} of ${pages} · ${fmtInt(rows.length)} matching splits</span><button class="btn btn-secondary" onclick="shareSplitsSet1339('page',${page+1})" ${page>=pages?'disabled':''}>Next</button></div></section>`;enhanceWorkspace();
+}
