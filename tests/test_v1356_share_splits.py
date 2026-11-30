@@ -50,6 +50,16 @@ def test_highs_null_only_where_expected_and_ratio_consistent():
     assert all(r["pre_split_high"] is None and r["post_split_high"] is None for r in old)
 
 
+def test_face_values_present_and_match_ratio():
+    rows = _load_data_file()
+    for r in rows:
+        before, after = r["face_value_before"], r["face_value_after"]
+        assert isinstance(before, (int, float)) and isinstance(after, (int, float)), r
+        assert before > after > 0, r
+        num = int(r["ratio"].split(":")[0])
+        assert before / after == num, r  # face-value ratio equals the split ratio
+
+
 def test_upcoming_rule_is_date_aware():
     # The rule: Upcoming only while effective_date is after today (client date).
     rows = _load_data_file()
@@ -73,9 +83,12 @@ def test_renderer_uses_date_aware_badge_not_static_note():
     assert "includes('Upcoming')" not in js
     assert "shareSplitsUpcomingBadge1339" in js
     # Columns, search, year filter, pagination and detail card are present.
-    for fragment in ("Pre-Split High", "Post-Split High", "share-split-search1339",
+    for fragment in ("Pre-Split High", "Post-Split High", "Face Value",
+                     "shareSplitsFaceCell1339", "share-split-search1339",
                      "shareSplitsDetail1339", "Page ${page} of ${pages}"):
         assert fragment in js, fragment
+    # The Source column was removed from the table (it stays only in the detail card).
+    assert "<th>Source</th><th>Verification Status</th>" not in js
 
 
 def test_tab_is_wired():
@@ -83,10 +96,10 @@ def test_tab_is_wired():
     assert "['sharesplits','Split Shares']" in records
     assert "renderShareSplits1339(container)" in records
     html = (STATIC / "index.html").read_text()
-    assert '<script src="/shareSplitsData1339.js?v=1.3.56"></script>' in html
-    assert '<script src="/shareSplits1339.js?v=1.3.56"></script>' in html
+    assert '<script src="/shareSplitsData1339.js?v=1.3.57"></script>' in html
+    assert '<script src="/shareSplits1339.js?v=1.3.57"></script>' in html
     # Data file loads before the renderer, both before records1339.js.
     assert html.index("shareSplitsData1339.js") < html.index("shareSplits1339.js") < html.index("records1339.js")
-    assert "Trading workspace · v1.3.56" in html
-    assert '<script src="/app.js?v=1.3.56"></script>' in html
+    assert "Trading workspace · v1.3.57" in html
+    assert '<script src="/app.js?v=1.3.57"></script>' in html
     assert '<script src="/heatMap1350.js?v=1.3.54"></script>' in html
