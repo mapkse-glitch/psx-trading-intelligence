@@ -1,0 +1,61 @@
+const dividends1339={search:'',year:'',sort:'date',direction:'desc',page:1,detail:null};
+/* Client date in YYYY-MM-DD (local). */
+function dividendsToday1339(override){
+ if(override)return override;
+ const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function dividendsData1339(){return (typeof DIVIDENDS_1339!=='undefined'&&Array.isArray(DIVIDENDS_1339))?DIVIDENDS_1339:[];}
+/* DATE-AWARE Upcoming rule (lesson from the NOVENTRA badge bug): a dividend is
+   Upcoming only while its ex-date is after today. Never driven by a static note. */
+function dividendsIsUpcoming1339(r, today){
+ const now=dividendsToday1339(today);
+ return String(r.ex_date)>now;
+}
+function dividendsUpcomingBadge1339(r, today){
+ return dividendsIsUpcoming1339(r, today)?' <span class="badge badge-amber">Upcoming</span>':'';
+}
+function dividendsSet1339(key,value){dividends1339[key]=value;if(key!=='page')dividends1339.page=1;return renderDividends1339(document.getElementById('viewContainer'));}
+function dividendsSearch1339(input){dividends1339.search=input.value;dividends1339.page=1;renderDividends1339(document.getElementById('viewContainer'));const next=document.getElementById('dividend-search1339');if(next){next.focus();next.setSelectionRange(next.value.length,next.value.length);}}
+function dividendsSort1339(key){const s=dividends1339;if(s.sort===key)s.direction=s.direction==='asc'?'desc':'asc';else{s.sort=key;s.direction=key==='date'?'desc':'asc';}s.page=1;return renderDividends1339(document.getElementById('viewContainer'));}
+function dividendsDetail1339(sym, date){dividends1339.detail={symbol:sym,date:date};return renderDividends1339(document.getElementById('viewContainer'));}
+function dividendsDetailClose1339(){dividends1339.detail=null;return renderDividends1339(document.getElementById('viewContainer'));}
+function dividendsFiltered1339(){
+ const s=dividends1339,q=s.search.trim().toLowerCase();
+ let rows=dividendsData1339().filter(r=>(!s.year||r.ex_date.slice(0,4)===s.year)&&(!q||[r.symbol,r.company].some(v=>String(v).toLowerCase().includes(q))));
+ const key=s.sort,dir=s.direction==='asc'?1:-1;
+ rows=[...rows].sort((a,b)=>{let x=key==='date'?a.ex_date:key==='symbol'?a.symbol:a.company,y=key==='date'?b.ex_date:key==='symbol'?b.symbol:b.company;return String(x).localeCompare(String(y))*dir||b.ex_date.localeCompare(a.ex_date);});
+ return rows;
+}
+function dividendsPriceCell1339(value, date){
+ if(value==null)return 'Not available';
+ return `${fmtNum(value)}<br><small class="muted">${h(fmtDate(date))}</small>`;
+}
+function dividendsCashPctCell1339(r){
+ if(r.cash_pct==null)return '—';
+ return (Number.isInteger(r.cash_pct)?String(r.cash_pct):fmtNum(r.cash_pct))+'%';
+}
+function dividendsYieldCell1339(r){
+ if(r.yield_pct==null)return 'Not available';
+ return fmtNum(r.yield_pct)+'%';
+}
+/* Totals for one symbol in one ex-date year, for the detail card. */
+function dividendsYearTotal1339(sym, year){
+ const rows=dividendsData1339().filter(r=>r.symbol===sym&&r.ex_date.slice(0,4)===year);
+ const total=rows.reduce((sum,r)=>sum+(Number(r.dps)||0),0);
+ return {count:rows.length,total};
+}
+function renderDividends1339(container){
+ const s=dividends1339,all=dividendsData1339();
+ const official=all.filter(r=>r.status==='Official').length;
+ const rows=dividendsFiltered1339(),pages=Math.max(1,Math.ceil(rows.length/50)),page=Math.min(s.page,pages);s.page=page;
+ const years=[...new Set(all.map(r=>r.ex_date.slice(0,4)))].sort().reverse();
+ const yearOptions=['<option value="">All years</option>'].concat(years.map(y=>`<option value="${y}"${s.year===y?' selected':''}>${y}</option>`)).join('');
+ const sortHead=(key,label)=>`<th aria-sort="${s.sort===key?(s.direction==='asc'?'ascending':'descending'):'none'}"><button class="text-button" onclick="dividendsSort1339('${key}')">${h(label)}${s.sort===key?(s.direction==='asc'?' ▲':' ▼'):''}</button></th>`;
+ const heads=sortHead('symbol','Symbol')+'<th>Company</th><th>Type</th><th>Announced</th>'+sortHead('date','Ex-Date')+'<th class="num">DPS (Rs.)</th><th class="num">Cash %</th><th class="num">Price Before Ex</th><th class="num">Price After Ex</th><th class="num">Yield</th>';
+ const d=s.detail?all.find(r=>r.symbol===s.detail.symbol&&r.ex_date===s.detail.date):null;
+ const yearTotal=d?dividendsYearTotal1339(d.symbol,d.ex_date.slice(0,4)):null;
+ const detailHtml=!d?'':`<section class="card"><div class="card-header"><h3>Dividend detail: ${h(d.symbol)} — ${h(d.company)}</h3><button class="btn btn-secondary" onclick="dividendsDetailClose1339()">Close</button></div><div class="table-wrap" tabindex="0" role="region" aria-label="Dividend detail"><table class="data-table"><tbody><tr><th>Type</th><td>${h(d.type)}</td></tr><tr><th>Announced</th><td>${h(fmtDate(d.announcement_date))}</td></tr><tr><th>Ex-Date</th><td>${h(fmtDate(d.ex_date))}${dividendsUpcomingBadge1339(d)}</td></tr><tr><th>DPS</th><td>Rs. ${fmtNum(d.dps)}</td></tr><tr><th>Cash %</th><td>${dividendsCashPctCell1339(d)}</td></tr><tr><th>Price Before Ex</th><td>${d.price_before_ex==null?'Not available':`${fmtNum(d.price_before_ex)} (${h(fmtDate(d.price_before_ex_date))})`}</td></tr><tr><th>Price After Ex</th><td>${d.price_after_ex==null?'Not available':`${fmtNum(d.price_after_ex)} (${h(fmtDate(d.price_after_ex_date))})`}</td></tr><tr><th>Yield</th><td>${dividendsYieldCell1339(d)}</td></tr><tr><th>Announcement-Day Close</th><td>${d.announcement_close==null?'Not available':`${fmtNum(d.announcement_close)} (${h(fmtDate(d.announcement_close_date))})`}</td></tr><tr><th>In ${h(d.ex_date.slice(0,4))}</th><td>Total DPS Rs. ${fmtNum(yearTotal.total)} across ${fmtInt(yearTotal.count)} payout${yearTotal.count===1?'':'s'}</td></tr><tr><th>Source</th><td>${h(d.source)}</td></tr><tr><th>Verification Status</th><td>${h(d.status)}</td></tr><tr><th>Note</th><td>${h(d.note||'')}</td></tr></tbody></table></div></section>`;
+ const body=rows.slice((page-1)*50,page*50).map(r=>`<tr><td><button class="text-button" onclick="dividendsDetail1339('${h(r.symbol)}','${h(r.ex_date)}')"><b>${h(r.symbol)}</b></button></td><td><button class="text-button" onclick="dividendsDetail1339('${h(r.symbol)}','${h(r.ex_date)}')">${h(r.company)}</button></td><td>${h(r.type)}</td><td>${h(fmtDate(r.announcement_date))}</td><td>${h(fmtDate(r.ex_date))}${dividendsUpcomingBadge1339(r)}</td><td class="num">${fmtNum(r.dps)}</td><td class="num">${dividendsCashPctCell1339(r)}</td><td class="num">${dividendsPriceCell1339(r.price_before_ex,r.price_before_ex_date)}</td><td class="num">${dividendsPriceCell1339(r.price_after_ex,r.price_after_ex_date)}</td><td class="num">${dividendsYieldCell1339(r)}</td></tr>`).join('');
+ container.innerHTML=recordsTabs1339()+`<section class="card"><div class="card-header"><h3>Financials</h3><span>${fmtInt(all.length)} dividends · ${fmtInt(official)} Official</span></div><p class="muted">Cash dividends on PSX for the last 5 years (Dec 2021 – Nov 2026). The verified data so far covers announcements 27 Oct 2025 – 11 Nov 2026: 381 events across 206 companies, all confirmed from PSX announcement sheets. The remaining years back to Dec 2021 (2021–2024 and Jan–Oct 2025, plus announcements 12–30 Nov 2026) are still being researched and will be added. DPS is the dividend per share as announced (not split-adjusted). Price Before Ex is the close on the last trading day before the ex-date; Price After Ex is the close on the ex-date; Yield is DPS ÷ Price Before Ex. Where a company has no usable recent price data, prices and yield show as Not available.</p><div class="si-search1336"><label>Search symbol or company <input id="dividend-search1339" type="search" aria-label="Search symbol or company" value="${h(s.search)}" oninput="dividendsSearch1339(this)"></label><label>Year <select aria-label="Filter by year" onchange="dividendsSet1339('year',this.value)">${yearOptions}</select></label></div>${detailHtml}<div class="table-wrap" tabindex="0" role="region" aria-label="Dividends"><table class="data-table"><thead><tr>${heads}</tr></thead><tbody>${body||'<tr><td colspan="10">No dividends match these filters.</td></tr>'}</tbody></table></div><div class="daily-pages1331"><button class="btn btn-secondary" onclick="dividendsSet1339('page',${page-1})" ${page<=1?'disabled':''}>Previous</button><span>Page ${page} of ${pages} · ${fmtInt(rows.length)} matching dividends</span><button class="btn btn-secondary" onclick="dividendsSet1339('page',${page+1})" ${page>=pages?'disabled':''}>Next</button></div></section>`;enhanceWorkspace();
+}
