@@ -4,7 +4,7 @@ state.market={tab:'volume',date:null,n:10,symbol:'PRL',days:14};
 // Shared Explorer symbol: one selection follows the user across Market Explorer sub-pages (Quick View, Symbol vs Index, Symbol Chart, High-Low). The typeof guards cover callers that run before analytics1335.js/quickView1343.js load.
 function setExplorerSymbol(sym){if(!sym)return;if(typeof resolveCurrentSymbol==='function')sym=resolveCurrentSymbol(sym);state.market.symbol=sym;if(typeof quickView1343!=='undefined')quickView1343.symbol=sym;if(typeof analytics1335!=='undefined'){analytics1335.symbol=sym;analytics1335.highSymbol=sym;}}
 VIEW_TITLES.market='08 • Market Explorer — Volume & Symbol vs Index';
-let analystTimer, analystGeneration=0, ideasGeneration=0;
+let analystTimer, analystGeneration=0, ideasGeneration=0, ideasTimer139=null;
 const h=escapeHtml;
 async function post139(path,data) {
  const res=await fetch('/api/v139/'+path,{method:'POST',headers:data instanceof FormData?{}:{'Content-Type':'application/json'},body:data instanceof FormData?data:JSON.stringify(data||{})});
@@ -112,6 +112,21 @@ async function runTradingIdeasGenerator(){
  const a=document.getElementById('ideasScopeSelect'),b=document.getElementById('ideasQueryInput'),c=document.getElementById('ideasDirSelect');
  if(a)state.ideas.scope_or_sector=a.value;if(b)state.ideas.query=b.value;if(c)state.ideas.direction=c.value;
  state.technical.subtab='ideas';await renderTechnicalView(document.getElementById('viewContainer'));
+}
+/* Live search: scan as the user types (debounced, like the analyst ticker),
+   instead of waiting for Enter. Enter still runs it immediately. */
+function scheduleIdeas139(){
+ clearTimeout(ideasTimer139);
+ const input=document.getElementById('ideasQueryInput');
+ if(!input)return;
+ const typed=input.value;
+ ideasTimer139=setTimeout(async()=>{
+  if(!input.isConnected)return;
+  await runTradingIdeasGenerator();
+  /* The re-render rebuilds the filter bar; put the caret back where it was. */
+  const el=document.getElementById('ideasQueryInput');
+  if(el&&el.value===typed){el.focus();try{el.setSelectionRange(el.value.length,el.value.length);}catch(e){}}
+ },650);
 }
 async function evaluateForecasts139(){try{const r=await post139('forecasts/evaluate');showToast(`Evaluated ${r.evaluated} snapshots (up to ${r.limit} per request).`);await renderTechnicalView(document.getElementById('viewContainer'));}catch(e){showToast(e.message,true);}}
 async function downloadForecasts139(){const r=await apiGet('/api/v139/forecasts',false);downloadJson139(r,'forecast-ledger.json');}

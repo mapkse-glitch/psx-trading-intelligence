@@ -314,7 +314,7 @@ function buildTradingIdeasCardHtml(ideasRes, filtersMeta) {
         </div>
         <div class="filter-group">
           <label>Custom Ticker/Sector:</label>
-          <input type="text" id="ideasQueryInput" placeholder="e.g. OGDC, Cement, Banking..." value="${idState.query}" style="width:165px;" onkeydown="if(event.key==='Enter')runTradingIdeasGenerator()" />
+          <input type="text" id="ideasQueryInput" placeholder="e.g. OGDC, Cement, Banking..." value="${idState.query}" style="width:165px;" oninput="scheduleIdeas139()" onkeydown="if(event.key==='Enter'){clearTimeout(ideasTimer139);runTradingIdeasGenerator()}" />
         </div>
         <div class="filter-group">
           <label>Setup Direction:</label>
