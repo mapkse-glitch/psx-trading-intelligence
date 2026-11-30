@@ -9,6 +9,11 @@ from psx_app.database.repository import Repository
 from psx_app.database.schema import get_connection
 
 
+def _plural(n, singular, plural=None):
+    """Singular/plural helper for count+noun strings (approved text-corrections batch, 2026-11-30)."""
+    return singular if n == 1 else (plural or singular + "s")
+
+
 ENGINE_VERSION = "1.3.9"  # Indicator mathematics unchanged; retain compatible caches.
 
 
@@ -436,7 +441,7 @@ class TechnicalService:
         warnings: List[str] = []
         if n_bars < 200:
             warnings.append(
-                f"EMA 200 requires 200 sessions for full lookback; dataset contains {n_bars} sessions ({bars[0]['trade_date']} to {last_bar['trade_date']}). "
+                f"EMA 200 requires 200 sessions for full lookback; dataset contains {n_bars} {_plural(n_bars, 'session')} ({bars[0]['trade_date']} to {last_bar['trade_date']}). "
                 f"Strict mode shows N/A (recursive warm-up value: {last_bar['ema200_recursive']:.2f} PKR)."
             )
         if n_bars < 26:
@@ -564,7 +569,7 @@ class TechnicalService:
                 "invalidation": "Insufficient historical observations (< 26 trading sessions).",
                 "invalidation_condition": "Insufficient historical observations (< 26 trading sessions).",
                 "rationale": [
-                    f"Only {n_bars} sessions of historical OHLCV exist for {symbol}; minimum 26 sessions required for reliable multi-indicator confirmation."
+                    f"Only {n_bars} {_plural(n_bars, 'session')} of historical OHLCV {_plural(n_bars, 'exists', 'exist')} for {symbol}; minimum 26 sessions required for reliable multi-indicator confirmation."
                 ],
                 "indicator_breakdown": [],
                 "timestamp": datetime.now(timezone.utc).isoformat(),

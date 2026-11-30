@@ -17,6 +17,11 @@ from psx_app.services.futures_service import FuturesService
 from psx_app.services.reconciliation_service import ReconciliationService
 from psx_app.services.technical_service import TechnicalService
 
+
+def _plural(n, singular, plural=None):
+    """Singular/plural helper for count+noun strings (approved text-corrections batch, 2026-11-30)."""
+    return singular if n == 1 else (plural or singular + "s")
+
 NAVY_HEADER_FILL = PatternFill("solid", fgColor="1B365D")
 SUBHEADER_FILL = PatternFill("solid", fgColor="2C5282")
 TOTAL_FILL = PatternFill("solid", fgColor="EDF2F7")
@@ -985,7 +990,7 @@ class ExportService:
             ws_t = wb.create_sheet(sym)
             ws_t["A1"] = f"{sym} — PSX TECHNICAL SHEET | RSI(14), PIVOTS & 9-INDICATOR DASHBOARD"
             ws_t["A1"].font = TITLE_FONT
-            ws_t["A2"] = f"Data: {latest['first_date']} -> {latest['latest_date']} ({latest['bars_count']} sessions) | Last Close: {latest['close']:.2f} PKR"
+            ws_t["A2"] = f"Data: {latest['first_date']} -> {latest['latest_date']} ({latest['bars_count']} {_plural(latest['bars_count'], 'session')}) | Last Close: {latest['close']:.2f} PKR"
             ws_t["A2"].font = SUBTITLE_FONT
 
             ws_t["A4"] = "PIVOT POINTS"

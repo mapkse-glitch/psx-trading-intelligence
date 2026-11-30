@@ -148,8 +148,8 @@ class ImportOrchestrator:
             existing_eq_keys = {}
             existing_fut_keys = {}
             existing_idx_keys = {
-                r["trade_date"]: r["close"]
-                for r in (c.execute("SELECT trade_date, close FROM index_ohlcv").fetchall() if types.intersection({'INDEX_OHLCV'}) else [])
+                r["trade_date"]: (r["pr_close"], r["open"], r["high"], r["low"], r["close"])
+                for r in (c.execute("SELECT trade_date, pr_close, open, high, low, close FROM index_ohlcv").fetchall() if types.intersection({'INDEX_OHLCV'}) else [])
             }
 
         with get_connection(self.db_path) as c:
@@ -252,10 +252,11 @@ class ImportOrchestrator:
                             f_revs += 1
                     else:
                         k_idx = rec["trade_date"]
+                        new_idx = tuple(rec[col] for col in ("pr_close", "open", "high", "low", "close"))
                         if k_idx not in existing_idx_keys:
                             f_new += 1
-                            existing_idx_keys[k_idx] = rec["close"]
-                        elif abs(existing_idx_keys[k_idx] - rec["close"]) < 1e-6:
+                            existing_idx_keys[k_idx] = new_idx
+                        elif existing_idx_keys[k_idx] == new_idx:
                             f_dups += 1
                         else:
                             f_revs += 1
@@ -808,15 +809,52 @@ class ImportOrchestrator:
                             )
                     elif mode == "INDEX":
                         from psx_app.database.selected_rows import date_rows
-                        known_dates = {r["trade_date"] for r in date_rows(conn, "index_ohlcv", [r["trade_date"] for r in recs])}
+                        existing_idx = {
+                            r["trade_date"]: tuple(r[col] for col in ("pr_close", "open", "high", "low", "close"))
+                            for r in date_rows(conn, "index_ohlcv", [r["trade_date"] for r in recs])
+                        }
                         index_inserts = []
                         for r in recs:
-                            if r["trade_date"] in known_dates:
+                            k = r["trade_date"]
+                            new_idx = tuple(r[col] for col in ("pr_close", "open", "high", "low", "close"))
+                            if k not in existing_idx:
+                                index_inserts.append((r["trade_date"], r["pr_close"], r["open"], r["high"], r["low"], r["close"], r["source_filename"], sf_id, batch_id))
+                                existing_idx[k] = new_idx
+                                actual_new += 1
+                            elif existing_idx[k] == new_idx:
                                 actual_dups += 1
-                                continue
-                            known_dates.add(r["trade_date"])
-                            index_inserts.append((r["trade_date"], r["pr_close"], r["open"], r["high"], r["low"], r["close"], r["source_filename"], sf_id, batch_id))
-                            actual_new += 1
+                            elif not allow_revisions:
+                                actual_dups += 1
+                            else:
+                                old_idx = existing_idx[k]
+                                conn.execute(
+                                    """
+                                    INSERT INTO source_revisions (
+                                        batch_id, table_name, business_key, old_value_json, new_value_json, reason, recorded_at
+                                    ) VALUES (?, 'index_ohlcv', ?, ?, ?, 'Revised source upload', ?)
+                                    """,
+                                    (
+                                        batch_id,
+                                        k,
+                                        json.dumps(dict(zip(("pr_close", "open", "high", "low", "close"), old_idx))),
+                                        json.dumps(dict(zip(("pr_close", "open", "high", "low", "close"), new_idx))),
+                                        now,
+                                    ),
+                                )
+                                conn.execute(
+                                    """
+                                    UPDATE index_ohlcv
+                                    SET pr_close=?, open=?, high=?, low=?, close=?,
+                                        source_filename=?, source_file_id=?, batch_id=?
+                                    WHERE trade_date=?
+                                    """,
+                                    (
+                                        r["pr_close"], r["open"], r["high"], r["low"], r["close"],
+                                        r["source_filename"], sf_id, batch_id, k,
+                                    ),
+                                )
+                                existing_idx[k] = new_idx
+                                actual_revs += 1
                         if index_inserts:
                             conn.executemany("""INSERT INTO index_ohlcv
                                 (trade_date, pr_close, open, high, low, close, source_filename, source_file_id, batch_id)

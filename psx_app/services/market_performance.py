@@ -10,6 +10,11 @@ from psx_app.services.result_cache import persisted_result
 KINDS = ('daily','weekly','monthly','quarterly','halfyear','ninemonth','yearly')
 
 
+def _plural(n, singular, plural=None):
+    """Singular/plural helper for count+noun strings (approved text-corrections batch, 2026-11-30)."""
+    return singular if n == 1 else (plural or singular + "s")
+
+
 def period_for(day, kind):
     d = date.fromisoformat(day) if isinstance(day,str) else day
     fy = d.year + (d.month >= 7)
@@ -152,11 +157,11 @@ class MarketPerformance:
         if trailing: warnings.append('Partial / incomplete period: imported cash or index data does not reach the final weekday.')
         if not members: warnings.append('Import the KSE100 membership sheet to populate KSE100 return charts. No fallback membership is used.')
         if delta is None: warnings.append('Index change is unavailable: a positive period-end close and pre-period baseline are required.')
-        if stale: warnings.append(f'{len(stale)} KSE100 symbols excluded from returns because their quotes are older than the period cash date.')
-        if invalid: warnings.append(f'{len(invalid)} KSE100 symbols excluded from returns because valid prices or pre-period baselines are missing.')
+        if stale: warnings.append(f'{len(stale)} KSE100 {_plural(len(stale), "symbol")} excluded from returns because their quotes are older than the period cash date.')
+        if invalid: warnings.append(f'{len(invalid)} KSE100 {_plural(len(invalid), "symbol")} excluded from returns because valid prices or pre-period baselines are missing.')
         if volumes.get('Unmapped',0): warnings.append('Unmapped volume is retained separately; import COMP_LIST for full sector coverage.')
         no_quotes=sorted(set(members)-{r['symbol'] for r in rows})
-        if no_quotes: warnings.append(f'{len(no_quotes)} imported KSE100 members have no cash records in this period.')
+        if no_quotes: warnings.append(f'{len(no_quotes)} imported KSE100 {_plural(len(no_quotes), "member")} {_plural(len(no_quotes), "has", "have")} no cash records in this period.')
         if not cash_first or cash_first>lo: warnings.append('Coverage begins at the first stored session shown; non-trading days and missing imports cannot be distinguished.')
         return {'status':'OK','kind':kind,'selected':key,'requested':requested,'label':label,'start':lo,'end':hi,
           'options':[{'key':p[0],'label':p[3],'start':p[1].isoformat(),'end':p[2].isoformat()} for p in ordered],

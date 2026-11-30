@@ -8,6 +8,11 @@ from psx_app.services.futures_service import FuturesService
 from psx_app.services.technical_service import TechnicalService
 
 
+def _plural(n, singular, plural=None):
+    """Singular/plural helper for count+noun strings (approved text-corrections batch, 2026-11-30)."""
+    return singular if n == 1 else (plural or singular + "s")
+
+
 class ReconciliationService:
     """
     Layer 9 — Data Quality & Legacy-to-New Reconciliation Engine.
@@ -96,7 +101,7 @@ class ReconciliationService:
                 "tickers_under_26_bars_count": len(strict_under_26),
                 "tickers_under_26_bars": strict_under_26[:50],
                 "tickers_under_200_bars_for_ema200_count": len(under_200_ema),
-                "note": f"Cash coverage: {history_range[0] or 'no data'} to {history_range[1] or 'no data'}; {history_range[2]} distinct sessions. Strict EMA-200 requires at least 200 bars per symbol.",
+                "note": f"Cash coverage: {history_range[0] or 'no data'} to {history_range[1] or 'no data'}; {history_range[2]} distinct {_plural(history_range[2], 'session')}. Strict EMA-200 requires at least 200 bars per symbol.",
             },
             "account_reconciliations": acc_reconciliations,
         }

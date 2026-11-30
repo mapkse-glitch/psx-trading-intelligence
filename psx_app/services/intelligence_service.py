@@ -9,6 +9,12 @@ from psx_app.services.technical_service import TechnicalService
 
 from psx_app.services.sector_reference import SectorReference
 
+
+def _plural(n, singular, plural=None):
+    """Singular/plural helper for count+noun strings (approved text-corrections batch, 2026-11-30)."""
+    return singular if n == 1 else (plural or singular + "s")
+
+
 # Sector classification is file-backed; no hard-coded fundamental claims.
 PSX_SECTOR_MAP = {}  # Legacy import compatibility only; runtime uses SectorReference.
 
@@ -117,7 +123,7 @@ class IntelligenceService:
             if float(it.get("volume") or 0) <= 0:
                 reasons.append(dict(code="ZERO_VOLUME", reason="No positive reported volume in the symbol's last cash session."))
             if it["bars_count"] < 26 or it.get("rsi14") is None or sig.get("combined_signal") == "INSUFFICIENT DATA":
-                reasons.append(dict(code="INSUFFICIENT_HISTORY", reason=f"{it['bars_count']} stored cash sessions; available indicators do not meet signal readiness. No synthetic history is substituted."))
+                reasons.append(dict(code="INSUFFICIENT_HISTORY", reason=f"{it['bars_count']} stored cash {_plural(it['bars_count'], 'session')}; available indicators do not meet signal readiness. No synthetic history is substituted."))
             ready = not reasons
             counts["data_ready"] += int(ready)
             direction_ok = not ((direction_filter == "LONG" and score < 1) or (direction_filter == "SHORT" and score > -1))
@@ -218,7 +224,7 @@ class IntelligenceService:
             liq_notes = ["Fundamentals unavailable: no verified current financial statements/news supplied."]
             if (sym, it["latest_date"]) in top5_tickers:
                 liq_notes.append(
-                    f"Same-date Top 5 register context (not proof of institutional ownership): {top5_tickers[(sym, it['latest_date'])]:,} shares across ranked blocks on {it['latest_date']}."
+                    f"Same-date Top 5 register context (not proof of institutional ownership): {top5_tickers[(sym, it['latest_date'])]:,} {_plural(top5_tickers[(sym, it['latest_date'])], 'share')} across ranked blocks on {it['latest_date']}."
                 )
             if (sym, it["latest_date"]) in fut_map and c_price > 0:
                 selected_future = fut_map[(sym, it["latest_date"])]
@@ -228,7 +234,7 @@ class IntelligenceService:
                     f"Same-date futures context: {selected_future['contract_symbol']} close {f_px:.2f} PKR ({spread_pct:+.2f}% basis vs cash), selected by highest reported volume on {it['latest_date']}."
                 )
             liq_notes.append(
-                f"Session volume {int(vol):,} shares ({vol_ratio:.2f}x 20-day average volume of {int(vol_avg):,})."
+                f"Session volume {int(vol):,} {_plural(int(vol), 'share')} ({vol_ratio:.2f}x 20-day average volume of {int(vol_avg):,})."
             )
 
             scored_setups.append({
@@ -323,7 +329,7 @@ class IntelligenceService:
 
         if lat["signal"]["combined_signal"] == "INSUFFICIENT DATA":
             return {"symbol": sym, "status": "INSUFFICIENT_DATA", "latest": lat,
-                    "message": f"{sym}: {lat['bars_count']} cash sessions stored from {lat['first_date']} through {lat['latest_date']}. Available indicators are insufficient for a multi-indicator signal (minimum 26 sessions). Missing indicators are unavailable, not zero."}
+                    "message": f"{sym}: {lat['bars_count']} cash {_plural(lat['bars_count'], 'session')} stored from {lat['first_date']} through {lat['latest_date']}. Available indicators are insufficient for a multi-indicator signal (minimum 26 sessions). Missing indicators are unavailable, not zero."}
 
         def shown(value, decimals=2, signed=False):
             if value is None: return "N/A"
