@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 # Only reports whose response shape changed need a new cache namespace.
 CACHE_VERSION_OVERRIDES = {
     'psx_app.services.account_service.AccountService.get_account_report': 'commission-pkr-v1',
-    'psx_app.services.quick_view1343.QuickView.report': '1.3.69',
+    'psx_app.services.quick_view1343.QuickView.report': '1.3.70',
     'psx_app.services.heat_map1350.HeatMap.report': '1.3.52',
     'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.53',
     'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.55',

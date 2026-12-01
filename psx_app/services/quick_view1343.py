@@ -123,10 +123,11 @@ def _lock_analysis(bars,scan=30):
                     unusual.append({'kind':'lock_flip','date':date,'side':side,'previous_date':prev['date'],'previous_side':prev_side})
     unusual.reverse()
     def last_touch(side):
-        # Most recent touch of one side inside the same scanned window.
+        # Most recent touch of one side in the full available history
+        # (no 30-session limit — only the last-lock lines use this).
         price_key='high' if side=='upper' else 'low'
         limit_key='upper_limit' if side=='upper' else 'lower_limit'
-        for row in reversed(window):
+        for row in reversed(flags):
             if row[side] is True:
                 return {'date':row['date'],price_key:row[price_key],limit_key:row[limit_key]}
         return None
