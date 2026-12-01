@@ -4,8 +4,22 @@ function quickViewSelect1343(value){setExplorerSymbol(value);quickView1343.repor
 function quickVal1343(value,volume=false){return value==null?'—':h(volume?fmtInt(value):fmtNum(value));}
 function quickRsi1343(t){
  if(!t||t.rsi==null)return '—';
+ return quickVal1343(t.rsi);
+}
+// RSI Zone badge + gauge bar, presented the Stock Screener way (app.js
+// screenerRow1351): same zone text, same badge classes and the same thin
+// bar. The zone comes from the backend (technical.rsi_zone), whose bands
+// match the screener's screenerRsiZone1351 exactly. NEUTRAL has no coloured
+// badge in the screener either — it renders as plain zone text.
+function quickRsiBadge1343(z){
+ const cls=z==='STRONG'?'badge-green':(z==='OVERSOLD'||z==='OVERBOUGHT')?'badge-red':(z==='WEAK'?'badge-amber':'');
+ return cls?` <span class="badge ${cls}">${h(z)}</span>`:(z?` ${h(z)}`:'');
+}
+function quickRsiCell1343(t){
+ if(!t||t.rsi==null)return metric1321('RSI(14)','—');
  const z=t.rsi_zone;
- return quickVal1343(t.rsi)+(z?` · ${h(z.charAt(0)+z.slice(1).toLowerCase())}`:'');
+ const bar=`<div title="RSI(14) ${quickVal1343(t.rsi)}" style="width:56px;height:6px;background:var(--bg-card-alt);border-radius:3px;overflow:hidden;margin-top:3px"><div style="width:${Math.max(0,Math.min(100,Number(t.rsi)))}%;height:100%;background:${z==='OVERSOLD'||z==='OVERBOUGHT'?'var(--neg-red)':(z==='WEAK'?'var(--warn-amber)':'var(--pos-green)')}\"></div></div>`;
+ return `<div class="small-metric1321"><span>RSI(14)</span><strong>${quickRsi1343(t)}${quickRsiBadge1343(z)}</strong>${bar}</div>`;
 }
 function quickDate1343(value){return value?h(fmtDate(value)):'—';}
 function quickLock1345(coverage,tone){
@@ -151,7 +165,7 @@ async function renderQuickView1343(container,ticket){
  // Preserve edits made to the input during the request.
  quickView1343.report=r;
  html+=`<section class="card quick-title1343"><div class="card-header"><h3>${h(r.symbol)} · ${h(r.company||'Company unavailable')}</h3></div>${typeof previousSymbolLine1339==='function'?previousSymbolLine1339(r.symbol):''}${typeof splitInfoHtml1339==='function'?splitInfoHtml1339(r.symbol):''}<div class="quick-dates1343"><span>First Available Record Date: <b>${quickDate1343(r.first)}</b></span><span>Last Available Record Date: <b>${quickDate1343(r.last)}</b></span></div></section>`;
- html+=`<div class="quick-cards1343">${smallSymbolCard1321(r.card,{}, {hideSelectedSessions:true})}<div class="quick-side1347"><section class="card"><div class="card-header"><h3>Technical Analysis</h3></div><div class="quick-tech1343">${metric1321('RSI',quickRsi1343(r.technical))}${metric1321('EMA 200',quickVal1343(r.technical?.ema200))}${metric1321('Pivot',quickVal1343(r.technical?.pivots?.P))}${['R1','R2','R3','S1','S2','S3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]))).join('')}</div></section>${quickMovementCard1346(r)}${quickVolume1348(r.volume_comparison)}</div></div>`;
+ html+=`<div class="quick-cards1343">${smallSymbolCard1321(r.card,{}, {hideSelectedSessions:true})}<div class="quick-side1347"><section class="card"><div class="card-header"><h3>Technical Analysis</h3></div><div class="quick-tech1343">${metric1321('Close (PKR)',quickVal1343(r.card?.close))}${quickRsiCell1343(r.technical)}${metric1321('EMA 200',quickVal1343(r.technical?.ema200))}${metric1321('Daily Pivot',quickVal1343(r.technical?.pivots?.P))}${['R1','R2','R3','S1','S2','S3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]))).join('')}</div></section>${quickMovementCard1346(r)}${quickVolume1348(r.volume_comparison)}</div></div>`;
  html+=quickBreakouts1348(r);
  if(r.top10){html+=`<p class="quick-rank1343"><b>${h(r.symbol)}</b> · Top 10 by imported volume · Rank ${h(String(r.top10.rank))} · ${h(fmtInt(r.top10.volume))} ${plural1339(r.top10.volume,'share')} · ${quickDate1343(r.market_date)}</p>`;}
  if(r.top5_blocks?.length){html+=`<div class="quick-top5-grid1347">${r.top5_blocks.map(renderTop5Block1344).join('')}</div>`;}
