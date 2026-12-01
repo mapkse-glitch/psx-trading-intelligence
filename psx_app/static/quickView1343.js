@@ -91,11 +91,11 @@ function quickMovementCard1346(r){
   if(la.scanned){
    const u=la.last_upper, l=la.last_lower;
    locks+=u
-    ?`<p><b>${name}</b> — Last upper lock ${quickDate1343(u.date)} · High ${quickVal1343(u.high)} · Est. lock ${quickVal1343(u.upper_limit)}.</p>`
-    :`<p class="quick-muted1349">No upper lock touched in the last ${fmtInt(la.scanned)} stored sessions.</p>`;
+    ?`<p class="pos"><b>${name}</b> — Last upper lock ${quickDate1343(u.date)} · High ${quickVal1343(u.high)} · Est. lock ${quickVal1343(u.upper_limit)}.</p>`
+    :`<p class="quick-muted1349">No upper lock touched in the available history.</p>`;
    locks+=l
-    ?`<p><b>${name}</b> — Last lower lock ${quickDate1343(l.date)} · Low ${quickVal1343(l.low)} · Est. lock ${quickVal1343(l.lower_limit)}.</p>`
-    :`<p class="quick-muted1349">No lower lock touched in the last ${fmtInt(la.scanned)} stored sessions.</p>`;
+    ?`<p class="neg"><b>${name}</b> — Last lower lock ${quickDate1343(l.date)} · Low ${quickVal1343(l.low)} · Est. lock ${quickVal1343(l.lower_limit)}.</p>`
+    :`<p class="quick-muted1349">No lower lock touched in the available history.</p>`;
   }
   const unusual=(la.unusual||[]).map(u=>`<p class="quick-unusual1346"><b>Unusual movement</b> · ${quickDate1343(u.date)} — ${h(quickUnusualText1346(u))}</p>`).join('');
   locks+=unusual||(la.scanned?`<p class="quick-muted1349">No unusual price movement in the last ${fmtInt(la.scanned)} stored sessions.</p>`:'');
