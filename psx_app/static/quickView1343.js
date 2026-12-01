@@ -2,6 +2,11 @@
 const quickView1343={symbol:'',sessions:'1',report:null};
 function quickViewSelect1343(value){setExplorerSymbol(value);quickView1343.report=null;const c=document.getElementById('viewContainer');c.innerHTML=marketTabs1321('quickView')+skeleton139();marketRefresh139();}
 function quickVal1343(value,volume=false){return value==null?'—':h(volume?fmtInt(value):fmtNum(value));}
+function quickRsi1343(t){
+ if(!t||t.rsi==null)return '—';
+ const z=t.rsi_zone;
+ return quickVal1343(t.rsi)+(z?` · ${h(z.charAt(0)+z.slice(1).toLowerCase())}`:'');
+}
 function quickDate1343(value){return value?h(fmtDate(value)):'—';}
 function quickLock1345(coverage,tone){
  if(!coverage||coverage.count==null)return '<span title="No sessions have sufficient data to assess this estimate">Unavailable</span>';
@@ -83,11 +88,20 @@ function quickMovementCard1346(r){
    const side=la.ended.side==='upper'?'Upper':'Lower';
    locks+=`<p><b>${name}</b> — ${side}-lock run of ${la.ended.partial?'at least ':''}${fmtInt(la.ended.count)} sessions ended on ${quickDate1343(la.ended.end)}.</p>`;
   }
+  if(la.scanned){
+   const u=la.last_upper, l=la.last_lower;
+   locks+=u
+    ?`<p><b>${name}</b> — Last upper lock ${quickDate1343(u.date)} · High ${quickVal1343(u.high)} · Est. lock ${quickVal1343(u.upper_limit)}.</p>`
+    :`<p class="quick-muted1349">No upper lock touched in the last ${fmtInt(la.scanned)} stored sessions.</p>`;
+   locks+=l
+    ?`<p><b>${name}</b> — Last lower lock ${quickDate1343(l.date)} · Low ${quickVal1343(l.low)} · Est. lock ${quickVal1343(l.lower_limit)}.</p>`
+    :`<p class="quick-muted1349">No lower lock touched in the last ${fmtInt(la.scanned)} stored sessions.</p>`;
+  }
   const unusual=(la.unusual||[]).map(u=>`<p class="quick-unusual1346"><b>Unusual movement</b> · ${quickDate1343(u.date)} — ${h(quickUnusualText1346(u))}</p>`).join('');
   locks+=unusual||(la.scanned?`<p class="quick-muted1349">No unusual price movement in the last ${fmtInt(la.scanned)} stored sessions.</p>`:'');
   locks+='<small>Locks are estimated from the previous close: 10% or PKR 1, whichever is greater. Price movement only; volume is not used here.</small>';
  }
- return `<section class="card quick-move1346"><div class="card-header"><h3>Continuous Movement</h3></div><p class="${tone}"><b>${name}</b> — ${h(text)}</p>${rev}${locks}</section>`;
+ return `<section class="card quick-move1346"><div class="card-header"><h3>Unusual Movement</h3></div><p class="${tone}"><b>${name}</b> — ${h(text)}</p>${rev}${locks}</section>`;
 }
 function quickVolume1348(v){
  const change=v?.change_pct, diff=v?.difference, tone=diff==null?'':diff>0?'semantic-high1322':diff<0?'semantic-low1322':'';
@@ -137,7 +151,7 @@ async function renderQuickView1343(container,ticket){
  // Preserve edits made to the input during the request.
  quickView1343.report=r;
  html+=`<section class="card quick-title1343"><div class="card-header"><h3>${h(r.symbol)} · ${h(r.company||'Company unavailable')}</h3></div>${typeof previousSymbolLine1339==='function'?previousSymbolLine1339(r.symbol):''}${typeof splitInfoHtml1339==='function'?splitInfoHtml1339(r.symbol):''}<div class="quick-dates1343"><span>First Available Record Date: <b>${quickDate1343(r.first)}</b></span><span>Last Available Record Date: <b>${quickDate1343(r.last)}</b></span></div></section>`;
- html+=`<div class="quick-cards1343">${smallSymbolCard1321(r.card,{}, {hideSelectedSessions:true})}<div class="quick-side1347"><section class="card"><div class="card-header"><h3>Technical Analysis</h3></div><div class="quick-tech1343">${metric1321('RSI',quickVal1343(r.technical?.rsi))}${['R1','R2','R3','S1','S2','S3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]))).join('')}</div></section>${quickMovementCard1346(r)}${quickVolume1348(r.volume_comparison)}</div></div>`;
+ html+=`<div class="quick-cards1343">${smallSymbolCard1321(r.card,{}, {hideSelectedSessions:true})}<div class="quick-side1347"><section class="card"><div class="card-header"><h3>Technical Analysis</h3></div><div class="quick-tech1343">${metric1321('RSI',quickRsi1343(r.technical))}${metric1321('EMA 200',quickVal1343(r.technical?.ema200))}${metric1321('Pivot',quickVal1343(r.technical?.pivots?.P))}${['R1','R2','R3','S1','S2','S3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]))).join('')}</div></section>${quickMovementCard1346(r)}${quickVolume1348(r.volume_comparison)}</div></div>`;
  html+=quickBreakouts1348(r);
  if(r.top10){html+=`<p class="quick-rank1343"><b>${h(r.symbol)}</b> · Top 10 by imported volume · Rank ${h(String(r.top10.rank))} · ${h(fmtInt(r.top10.volume))} ${plural1339(r.top10.volume,'share')} · ${quickDate1343(r.market_date)}</p>`;}
  if(r.top5_blocks?.length){html+=`<div class="quick-top5-grid1347">${r.top5_blocks.map(renderTop5Block1344).join('')}</div>`;}
