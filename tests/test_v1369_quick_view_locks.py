@@ -1,10 +1,10 @@
-"""Quick View: last upper/lower lock, Pivot, EMA 200, RSI zone (v1.3.69-1.3.71).
+"""Quick View: last upper/lower lock, Pivot, EMA 200, RSI zone (v1.3.69-1.3.72).
 
 The "Continuous Movement" card is now headed "Unusual Movement" and also
 shows the last upper/lower lock touch (date, session price, estimated lock
 level) from the full available history. The Technical Analysis card
 gains the Pivot Point, EMA 200 and the RSI signal label (same bands as the
-Stock Screener). Since v1.3.71 the Technical Analysis card presents its
+Stock Screener). Since v1.3.72 the Technical Analysis card presents its
 items the Stock Screener way: Close (PKR) first, RSI(14) with the
 screener's coloured zone badge and thin gauge bar, EMA 200, Daily Pivot,
 then R1-R3 / S1-S3.
@@ -170,7 +170,7 @@ def test_frontend_heading_and_lines():
     assert "metric1321('Pivot'" not in src
     assert "metric1321('Daily Pivot'" in src
     assert 'quickRsi1343' in src
-    # Screener-style Technical Analysis presentation (v1.3.71): Close (PKR)
+    # Screener-style Technical Analysis presentation (v1.3.72): Close (PKR)
     # first, RSI(14) with the screener's zone badge + gauge bar, then EMA
     # 200, Daily Pivot, R1-R3 / S1-S3 — in that order.
     assert "metric1321('Close (PKR)',quickVal1343(r.card?.close))" in src
@@ -178,6 +178,12 @@ def test_frontend_heading_and_lines():
     assert "z==='STRONG'?'badge-green'" in src
     assert "(z==='OVERSOLD'||z==='OVERBOUGHT')?'badge-red'" in src
     assert "z==='WEAK'?'badge-amber'" in src
+    # Explicit RSI Zone label (v1.3.72): the RSI cell shows the value on the
+    # first line and "RSI Zone: <badge>" on its own labelled line, with the
+    # screener's conditional formatting — the badge is NOT on the value line.
+    assert '<small>RSI Zone:${quickRsiBadge1343(z)' in src
+    assert '<strong>${quickRsi1343(t)}</strong>' in src
+    assert '<strong>${quickRsi1343(t)}${quickRsiBadge1343(z)}</strong>' not in src
     assert 'width:56px;height:6px;background:var(--bg-card-alt)' in src
     assert "title=\"RSI(14) " in src
     order = ["metric1321('Close (PKR)'", 'quickRsiCell1343(r.technical)',
@@ -187,10 +193,10 @@ def test_frontend_heading_and_lines():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.71"') == 6
-    assert '"1.3.70"' not in main
+    assert main.count('"1.3.72"') == 6
+    assert '"1.3.71"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.71' in html
-    assert 'Trading workspace · v1.3.71' in html
-    assert '<script src="/quickView1343.js?v=1.3.71"></script>' in html
+    assert 'psx-build-version" content="1.3.72' in html
+    assert 'Trading workspace · v1.3.72' in html
+    assert '<script src="/quickView1343.js?v=1.3.72"></script>' in html
     assert '<script src="/app.js?v=1.3.68"></script>' in html
