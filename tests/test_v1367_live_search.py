@@ -141,11 +141,11 @@ def test_ideas_scheduler_runs_once_and_restores_focus():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.70"') == 6
-    assert '"1.3.69"' not in main
+    assert main.count('"1.3.71"') == 6
+    assert '"1.3.70"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.70' in html
-    assert 'Trading workspace · v1.3.70' in html
+    assert 'psx-build-version" content="1.3.71' in html
+    assert 'Trading workspace · v1.3.71' in html
     assert '<script src="/app.js?v=1.3.68"></script>' in html
     for f in ('upgrade139.js', 'matching1327.js'):
         assert f'<script src="/{f}?v=1.3.67"></script>' in html, f
