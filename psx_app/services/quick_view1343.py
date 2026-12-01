@@ -8,7 +8,7 @@ from psx_app.database.schema import get_connection
 from psx_app.services.market_explorer import delta
 from psx_app.services.result_cache import persisted_result
 from psx_app.services.sector_reference import BUNDLED
-from psx_app.services.technical_service import TechnicalService, wilder_rsi_series
+from psx_app.services.technical_service import TechnicalService, wilder_rsi_series, ema_series
 from psx_app.services.quick_structure1349 import analyze_structure
 
 METRICS = [('max_high','high',True),('max_close','close',True),('min_low','low',False),('min_close','close',False),('max_average','avg_price',True),('min_average','avg_price',False),('max_volume','volume',True),('min_volume','volume',False)]
@@ -19,6 +19,18 @@ def _good(x, price=True):
         return math.isfinite(n) and (n>0 if price else n>=0)
     except (ValueError,TypeError,OverflowError):
         return False
+
+def _rsi_zone(rsi):
+    """RSI signal label, same bands as the Stock Screener (app.js screenerRsiZone1351)."""
+    if rsi is None:return None
+    try:rsi=float(rsi)
+    except (ValueError,TypeError,OverflowError):return None
+    if not math.isfinite(rsi):return None
+    if rsi<=30:return 'OVERSOLD'
+    if rsi<45:return 'WEAK'
+    if rsi<55:return 'NEUTRAL'
+    if rsi<70:return 'STRONG'
+    return 'OVERBOUGHT'
 
 def _lock_limits(previous):
     """Estimated upper/lower lock prices from the previous close.
@@ -62,7 +74,7 @@ def _lock_analysis(bars,scan=30):
     used here. A session whose lock status cannot be assessed breaks a streak
     instead of being bridged.
     """
-    if not bars:return {'streaks':[],'ended':None,'latest':None,'unusual':[],'scanned':0}
+    if not bars:return {'streaks':[],'ended':None,'latest':None,'unusual':[],'scanned':0,'last_upper':None,'last_lower':None}
     flags=[]
     for row in bars:
         upper,lower=_estimated_touch_flags(row)
@@ -110,9 +122,18 @@ def _lock_analysis(bars,scan=30):
                 if side!=prev_side:
                     unusual.append({'kind':'lock_flip','date':date,'side':side,'previous_date':prev['date'],'previous_side':prev_side})
     unusual.reverse()
+    def last_touch(side):
+        # Most recent touch of one side inside the same scanned window.
+        price_key='high' if side=='upper' else 'low'
+        limit_key='upper_limit' if side=='upper' else 'lower_limit'
+        for row in reversed(window):
+            if row[side] is True:
+                return {'date':row['date'],price_key:row[price_key],limit_key:row[limit_key]}
+        return None
     return {'streaks':streaks,'ended':ended,
             'latest':{'date':flags[-1]['date'],'upper':flags[-1]['upper'],'lower':flags[-1]['lower'],'change_pct':flags[-1]['change_pct']},
-            'unusual':unusual[:4],'scanned':len(window)}
+            'unusual':unusual[:4],'scanned':len(window),
+            'last_upper':last_touch('upper'),'last_lower':last_touch('lower')}
 
 
 def _ref_rank(row):
@@ -268,13 +289,20 @@ class QuickView:
         card={'symbol':symbol,'company':company or 'Company unavailable','trade_date':latest['trade_date'],'stale':bool(market_date and latest['trade_date']<market_date),'status':'OK','close':latest['close'] if _good(latest['close']) else None,'high':latest['high'] if _good(latest['high']) else None,'low':latest['low'] if _good(latest['low']) else None,'avg_price':latest['avg_price'] if _good(latest['avg_price']) else None,'volume':latest['volume'] if _good(latest['volume'],False) else None,**change,'week':movement_for(monday),'month':movement_for(month)}
         # RSI follows the existing full-history engine. Invalid closes are not
         # silently skipped. Daily classic pivots require genuine high/low/close.
-        technical={'rsi':None,'pivots':None}
+        technical={'rsi':None,'rsi_zone':None,'ema200':None,'pivots':None}
         if all(_good(b.get('close')) for b in bars):
+            closes=[float(b['close']) for b in bars]
             try:
                 technical_service=TechnicalService(self.db_path)
                 period=int(technical_service.repo.get_settings().get('rsi_period',14))
-                technical['rsi']=wilder_rsi_series([float(b['close']) for b in bars],period)[-1]
+                technical['rsi']=wilder_rsi_series(closes,period)[-1]
             except (ValueError,TypeError,OverflowError,ZeroDivisionError):pass
+            technical['rsi_zone']=_rsi_zone(technical['rsi'])
+            # EMA 200 uses the engine's recursive helper; it is only meaningful
+            # with at least 200 closes, otherwise it stays unavailable.
+            if len(closes)>=200:
+                try:technical['ema200']=ema_series(closes,200)[-1]
+                except (ValueError,TypeError,OverflowError,ZeroDivisionError):pass
         if all(_good(latest.get(k)) for k in ('high','low','close')) and latest['low']<=latest['close']<=latest['high']:
             technical['pivots']=TechnicalService.compute_classic_fib_camarilla_pivots(latest['high'],latest['low'],latest['close'])['classic']
         return {**base,'status':'OK','ranges':ranges,'card':card,'technical':technical}

@@ -44,6 +44,19 @@ def wilder_rsi_series(closes: List[float], rsi_p: int) -> List[Optional[float]]:
     return rsi_series
 
 
+def ema_series(vals: List[float], period: int) -> List[float]:
+    """Recursive EMA seeded with the first value, k = 2 / (period + 1).
+
+    Single definition shared by the technical engine and Quick View; the
+    engine's former nested calc_ema_list was this exact code.
+    """
+    k = 2.0 / (period + 1.0)
+    out = [vals[0]]
+    for x in vals[1:]:
+        out.append(x * k + out[-1] * (1.0 - k))
+    return out
+
+
 class TechnicalService:
     """
     Module D — Technical Analysis & 36-Ticker (+ 531 Universe) Engine.
@@ -203,13 +216,9 @@ class TechnicalService:
         # 1. Wilder's RSI(14), shared with Quick View.
         rsi_series = wilder_rsi_series(closes, rsi_p)
 
-        # 2. EMA helper
+        # 2. EMA helper (module-level ema_series; same recursive formula).
         def calc_ema_list(vals: List[float], period: int) -> List[float]:
-            k = 2.0 / (period + 1.0)
-            out = [vals[0]]
-            for x in vals[1:]:
-                out.append(x * k + out[-1] * (1.0 - k))
-            return out
+            return ema_series(vals, period)
 
         ema9_raw = calc_ema_list(closes, 9)
         ema21_raw = calc_ema_list(closes, 21)
