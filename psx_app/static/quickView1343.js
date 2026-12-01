@@ -10,7 +10,8 @@ function quickRsi1343(t){
 // screenerRow1351): same zone text, same badge classes and the same thin
 // bar. The zone comes from the backend (technical.rsi_zone), whose bands
 // match the screener's screenerRsiZone1351 exactly. NEUTRAL has no coloured
-// badge in the screener either — it renders as plain zone text.
+// badge in the screener either — it renders as plain zone text. The zone is
+// shown explicitly on its own labelled line ("RSI Zone: …") inside the cell.
 function quickRsiBadge1343(z){
  const cls=z==='STRONG'?'badge-green':(z==='OVERSOLD'||z==='OVERBOUGHT')?'badge-red':(z==='WEAK'?'badge-amber':'');
  return cls?` <span class="badge ${cls}">${h(z)}</span>`:(z?` ${h(z)}`:'');
@@ -19,7 +20,7 @@ function quickRsiCell1343(t){
  if(!t||t.rsi==null)return metric1321('RSI(14)','—');
  const z=t.rsi_zone;
  const bar=`<div title="RSI(14) ${quickVal1343(t.rsi)}" style="width:56px;height:6px;background:var(--bg-card-alt);border-radius:3px;overflow:hidden;margin-top:3px"><div style="width:${Math.max(0,Math.min(100,Number(t.rsi)))}%;height:100%;background:${z==='OVERSOLD'||z==='OVERBOUGHT'?'var(--neg-red)':(z==='WEAK'?'var(--warn-amber)':'var(--pos-green)')}\"></div></div>`;
- return `<div class="small-metric1321"><span>RSI(14)</span><strong>${quickRsi1343(t)}${quickRsiBadge1343(z)}</strong>${bar}</div>`;
+ return `<div class="small-metric1321"><span>RSI(14)</span><strong>${quickRsi1343(t)}</strong><small>RSI Zone:${quickRsiBadge1343(z)||' —'}</small>${bar}</div>`;
 }
 function quickDate1343(value){return value?h(fmtDate(value)):'—';}
 function quickLock1345(coverage,tone){
