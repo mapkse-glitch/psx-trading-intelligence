@@ -2,7 +2,7 @@
 
 The "Continuous Movement" card is now headed "Unusual Movement" and also
 shows the last upper/lower lock touch (date, session price, estimated lock
-level) from the same 30-session scan window. The Technical Analysis card
+level) from the full available history. The Technical Analysis card
 gains the Pivot Point, EMA 200 and the RSI signal label (same bands as the
 Stock Screener).
 """
@@ -89,15 +89,21 @@ def test_last_lock_none_touched():
     assert la['last_lower'] is None
 
 
-def test_last_lock_window_is_thirty_sessions():
+def test_last_lock_searches_full_history():
     def bar(i, high=105.0, low=95.0, close=100.0, pr=100.0):
         return {'trade_date': (date(2026, 1, 5) + timedelta(days=i)).isoformat(),
                 'high': high, 'low': low, 'close': close, 'pr_close': pr}
-    bars = [bar(0, high=110.0, close=105.0)] + [bar(i) for i in range(1, 35)]
-    # The only touch is 35 sessions back, outside the 30-session window.
+    bars = [bar(0, high=110.0, close=95.0)] + [bar(i) for i in range(1, 35)]
+    # The only touch is 35 sessions back, outside the 30-session window —
+    # but the last-lock search covers the full available history, so it is
+    # found. The window itself is unchanged: scanned stays 30 and the old
+    # touch (an upper touch with a negative close) does not leak into the
+    # unusual-moves list, which still only covers the window.
     la = _lock_analysis(bars)
     assert la['scanned'] == 30
-    assert la['last_upper'] is None and la['last_lower'] is None
+    assert la['last_upper'] == {'date': bars[0]['trade_date'], 'high': 110.0, 'upper_limit': 110.0}
+    assert la['last_lower'] is None
+    assert la['unusual'] == []
     # A touch inside the window is the most recent one, not the first.
     bars[10] = bar(10, high=110.0, close=105.0)
     bars[20] = bar(20, high=110.0, close=105.0)
@@ -151,8 +157,12 @@ def test_frontend_heading_and_lines():
     assert '<h3>Unusual Movement</h3>' in src
     assert 'Continuous Movement' not in src
     assert 'Last upper lock' in src and 'Last lower lock' in src
-    assert 'No upper lock touched in the last' in src
-    assert 'No lower lock touched in the last' in src
+    assert '<p class="pos"><b>${name}</b> — Last upper lock' in src
+    assert '<p class="neg"><b>${name}</b> — Last lower lock' in src
+    assert 'No upper lock touched in the available history.' in src
+    assert 'No lower lock touched in the available history.' in src
+    assert 'No upper lock touched in the last' not in src
+    assert 'No lower lock touched in the last' not in src
     assert "metric1321('EMA 200'" in src
     assert "metric1321('Pivot'" in src
     assert 'quickRsi1343' in src
@@ -160,10 +170,10 @@ def test_frontend_heading_and_lines():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.69"') == 6
-    assert '"1.3.68"' not in main
+    assert main.count('"1.3.70"') == 6
+    assert '"1.3.69"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.69' in html
-    assert 'Trading workspace · v1.3.69' in html
-    assert '<script src="/quickView1343.js?v=1.3.69"></script>' in html
+    assert 'psx-build-version" content="1.3.70' in html
+    assert 'Trading workspace · v1.3.70' in html
+    assert '<script src="/quickView1343.js?v=1.3.70"></script>' in html
     assert '<script src="/app.js?v=1.3.68"></script>' in html
