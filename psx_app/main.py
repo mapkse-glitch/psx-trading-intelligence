@@ -73,7 +73,7 @@ async def lifespan(app_instance: FastAPI):
 app = FastAPI(
     title="PSX Trading Intelligence Dashboard",
     description="PostgreSQL / Legacy Turso / Local Development Pakistan Stock Exchange Trading, Futures, Volume Register & Technical Intelligence Platform",
-    version="1.3.72",
+    version="1.3.73",
     lifespan=lifespan,
 )
 
@@ -86,7 +86,7 @@ install_request_safety(app)
 @app.middleware("http")
 async def serialize_mutations(request: Request, call_next):
     guarded = request.method == "POST" and request.url.path in {
-        "/api/import/commit", "/api/imports/commit", "/api/settings", "/api/backups/restore",
+        "/api/import/commit", "/api/imports/commit", "/api/imports/delete-batch", "/api/settings", "/api/backups/restore",
         "/api/v139/reference/commit", "/api/v139/forecasts/record", "/api/v139/forecasts/evaluate",
         "/api/admin/date-normalization/apply", "/api/cloud-sync/sync-now", "/api/cloud-sync/reload"
     }
@@ -114,6 +114,11 @@ async def database_unavailable_handler(request: Request, exc: DatabaseUnavailabl
 class CommitBatchRequest(BaseModel):
     batch_uuid: str
     allow_revisions: bool = True
+
+
+class DeleteBatchRequest(BaseModel):
+    batch_uuid: str
+    confirm: bool = False
 
 
 class ChunkedUploadEntry(BaseModel):
@@ -149,10 +154,10 @@ def api_health(diagnose: bool = Query(False)):
         readiness.check()
         integrity = BackupService(DB_PATH).run_integrity_check()
         return {"status": "ok", "app": "PSX Trading Intelligence Dashboard",
-                "version": "1.3.72", "db_integrity": integrity}
+                "version": "1.3.73", "db_integrity": integrity}
     except DatabaseUnavailable as exc:
         payload = {"status": "database_unavailable", "app": "PSX Trading Intelligence Dashboard",
-                   "version": "1.3.72", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
+                   "version": "1.3.73", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
         if diagnose:
             payload["read_only_diagnostic"] = http_read_diagnostic()
         return JSONResponse(payload, status_code=503, headers={"Retry-After": "10", "Cache-Control": "no-store"})
@@ -164,7 +169,7 @@ async def api_system_freshness(force: bool = Query(False)):
     async with MUTATION_LOCK:
         now = time.monotonic()
         if not force and not CloudSyncService(DB_PATH).base_state().get("pending") and _READ_FRESHNESS and now - _READ_FRESHNESS.get("at", 0) < 30:
-            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.72"}
+            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.73"}
         result = await run_in_threadpool(check_cloud_freshness, DB_PATH)
         if result.get("snapshot_id") and _READ_FRESHNESS.get("result", {}).get("snapshot_id") != result["snapshot_id"]:
             result["changed"] = True
@@ -174,7 +179,7 @@ async def api_system_freshness(force: bool = Query(False)):
                 await run_in_threadpool(init_db, DB_PATH)
             invalidate_api_cache()
         _READ_FRESHNESS.update(at=time.monotonic(), result=result)
-        return {**result, "version": "1.3.72"}
+        return {**result, "version": "1.3.73"}
 
 
 @app.middleware("http")
@@ -528,6 +533,31 @@ def api_discard_staged_batch(req: CommitBatchRequest) -> Dict[str, Any]:
         c.commit()
     invalidate_api_cache()
     return {"discarded": True, "batch_uuid": req.batch_uuid, "previous_status": row["status"]}
+
+
+@app.post("/api/imports/delete-batch")
+def api_delete_import_batch(req: DeleteBatchRequest, request: Request) -> Dict[str, Any]:
+    """Delete a COMMITTED import batch and every canonical row it inserted.
+    Two-step: confirm=False previews the row counts per table and refuses
+    when the batch is not deletable; confirm=True deletes. Only COMMITTED
+    batches within 48 hours of commit. See
+    ImportOrchestrator.delete_committed_batch."""
+    orch = ImportOrchestrator(DB_PATH, DATA_ROOT)
+    try:
+        res = orch.delete_committed_batch(req.batch_uuid, confirm=req.confirm)
+        if res.get("status") == "DELETED":
+            invalidate_api_cache()
+            cloud = CloudSyncService(DB_PATH)
+            cloud.mark_pending()
+            res["cloud_sync"] = cloud.push_db_after_update(
+                f"Import batch delete {req.batch_uuid[:8]}",
+                checked_base=getattr(request.state, "verified_cloud_base", None),
+            )
+        return res
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/api/imports/history")
@@ -1019,7 +1049,7 @@ def api_date_normalization_apply(req: DateRepairApplyRequest) -> Dict[str, Any]:
 @app.get("/api/system/status")
 def api_system_status():
     from psx_app.services.data_guard import date_integrity
-    return {"version": "1.3.72", "dates": date_integrity(DB_PATH),
+    return {"version": "1.3.73", "dates": date_integrity(DB_PATH),
             "cloud_sync": CloudSyncService(DB_PATH).get_status(),
             "database_integrity": BackupService(DB_PATH, DATA_ROOT).run_integrity_check()}
 
