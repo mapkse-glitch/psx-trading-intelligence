@@ -61,6 +61,7 @@ const state = {
   accSelectedDate: { "91404": null, "91269": null },
   accDateManual: { "91404": false, "91269": false },
   commitInFlight: false,
+  uploadInFlight: false,
   lastSnapshotId: null,
   freshnessStatus: null,
   freshnessInFlight: null,
@@ -719,6 +720,7 @@ async function renderImportLegacy(container) {
       <div class="card-header">
         <div class="card-title">Import &amp; Update Audit History</div>
         <div class="card-subtitle">Complete transactional log of all historical migrations and incremental user imports</div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">Delete removes a committed batch — and every row it inserted — but only within 48 hours of commit. It removes good rows too, so if only some rows are wrong, re-upload the corrected file instead: the trade-log sync keeps the good rows and removes just the missing ones.</div>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -757,7 +759,8 @@ async function renderImportLegacy(container) {
                     ${b.staged_resumable ? `<button class="btn btn-success" style="padding:3px 8px;font-size:10.5px;" onclick="resumeStagedBatch('${b.batch_uuid}')" title="Commit this staged batch into the database">✓ Commit Now</button> ` : `<span style="color:var(--warn-amber);font-size:10.5px;" title="The temporary staging files for this batch no longer exist on the running server (cold restart). Please Discard and re-upload the file.">⚠ Expired</span> `}
                     <button class="btn btn-secondary" style="padding:3px 8px;font-size:10.5px;" onclick="discardStagedBatch('${b.batch_uuid}')" title="Remove this uncommitted staged entry from the audit list">✕ Discard</button>
                   ` : ""}
-                  ${b.status === "COMMITTED" ? `<span style="color:var(--pos-green);font-size:10.5px;" title="Canonical data — protected">✓ Safe</span>` : ""}
+                  ${b.status === "COMMITTED" ? `<span style="color:var(--pos-green);font-size:10.5px;" title="Canonical data — protected">✓ Safe</span> <button class="btn btn-secondary" style="padding:3px 8px;font-size:10.5px;color:var(--neg-red);" onclick="deleteCommittedBatch('${b.batch_uuid}', ${b.id})" title="Delete this committed batch and every row it inserted (only within 48 hours of commit)">🗑 Delete</button>` : ""}
+                  ${b.status === "DELETED" ? `<span style="color:var(--text-muted);font-size:10.5px;" title="Batch deleted — the rows it inserted were removed">Deleted</span>` : ""}
                 </td>
               </tr>
             `).join("")}
@@ -860,6 +863,9 @@ async function handleStageFiles(fileList) {
   const filesArr = [...fileList];
   const totalBytes = filesArr.reduce((s, f) => s + f.size, 0);
   previewEl.innerHTML = `<div class="skeleton-card">Analyzing and staging ${filesArr.length} file(s) (${fmtBytes(totalBytes)})...</div>`;
+  // Pause the 60-second cloud refresh while an upload is in flight (v1.3.73):
+  // a refresh mid-upload used to interrupt big chunked files.
+  state.uploadInFlight = true;
 
   try {
     let manifest;
@@ -883,6 +889,17 @@ async function handleStageFiles(fileList) {
     state.stagedBatch = manifest;
     const skippedFiles = manifest.files.filter(f => !f.rows_accepted);
     const hasImportableRows = manifest.rows_accepted > 0;
+    const errorIssues = (manifest.issues || []).filter(i => i.severity === 'ERROR');
+
+    // Auto-commit (v1.3.73): a clean staging commits on its own — no asking.
+    // Errors, any file with zero accepted rows, or a staging that would REMOVE
+    // rows (trade-log sync) still stop here so the user can review the preview
+    // instead of committing blind.
+    if (hasImportableRows && errorIssues.length === 0 && skippedFiles.length === 0 && (manifest.rows_to_remove || 0) === 0) {
+      previewEl.innerHTML = `<div class="skeleton-card">Staging clean — committing automatically…</div>`;
+      await commitStagedBatch(manifest.batch_uuid);
+      return;
+    }
 
     previewEl.innerHTML = `
       <div class="card card-hero">
@@ -897,6 +914,7 @@ async function handleStageFiles(fileList) {
         </div>
 
         ${skippedFiles.length ? `<div class="notice" role="alert"><b>Not imported: ${skippedFiles.map(f => escapeHtml(f.filename)).join(', ')}</b><p>These files have zero accepted rows. They are not duplicates and will not be added by clicking Import. Review the format or parser issues below.</p></div>` : ''}
+        ${(manifest.rows_to_remove || 0) > 0 ? `<div class="notice" role="alert"><b>Re-upload will remove ${fmtInt(manifest.rows_to_remove)} row(s) missing from this file.</b><p>The trade-log sync treats a re-uploaded file as the complete set for the days it covers: rows stored for those days but missing from this file are removed on commit. Check the per-file counts below before importing.</p></div>` : ''}
 
         <div class="grid-4">
           <div class="kpi-box"><div class="kpi-label">Rows Read</div><div class="kpi-value">${fmtInt(manifest.rows_read)}</div></div>
@@ -918,6 +936,7 @@ async function handleStageFiles(fileList) {
                 <th class="num">New</th>
                 <th class="num">Duplicates</th>
                 <th class="num">Revisions</th>
+                <th class="num">To Remove</th>
               </tr>
             </thead>
             <tbody>
@@ -933,6 +952,7 @@ async function handleStageFiles(fileList) {
                   <td class="num pos">${fmtInt(f.new_records)}</td>
                   <td class="num">${fmtInt(f.duplicates_ignored)}</td>
                   <td class="num">${fmtInt(f.revisions_count)}</td>
+                  <td class="num neg">${fmtInt(f.rows_to_remove || 0)}</td>
                 </tr>
               `).join("")}
             </tbody>
@@ -942,6 +962,8 @@ async function handleStageFiles(fileList) {
     `;
   } catch (err) {
     previewEl.innerHTML = `<div class="card neg">Failed to stage files: ${err.message}</div>`;
+  } finally {
+    state.uploadInFlight = false;
   }
 }
 
@@ -965,6 +987,7 @@ async function commitStagedBatch(batchUuid) {
     const committed = await res.json();
     state.stagedBatch = null;
     clearClientCache();
+    const removedNote = (committed.rows_removed || 0) > 0 ? ` ${committed.rows_removed} stale row(s) removed by the re-uploaded trade log.` : '';
     let note;
     if (['turso','postgres'].includes(committed.cloud_sync?.backend) && committed.cloud_sync.saved) {
       note = 'Saved directly to the remote database. No GitHub snapshot upload is needed.';
@@ -978,7 +1001,7 @@ async function commitStagedBatch(batchUuid) {
       note = `.\nCommitted and saved to the active database on this app instance.`;
     }
     showToast(
-      `${committed.status === "ALREADY_COMMITTED" ? "Import already completed" : `Import & Update Complete: ${committed.new_records} new records added, ${committed.duplicates_ignored} duplicates safely skipped`}. ${committed.verified_date_repairs || 0} source-verified date repairs. ${note} (${((performance.now()-started)/1000).toFixed(1)}s)`, Boolean(committed.cloud_sync && !committed.cloud_sync.pushed && !committed.cloud_sync.saved)
+      `${committed.status === "ALREADY_COMMITTED" ? "Import already completed" : `Import & Update Complete: ${committed.new_records} new records added, ${committed.duplicates_ignored} duplicates safely skipped`}.${removedNote} ${committed.verified_date_repairs || 0} source-verified date repairs. ${note} (${((performance.now()-started)/1000).toFixed(1)}s)`, Boolean(committed.cloud_sync && !committed.cloud_sync.pushed && !committed.cloud_sync.saved)
     );
     await renderImportCenter(document.getElementById("viewContainer"));
   } catch (err) {
@@ -1011,6 +1034,50 @@ async function discardStagedBatch(batchUuid) {
     await renderImportCenter(document.getElementById("viewContainer"));
   } catch (err) {
     showToast(`Discard error: ${err.message}`, true);
+  }
+}
+
+async function deleteCommittedBatch(batchUuid, batchId) {
+  // Step 1: preview — the server counts exactly what would be removed.
+  let prev;
+  try {
+    const res = await fetch("/api/imports/delete-batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ batch_uuid: batchUuid, confirm: false }),
+    });
+    if (!res.ok) {
+      let detail = `Delete check failed (HTTP ${res.status})`;
+      try { const ej = await res.json(); if (ej.detail) detail = ej.detail; } catch (_) {}
+      throw new Error(detail);
+    }
+    prev = await res.json();
+  } catch (err) {
+    showToast(`Delete error: ${err.message}`, true);
+    return;
+  }
+  // Step 2: confirm with the exact counts in front of the user.
+  const lines = Object.entries(prev.counts || {}).map(([t, n]) => `• ${t}: ${fmtInt(n)} row(s)`).join("\n");
+  const ok = confirm(`Delete batch #${batchId}?\n\nThis permanently removes every row this batch inserted:\n${lines}\nTotal: ${fmtInt(prev.total_rows)} row(s).\n\n${prev.warning || ""}\n\nThis cannot be undone.`);
+  if (!ok) return;
+  // Step 3: execute.
+  try {
+    const res = await fetch("/api/imports/delete-batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ batch_uuid: batchUuid, confirm: true }),
+    });
+    if (!res.ok) {
+      let detail = `Delete failed (HTTP ${res.status})`;
+      try { const ej = await res.json(); if (ej.detail) detail = ej.detail; } catch (_) {}
+      throw new Error(detail);
+    }
+    const deleted = await res.json();
+    clearClientCache();
+    showToast(`Batch #${batchId} deleted: ${fmtInt(deleted.deleted_total_rows)} row(s) removed (${Object.entries(deleted.deleted_rows || {}).map(([t, n]) => `${t} ${fmtInt(n)}`).join(", ")}).`);
+    await renderImportCenter(document.getElementById("viewContainer"));
+  } catch (err) {
+    showToast(`Delete error: ${err.message}`, true);
   }
 }
 
@@ -3183,8 +3250,8 @@ async function bootWorkspace() {
   await verifyWorkspaceFreshness(false);
   await switchView('overview');
   updateSystemStatus();
-  setInterval(() => { if (!document.hidden && !state.commitInFlight && !state.stagedBatch) refreshIfCloudChanged(); }, 60000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !state.commitInFlight && !state.stagedBatch) refreshIfCloudChanged(); });
+  setInterval(() => { if (!document.hidden && !state.commitInFlight && !state.stagedBatch && !state.uploadInFlight) refreshIfCloudChanged(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !state.commitInFlight && !state.stagedBatch && !state.uploadInFlight) refreshIfCloudChanged(); });
 }
 async function updateSystemStatus() {
   try {
@@ -3277,7 +3344,7 @@ async function verifyWorkspaceFreshness(force=false) {
 }
 async function refreshIfCloudChanged() {
   const result = await verifyWorkspaceFreshness(false);
-  if (result.browserChanged && !state.commitInFlight && !state.stagedBatch) {
+  if (result.browserChanged && !state.commitInFlight && !state.stagedBatch && !state.uploadInFlight) {
     clearClientCache();
     await switchView(state.currentView);
     updateSystemStatus();
