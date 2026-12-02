@@ -4,7 +4,7 @@ import re
 import shutil
 import uuid
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from psx_app.config import DATA_ROOT, DB_PATH, ensure_directories
@@ -123,6 +123,13 @@ class ImportOrchestrator:
         total_duplicates = 0
         total_revisions = 0
         total_rejected = 0
+        total_removed = 0
+        # Union of staged trade-log keys per (account, date) across every file
+        # in this batch — the exact basis for the manifest's rows_to_remove
+        # total (per-file counts are computed against the pre-batch snapshot,
+        # so they can overstate when two files in one batch cover the same
+        # account-date; the union total never does).
+        staged_exec_keys_union: Dict[Tuple[str, str], set] = {}
         all_issues: List[Dict[str, Any]] = list(stage_warnings)
 
         # Detect once; load only canonical modules needed by this upload.
@@ -141,10 +148,20 @@ class ImportOrchestrator:
                 (r["trade_date"], r["ticker"], r["rank"]): (r["rate"], r["volume"], r["trades"])
                 for r in (c.execute("SELECT trade_date, ticker, rank, rate, volume, trades FROM top5_volume_records").fetchall() if types.intersection({'TOP5_TXT', 'LEGACY_TOP5_XLSX'}) else [])
             }
+            existing_exec_rows = (
+                c.execute("SELECT account_id, trade_date, unique_trade_key, quantity, price, trade_value FROM trade_executions").fetchall()
+                if types.intersection({'TRADELOG'}) else []
+            )
             existing_exec_keys = {
                 (r["account_id"], r["unique_trade_key"]): (r["quantity"], r["price"], r["trade_value"])
-                for r in (c.execute("SELECT account_id, unique_trade_key, quantity, price, trade_value FROM trade_executions").fetchall() if types.intersection({'TRADELOG'}) else [])
+                for r in existing_exec_rows
             }
+            # Latest-file-wins preview (v1.3.73): which stored keys exist per
+            # (account, trade_date), so a re-uploaded trade log can show how
+            # many rows it would remove for each account-date it covers.
+            existing_exec_by_acct_date: Dict[Tuple[str, str], set] = {}
+            for r in existing_exec_rows:
+                existing_exec_by_acct_date.setdefault((r["account_id"], r["trade_date"]), set()).add(r["unique_trade_key"])
             existing_eq_keys = {}
             existing_fut_keys = {}
             existing_idx_keys = {
@@ -169,6 +186,7 @@ class ImportOrchestrator:
             f_dups = 0
             f_revs = 0
             f_rejected = 0
+            f_removed = 0
             f_dates: List[str] = []
             f_accounts: List[str] = []
             f_symbols: List[str] = []
@@ -212,6 +230,17 @@ class ImportOrchestrator:
                         f_dups += 1
                     else:
                         f_revs += 1
+                # Latest-file-wins (v1.3.73): rows stored for an (account, date)
+                # this file covers, but missing from this file, will be removed
+                # on commit. Per-file counts are snapshot-based; the manifest
+                # total below uses the union across all files in the batch.
+                staged_here: Dict[Tuple[str, str], set] = {}
+                for ex in res["executions"]:
+                    pair = (ex["account_id"], ex["trade_date"])
+                    staged_here.setdefault(pair, set()).add(ex["unique_trade_key"])
+                    staged_exec_keys_union.setdefault(pair, set()).add(ex["unique_trade_key"])
+                for pair, keys in staged_here.items():
+                    f_removed += len(existing_exec_by_acct_date.get(pair, set()) - keys)
                 parsed_payload = {"executions": res["executions"]}
 
             elif ftype in ("OHLCV_CASH", "OHLCV_FUTURES", "INDEX_OHLCV"):
@@ -350,6 +379,7 @@ class ImportOrchestrator:
                 "new_records": f_new,
                 "duplicates_ignored": f_dups,
                 "revisions_count": f_revs,
+                "rows_to_remove": f_removed,
                 "rows_rejected": f_rejected,
                 "issues": f_issues,
             }
@@ -359,6 +389,13 @@ class ImportOrchestrator:
                 "temp_path": str(temp_path),
                 "payload": parsed_payload,
             })
+
+        # Exact latest-file-wins total: stored keys per (account, date) minus
+        # the union of staged keys for that pair across the whole batch.
+        total_removed = sum(
+            len(existing_exec_by_acct_date.get(pair, set()) - keys)
+            for pair, keys in staged_exec_keys_union.items()
+        )
 
         # Save staged manifest
         manifest = {
@@ -371,6 +408,7 @@ class ImportOrchestrator:
             "new_records": total_new_records,
             "duplicates_ignored": total_duplicates,
             "revisions_count": total_revisions,
+            "rows_to_remove": total_removed,
             "rows_rejected": total_rejected,
             "warnings_count": len(all_issues),
             "files": file_previews,
@@ -463,6 +501,7 @@ class ImportOrchestrator:
         actual_new = 0
         actual_dups = 0
         actual_revs = 0
+        actual_removed = 0
         verified_date_repairs = 0
 
         try:
@@ -486,12 +525,52 @@ class ImportOrchestrator:
                 queued.setdefault(sql, []).append(values)
             needs_top5 = any('top5' in i.get('payload', {}) for i in staged_items)
             needs_exec = any('executions' in i.get('payload', {}) for i in staged_items)
-            top5_existing = {(r['trade_date'],r['ticker'],r['rank']): dict(r) for r in conn.execute('SELECT trade_date,ticker,rank,rate,volume,trades FROM top5_volume_records')} if needs_top5 else {}
-            exec_existing = {(r['account_id'],r['unique_trade_key']): dict(r) for r in conn.execute('SELECT account_id,unique_trade_key,quantity,price,trade_value FROM trade_executions')} if needs_exec else {}
+            top5_existing = {(r['trade_date'],r['ticker'],r['rank']): dict(r) for r in conn.execute('SELECT trade_date,ticker,rank,rate,volume,trades,batch_id FROM top5_volume_records')} if needs_top5 else {}
+            # batch_id/trade_date/symbol ride along so revision/deletion audit
+            # rows can record which batch a row came from (v1.3.73).
+            exec_existing = {(r['account_id'],r['unique_trade_key']): dict(r) for r in conn.execute('SELECT account_id,trade_date,symbol,unique_trade_key,quantity,price,trade_value,batch_id FROM trade_executions')} if needs_exec else {}
+            exec_keys_by_acct_date: Dict[Tuple[str, str], Dict[str, Dict[str, Any]]] = {}
+            for (_acc, _key), _row in exec_existing.items():
+                exec_keys_by_acct_date.setdefault((_row['account_id'], _row['trade_date']), {})[_key] = _row
 
             needs_reference = any('reference_rows' in i.get('payload', {}) for i in staged_items)
             reference_existing = {(r['list_name'], r['symbol']): (r['company'], r['sector']) for r in conn.execute('SELECT * FROM company_reference')} if needs_reference else {}
             persisted_reference_lists = {name for name, _ in reference_existing}
+
+            # Latest-file-wins trade-log sync (v1.3.73): a re-uploaded trade log
+            # is a complete per-day set. For every (account, trade_date) the
+            # staged file covers, drop stored executions whose key is missing
+            # from the staged set — that is how a corrected file removes the
+            # bad rows a previous upload committed. Strictly scoped to the
+            # (account, date) pairs in this batch; other dates/accounts are
+            # never touched. OHLCV/INDEX/TOP5 files are cumulative and are
+            # NOT synced this way. Runs before the per-item loop so the
+            # insert/update branch below sees the post-sync state.
+            if needs_exec and allow_revisions:
+                staged_keys_by_pair: Dict[Tuple[str, str], set] = {}
+                for _item in staged_items:
+                    for _ex in _item.get("payload", {}).get("executions", []):
+                        staged_keys_by_pair.setdefault((_ex["account_id"], _ex["trade_date"]), set()).add(_ex["unique_trade_key"])
+                for (acc, t_date), staged_keys in sorted(staged_keys_by_pair.items()):
+                    for key, old in list(exec_keys_by_acct_date.get((acc, t_date), {}).items()):
+                        if key in staged_keys:
+                            continue
+                        queue_write(
+                            "INSERT INTO source_revisions(batch_id,table_name,business_key,old_value_json,new_value_json,reason,recorded_at) VALUES (?,?,?,?,?,?,?)",
+                            (
+                                batch_id, "trade_executions", f"{acc}|{key}",
+                                json.dumps({"account_id": acc, "trade_date": t_date, "symbol": old.get("symbol"), "quantity": old.get("quantity"), "price": old.get("price"), "trade_value": old.get("trade_value"), "batch_id": old.get("batch_id")}),
+                                json.dumps({"removed": True, "reason": "Removed by re-uploaded trade log"}),
+                                "Removed by re-uploaded trade log", now,
+                            ),
+                        )
+                        conn.execute(
+                            "DELETE FROM trade_executions WHERE account_id = ? AND trade_date = ? AND unique_trade_key = ?",
+                            (acc, t_date, key),
+                        )
+                        exec_existing.pop((acc, key), None)
+                        actual_removed += 1
+                        affected_account_dates.add((acc, t_date))
 
             for item in staged_items:
                 meta = item["meta"]
@@ -659,10 +738,53 @@ class ImportOrchestrator:
                                 ),
                             )
                             actual_new += 1
-                            exec_existing[(ex_rec["account_id"], ex_rec["unique_trade_key"])] = {k: ex_rec[k] for k in ("quantity", "price", "trade_value")}
+                            exec_existing[(ex_rec["account_id"], ex_rec["unique_trade_key"])] = {"trade_date": ex_rec["trade_date"], "symbol": ex_rec["symbol"], "quantity": ex_rec["quantity"], "price": ex_rec["price"], "trade_value": ex_rec["trade_value"], "batch_id": batch_id}
                             affected_account_dates.add((ex_rec["account_id"], ex_rec["trade_date"]))
-                        else:
+                        elif (ex["quantity"], ex["price"], ex["trade_value"]) == (ex_rec["quantity"], ex_rec["price"], ex_rec["trade_value"]):
                             actual_dups += 1
+                        elif not allow_revisions:
+                            actual_dups += 1
+                        else:
+                            # Revised execution (v1.3.73): the preview already
+                            # counts these as revisions, but the commit used to
+                            # silently drop them as duplicates. Apply the update,
+                            # log it, and recalculate both dates if the trade
+                            # date moved.
+                            old_date = ex.get("trade_date")
+                            queue_write(
+                                "INSERT INTO source_revisions(batch_id,table_name,business_key,old_value_json,new_value_json,reason,recorded_at) VALUES (?,?,?,?,?,?,?)",
+                                (
+                                    batch_id, "trade_executions",
+                                    f"{ex_rec['account_id']}|{ex_rec['unique_trade_key']}",
+                                    json.dumps({"account_id": ex_rec["account_id"], "trade_date": old_date, "symbol": ex.get("symbol"), "quantity": ex.get("quantity"), "price": ex.get("price"), "trade_value": ex.get("trade_value"), "batch_id": ex.get("batch_id")}),
+                                    json.dumps({"account_id": ex_rec["account_id"], "trade_date": ex_rec["trade_date"], "symbol": ex_rec["symbol"], "quantity": ex_rec["quantity"], "price": ex_rec["price"], "trade_value": ex_rec["trade_value"]}),
+                                    "Revised source upload", now,
+                                ),
+                            )
+                            conn.execute(
+                                """
+                                UPDATE trade_executions
+                                SET trade_date=?, trade_time=?, terminal_id=?, market_type=?,
+                                    symbol=?, raw_side=?, normalized_side=?, order_id=?, execution_id=?,
+                                    status=?, quantity=?, remaining_qty=?, order_qty=?, price=?, trade_value=?,
+                                    commission_slab=?, commission_amount=?, sst_amount=?, total_charges=?,
+                                    source_filename=?, source_file_id=?, batch_id=?, imported_at=?
+                                WHERE account_id=? AND unique_trade_key=?
+                                """,
+                                (
+                                    ex_rec["trade_date"], ex_rec["trade_time"], ex_rec["terminal_id"], ex_rec["market_type"],
+                                    ex_rec["symbol"], ex_rec["raw_side"], ex_rec["normalized_side"], ex_rec["order_id"], ex_rec["execution_id"],
+                                    ex_rec["status"], ex_rec["quantity"], ex_rec["remaining_qty"], ex_rec["order_qty"], ex_rec["price"], ex_rec["trade_value"],
+                                    ex_rec["commission_slab"], ex_rec["commission_amount"], ex_rec["sst_amount"], ex_rec["total_charges"],
+                                    ex_rec["source_filename"], sf_id, batch_id, now,
+                                    ex_rec["account_id"], ex_rec["unique_trade_key"],
+                                ),
+                            )
+                            actual_revs += 1
+                            exec_existing[(ex_rec["account_id"], ex_rec["unique_trade_key"])] = {**ex, "trade_date": ex_rec["trade_date"], "symbol": ex_rec["symbol"], "quantity": ex_rec["quantity"], "price": ex_rec["price"], "trade_value": ex_rec["trade_value"], "batch_id": batch_id}
+                            affected_account_dates.add((ex_rec["account_id"], ex_rec["trade_date"]))
+                            if old_date and old_date != ex_rec["trade_date"]:
+                                affected_account_dates.add((ex_rec["account_id"], old_date))
 
                 # 3. Legacy Account Symbol-Date Rows
                 if "legacy_account_rows" in payload:
@@ -735,6 +857,21 @@ class ImportOrchestrator:
                             elif not allow_revisions:
                                 actual_dups += 1
                             else:
+                                # Log the revision (v1.3.73): batch delete refuses
+                                # when a row this batch inserted was later revised,
+                                # so the previous batch id must be recoverable.
+                                old_batch = conn.execute("SELECT batch_id FROM equity_ohlcv WHERE trade_date=? AND symbol=?", (r["trade_date"], r["symbol"])).fetchone()
+                                old_cash = dict(zip(("volume", "pr_close", "high", "low", "open", "close", "avg_price"), existing_map[k]))
+                                old_cash["batch_id"] = old_batch[0] if old_batch else None
+                                queue_write(
+                                    "INSERT INTO source_revisions(batch_id,table_name,business_key,old_value_json,new_value_json,reason,recorded_at) VALUES (?,?,?,?,?,?,?)",
+                                    (
+                                        batch_id, "equity_ohlcv", f"{r['trade_date']}|{r['symbol']}",
+                                        json.dumps(old_cash),
+                                        json.dumps(dict(zip(("volume", "pr_close", "high", "low", "open", "close", "avg_price"), tuple(r[col] for col in ("volume", "pr_close", "high", "low", "open", "close", "avg_price"))))),
+                                        "Revised source upload", now,
+                                    ),
+                                )
                                 conn.execute(
                                     """
                                     UPDATE equity_ohlcv
@@ -782,6 +919,19 @@ class ImportOrchestrator:
                             elif not allow_revisions:
                                 actual_dups += 1
                             else:
+                                # Log the revision (v1.3.73) — see the CASH branch.
+                                old_batch = conn.execute("SELECT batch_id FROM futures_ohlcv WHERE trade_date=? AND contract_symbol=?", (r["trade_date"], r["contract_symbol"])).fetchone()
+                                old_fut = dict(zip(("volume", "pr_close", "high", "low", "open", "close", "avg_price"), existing_fmap[k]))
+                                old_fut["batch_id"] = old_batch[0] if old_batch else None
+                                queue_write(
+                                    "INSERT INTO source_revisions(batch_id,table_name,business_key,old_value_json,new_value_json,reason,recorded_at) VALUES (?,?,?,?,?,?,?)",
+                                    (
+                                        batch_id, "futures_ohlcv", f"{r['trade_date']}|{r['contract_symbol']}",
+                                        json.dumps(old_fut),
+                                        json.dumps(dict(zip(("volume", "pr_close", "high", "low", "open", "close", "avg_price"), tuple(r[col] for col in ("volume", "pr_close", "high", "low", "open", "close", "avg_price"))))),
+                                        "Revised source upload", now,
+                                    ),
+                                )
                                 conn.execute(
                                     """
                                     UPDATE futures_ohlcv
@@ -827,6 +977,9 @@ class ImportOrchestrator:
                                 actual_dups += 1
                             else:
                                 old_idx = existing_idx[k]
+                                old_batch = conn.execute("SELECT batch_id FROM index_ohlcv WHERE trade_date=?", (k,)).fetchone()
+                                old_idx_json = dict(zip(("pr_close", "open", "high", "low", "close"), old_idx))
+                                old_idx_json["batch_id"] = old_batch[0] if old_batch else None
                                 conn.execute(
                                     """
                                     INSERT INTO source_revisions (
@@ -836,7 +989,7 @@ class ImportOrchestrator:
                                     (
                                         batch_id,
                                         k,
-                                        json.dumps(dict(zip(("pr_close", "open", "high", "low", "close"), old_idx))),
+                                        json.dumps(old_idx_json),
                                         json.dumps(dict(zip(("pr_close", "open", "high", "low", "close"), new_idx))),
                                         now,
                                     ),
@@ -878,6 +1031,7 @@ class ImportOrchestrator:
                 "new_records": actual_new,
                 "duplicates_ignored": actual_dups,
                 "revisions_count": actual_revs,
+                "rows_removed": actual_removed,
                 "verified_date_repairs": verified_date_repairs,
                 "affected_account_dates": [f"{a}:{d}" for a, d in sorted(affected_account_dates)],
                 "reports_recalculated": [
@@ -910,6 +1064,7 @@ class ImportOrchestrator:
                         "new_records": actual_new,
                         "duplicates_ignored": actual_dups,
                         "revisions_count": actual_revs,
+                        "rows_removed": actual_removed,
                 "verified_date_repairs": verified_date_repairs,
                     }),
                     now,
@@ -917,6 +1072,11 @@ class ImportOrchestrator:
             )
             for acc_id, t_date in sorted(affected_account_dates):
                 self.account_service.recalculate_account_date_from_executions(acc_id, t_date, batch_id=batch_id, connection=conn, settings=commit_settings)
+            # Dates/symbols left with no executions (the sync removed every
+            # row for a symbol or a date) must not keep stale per-symbol
+            # summaries: the recalc only upserts symbols that still have
+            # executions and leaves the rest behind.
+            self._drop_stale_account_date_summaries(conn, affected_account_dates)
             if enabled():
                 conn.execute('DELETE FROM psx_blob_parts WHERE scope=?', ('stage:' + batch_uuid,))
             conn.commit()
@@ -936,3 +1096,201 @@ class ImportOrchestrator:
         # Clean up staging directory after successful commit
         shutil.rmtree(staging_batch_dir, ignore_errors=True)
         return updated_manifest
+
+    # Tables whose rows carry the batch that inserted them and are therefore
+    # removable by batch delete (v1.3.73). account_daily_symbol_summary is
+    # deliberately NOT here: its rows are derived and are rebuilt by the
+    # account-date recalculation after the executions are gone.
+    DELETE_TABLES = (
+        ("trade_executions", "trade executions"),
+        ("equity_ohlcv", "cash market rows"),
+        ("futures_ohlcv", "futures rows"),
+        ("index_ohlcv", "index rows"),
+        ("top5_volume_records", "Top 5 rows"),
+    )
+    DELETE_WINDOW_HOURS = 48
+
+    @staticmethod
+    def _drop_stale_account_date_summaries(conn, affected_pairs) -> None:
+        """Delete RAW_EXECUTIONS per-symbol summaries for symbols that no
+        longer have executions on an affected (account, date). The trade-log
+        sync or a batch delete can remove every execution of a symbol (or of
+        a whole date) while the recalculation only upserts symbols that still
+        have executions — the stale summaries would otherwise survive.
+        Legacy-migrated summaries are never touched."""
+        for acc_id, t_date in sorted(affected_pairs):
+            conn.execute(
+                """
+                DELETE FROM account_daily_symbol_summary
+                WHERE account_id = ? AND trade_date = ? AND origin_type = 'RAW_EXECUTIONS'
+                  AND symbol NOT IN (SELECT DISTINCT symbol FROM trade_executions WHERE account_id = ? AND trade_date = ?)
+                """,
+                (acc_id, t_date, acc_id, t_date),
+            )
+
+    def delete_committed_batch(self, batch_uuid: str, confirm: bool = False) -> Dict[str, Any]:
+        """
+        Delete a COMMITTED batch and every canonical row it inserted.
+
+        Two-step: with confirm=False it only previews (row counts per
+        table) and refuses when the batch is not deletable; with
+        confirm=True it deletes in one transaction, marks the batch DELETED
+        (history row and manifest preserved), logs an audit event, and
+        recalculates the affected account dates.
+
+        Rules: only COMMITTED batches, only within 48 hours of commit.
+        Refuses when a row the batch inserted was later revised or removed
+        by another batch — detected via the previous batch id recorded in
+        source_revisions old_value_json by every revision/removal path
+        since v1.3.73. Rows revised before v1.3.73 carry no batch id in
+        their audit row and cannot be attributed, so the guard cannot see
+        them; that is a documented limitation, not a silent pass.
+        """
+        with get_connection(self.db_path) as c:
+            row = c.execute(
+                "SELECT id, status, created_at, committed_at, summary_json FROM import_batches WHERE batch_uuid = ?",
+                (batch_uuid,),
+            ).fetchone()
+        if not row:
+            raise LookupError(f"Batch '{batch_uuid}' not found.")
+        batch_id = row["id"]
+        status = row["status"]
+        if status != "COMMITTED":
+            if status == "STAGED":
+                raise ValueError(f"Batch #{batch_id} is still STAGED — use Discard for uncommitted batches, not Delete.")
+            if status == "DELETED":
+                raise ValueError(f"Batch #{batch_id} was already deleted.")
+            raise ValueError(f"Batch #{batch_id} has status {status} — only COMMITTED batches can be deleted.")
+
+        committed_at_raw = row["committed_at"] or row["created_at"]
+        try:
+            committed_at = datetime.fromisoformat(str(committed_at_raw).replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError(f"Batch #{batch_id} has an unreadable commit time — delete refused.")
+        if committed_at.tzinfo is None:
+            committed_at = committed_at.replace(tzinfo=timezone.utc)
+        now = datetime.now(timezone.utc)
+        window_end = committed_at + timedelta(hours=self.DELETE_WINDOW_HOURS)
+        if now > window_end:
+            raise ValueError(
+                f"Batch #{batch_id} committed on {committed_at.date().isoformat()} — the {self.DELETE_WINDOW_HOURS}-hour delete window "
+                f"ended on {window_end.date().isoformat()}. Committed batches older than {self.DELETE_WINDOW_HOURS} hours cannot be deleted."
+            )
+
+        with get_connection(self.db_path) as c:
+            counts: Dict[str, int] = {}
+            for table, _label in self.DELETE_TABLES:
+                counts[table] = c.execute(f"SELECT COUNT(*) FROM {table} WHERE batch_id = ?", (batch_id,)).fetchone()[0]
+            affected_pairs = {
+                (r["account_id"], r["trade_date"])
+                for r in c.execute("SELECT DISTINCT account_id, trade_date FROM trade_executions WHERE batch_id = ?", (batch_id,)).fetchall()
+            }
+            affected_symbols = {
+                r["symbol"]
+                for r in c.execute("SELECT DISTINCT symbol FROM equity_ohlcv WHERE batch_id = ?", (batch_id,)).fetchall()
+            }
+            # Was anything this batch inserted later revised or removed by
+            # another batch? A revision/removal audit row records the
+            # previous batch id in old_value_json; its own batch_id is the
+            # batch that did the revising.
+            conflicts = []
+            for r in c.execute("SELECT batch_id, table_name, business_key, old_value_json, recorded_at FROM source_revisions").fetchall():
+                if r["table_name"] not in {t for t, _ in self.DELETE_TABLES}:
+                    continue
+                try:
+                    recorded = datetime.fromisoformat(str(r["recorded_at"]).replace("Z", "+00:00"))
+                except ValueError:
+                    continue
+                if recorded.tzinfo is None:
+                    recorded = recorded.replace(tzinfo=timezone.utc)
+                if recorded <= committed_at:
+                    continue
+                try:
+                    old = json.loads(r["old_value_json"] or "{}")
+                except Exception:
+                    continue
+                if old.get("batch_id") == batch_id:
+                    conflicts.append({"table": r["table_name"], "key": r["business_key"], "revised_by_batch": r["batch_id"], "recorded_at": r["recorded_at"]})
+        total_rows = sum(counts.values())
+        try:
+            manifest_prev = json.loads(row["summary_json"] or "{}")
+        except Exception:
+            manifest_prev = {}
+        warning = (
+            f"Deleting batch #{batch_id} removes EVERY row it inserted — good rows as well as bad ones. "
+            "If only some rows are wrong, re-upload the corrected file instead: the trade-log sync keeps "
+            "the good rows and removes just the missing ones."
+        )
+        if conflicts:
+            first = conflicts[0]
+            raise ValueError(
+                f"Batch #{batch_id} cannot be deleted: {len(conflicts)} row(s) it inserted were later revised or removed "
+                f"by another batch (e.g. {first['table']} {first['key']}, revised by batch #{first['revised_by_batch']}). "
+                "Deleting now would remove data another upload has already corrected."
+            )
+        if not confirm:
+            return {
+                "batch_uuid": batch_uuid,
+                "batch_id": batch_id,
+                "status": "PREVIEW",
+                "requires_confirmation": True,
+                "committed_at": committed_at_raw,
+                "window_hours": self.DELETE_WINDOW_HOURS,
+                "window_ends_at": window_end.isoformat(),
+                "counts": counts,
+                "total_rows": total_rows,
+                "warning": warning,
+            }
+
+        conn = get_connection(self.db_path)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            live = conn.execute(
+                "SELECT status FROM import_batches WHERE id = ?", (batch_id,)
+            ).fetchone()
+            if not live or live["status"] != "COMMITTED":
+                raise ValueError(f"Batch #{batch_id} is no longer COMMITTED — delete aborted.")
+            for table, _label in self.DELETE_TABLES:
+                conn.execute(f"DELETE FROM {table} WHERE batch_id = ?", (batch_id,))
+            commit_settings = self.repo.get_settings()
+            for acc_id, t_date in sorted(affected_pairs):
+                self.account_service.recalculate_account_date_from_executions(acc_id, t_date, batch_id=batch_id, connection=conn, settings=commit_settings)
+            self._drop_stale_account_date_summaries(conn, affected_pairs)
+            if affected_symbols:
+                symbols = sorted(affected_symbols)
+                for offset in range(0, len(symbols), 500):
+                    group = symbols[offset:offset + 500]
+                    conn.execute("DELETE FROM indicator_cache WHERE symbol IN (" + ",".join("?" for _ in group) + ")", group)
+            deleted_at = datetime.now(timezone.utc).isoformat()
+            deleted_manifest = {
+                **manifest_prev,
+                "status": "DELETED",
+                "deleted_at": deleted_at,
+                "deleted_rows": counts,
+                "deleted_total_rows": total_rows,
+            }
+            conn.execute(
+                "UPDATE import_batches SET status = 'DELETED', summary_json = ? WHERE id = ?",
+                (json.dumps(deleted_manifest), batch_id),
+            )
+            conn.execute(
+                "INSERT INTO audit_events (event_type, actor, details_json, created_at) VALUES ('BATCH_DELETED', 'local_user', ?, ?)",
+                (json.dumps({"batch_uuid": batch_uuid, "batch_id": batch_id, "deleted_rows": counts, "deleted_total_rows": total_rows}), deleted_at),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+        return {
+            "batch_uuid": batch_uuid,
+            "batch_id": batch_id,
+            "status": "DELETED",
+            "committed_at": committed_at_raw,
+            "deleted_at": deleted_at,
+            "deleted_rows": counts,
+            "deleted_total_rows": total_rows,
+            "affected_account_dates": [f"{a}:{d}" for a, d in sorted(affected_pairs)],
+            "warning": warning,
+        }
