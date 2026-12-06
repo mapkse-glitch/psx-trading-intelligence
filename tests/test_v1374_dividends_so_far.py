@@ -167,12 +167,12 @@ def test_three_year_window_counts():
 
 def test_version_bump_1374():
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.74"') == 6
-    assert '"1.3.73"' not in main
+    assert main.count('"1.3.75"') == 6
+    assert '"1.3.74"' not in main
     html = (STATIC / "index.html").read_text()
-    assert 'psx-build-version" content="1.3.74' in html
-    assert "Trading workspace · v1.3.74" in html
-    assert '<script src="/app.js?v=1.3.73"></script>' in html
+    assert 'psx-build-version" content="1.3.75' in html
+    assert "Trading workspace · v1.3.75" in html
+    assert '<script src="/app.js?v=1.3.75"></script>' in html
     for name in ("dividendsData1339.js", "dividends1339.js", "records1339.js"):
         assert f'<script src="/{name}?v=1.3.74"></script>' in html, name
 
