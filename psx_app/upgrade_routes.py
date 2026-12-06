@@ -76,6 +76,12 @@ def abnormal_behaviour_route():
     try:return Abnormal1377(DB_PATH).report()
     except ValueError as error:raise HTTPException(422,str(error))
 
+@router.get('/market/kse100-contribution')
+def kse100_contribution_route(date:str|None=Query(None,max_length=10)):
+    from psx_app.services.kse100_contribution1380 import Kse100Contribution
+    try:return Kse100Contribution(DB_PATH).report(date)
+    except ValueError as error:raise HTTPException(422,str(error))
+
 @router.get('/market/symbol/{symbol}')
 def symbol(symbol:str,n:int=Query(50,ge=1,le=6000),end:str|None=None):return MarketExplorer(DB_PATH).symbol(symbol,n,end)
 from psx_app.services.market_panels import MarketPanels
