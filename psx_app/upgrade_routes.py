@@ -70,6 +70,12 @@ def heat_map_route(date:str|None=Query(None,max_length=10),period:str=Query('day
     try:return HeatMap(DB_PATH).report(date,period,scope,sector)
     except ValueError as error:raise HTTPException(422,str(error))
 
+@router.get('/market/abnormal-behaviour')
+def abnormal_behaviour_route():
+    from psx_app.services.abnormal1377 import Abnormal1377
+    try:return Abnormal1377(DB_PATH).report()
+    except ValueError as error:raise HTTPException(422,str(error))
+
 @router.get('/market/symbol/{symbol}')
 def symbol(symbol:str,n:int=Query(50,ge=1,le=6000),end:str|None=None):return MarketExplorer(DB_PATH).symbol(symbol,n,end)
 from psx_app.services.market_panels import MarketPanels
