@@ -41,8 +41,13 @@ def test_data_file_matches_merged_json():
         (r["symbol"], r["ex_date"])
         for r in sorted(merged, key=lambda r: r["ex_date"], reverse=True)
     ]
-    # Every baked price field survived into the data file.
-    assert rows == sorted(merged, key=lambda r: r["ex_date"], reverse=True)
+    # Every baked price field survived into the data file. The two v1.3.74
+    # Dividend So Far fields are computed by the build script, so they are
+    # stripped here for the merged comparison (they are verified in full in
+    # test_v1374_dividends_so_far.py).
+    stripped = [{k: v for k, v in r.items() if k not in ("dps_so_far", "yield_so_far_pct")}
+                for r in rows]
+    assert stripped == sorted(merged, key=lambda r: r["ex_date"], reverse=True)
     # The one excluded row: ASLCPS announced Oct 2022 (null ex-date) is not
     # in the tab. The ASLCPS Final of Oct 2026 (verified set) IS in the tab.
     assert not [r for r in rows if r["symbol"] == "ASLCPS"
@@ -234,18 +239,21 @@ def test_renderer_columns_intro_and_badge():
     assert "dividendsUpcomingBadge1339" in js
     # Columns, search, year filter, pagination and detail card are present.
     for fragment in ("DPS (Rs.)", "Cash %", "Price Before Ex", "Price After Ex",
-                     "Yield", "Financial Year Ended", "Face Value",
+                     "Yield", "Dividend So Far (FY)", "Dividend So Far in FY",
+                     "Financial Year Ended", "Face Value",
                      "dividendsPriceCell1339", "dividendsYieldCell1339",
+                     "dividendsSoFarCell1339",
                      "dividendsFyCell1339", "dividendsFaceCell1339",
                      "dividendsYearTotal1339", "dividend-search1339",
                      "dividendsDetail1339", "Page ${page} of ${pages}",
                      "Announcement-Day Close", "plural1339(rows.length,'dividend','dividends')",
                      "Face Value is the par value in force on the ex-date",
-                     "Financial Year Ended is the year-end the dividend relates to"):
+                     "Financial Year Ended is the year-end the dividend relates to",
+                     "Dividend So Far (FY) is the total dividend per share announced so far"):
         assert fragment in js, fragment
     # Numeric headers carry class="num" so they right-align with their values
-    # (the v1.3.61 alignment lesson).
-    assert '<th class="num">DPS (Rs.)</th><th class="num">Cash %</th><th class="num">Face Value</th><th class="num">Price Before Ex</th><th class="num">Price After Ex</th><th class="num">Yield</th>' in js
+    # (the v1.3.61 alignment lesson). Dividend So Far (FY) is the last column.
+    assert '<th class="num">DPS (Rs.)</th><th class="num">Cash %</th><th class="num">Face Value</th><th class="num">Price Before Ex</th><th class="num">Price After Ex</th><th class="num">Yield</th><th class="num">Dividend So Far (FY)</th>' in js
     # Coverage honesty: the intro must state the full 5-year coverage and the
     # remaining gaps plainly — no stale first-instalment wording. (v1.3.65:
     # the 30 Nov 2026 sheet is published with no new dividend, so the
@@ -271,16 +279,18 @@ def test_tab_wired_into_records_and_index():
     assert "renderDividends1339(container)" in records
     assert "s.tab==='financials'" in records
     html = (STATIC / "index.html").read_text()
-    assert '<script src="/dividendsData1339.js?v=1.3.64"></script>' in html
-    assert '<script src="/dividends1339.js?v=1.3.66"></script>' in html
-    assert "dividendsData1339.js?v=1.3.64" in html
+    assert '<script src="/dividendsData1339.js?v=1.3.74"></script>' in html
+    assert '<script src="/dividends1339.js?v=1.3.74"></script>' in html
+    assert '<script src="/records1339.js?v=1.3.74"></script>' in html
+    assert "dividendsData1339.js?v=1.3.74" in html
     # The new scripts load before records1339.js, like the splits files do.
     assert html.index("dividends1339.js") < html.index("records1339.js")
     assert html.index("dividendsData1339.js") < html.index("dividends1339.js")
-    # Version bumped to 1.3.73; app.js pin bumped in the v1.3.73 round (Import Center).
+    # Version bumped to 1.3.74; app.js pin stays 1.3.73 (app.js unchanged
+    # in this round — pins move only for files changed in the round).
     assert '<script src="/app.js?v=1.3.73"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.73"') == 6
+    assert main.count('"1.3.74"') == 6
     assert '"1.3.72"' not in main
 
 
