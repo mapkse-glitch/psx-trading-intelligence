@@ -133,6 +133,14 @@ function fmtDate(v) {
   }
  }return str;
 }
+/* Month and year for the Overview account cards ("Dec 2026"), from an ISO date.
+   The card's month comes from the account's own latest trading day. */
+function fmtMonthYear(v){
+ if(!v)return '—';const str=String(v),months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const match=str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(!match)return str;
+ return `${months[Number(match[2])-1]} ${match[1]}`;
+}
 function escapeHtml(v) { return String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
 
 function fmtInt(v) {
@@ -627,6 +635,15 @@ async function triggerAnalystForTicker(sym) {
 // ============================================================================
 // 01. OVERVIEW DASHBOARD
 // ============================================================================
+/* Overview account card: the CURRENT MONTH's Net P&L (acc.mtd), not YTD.
+   The month label comes from the account's own latest trading day, so the card
+   rolls to the new month automatically when fresh data is imported. The MTD
+   figure is the same summary the account detail page shows (same month
+   boundaries, same commission treatment), so the two always agree. */
+function overviewAccountCardHtml(acc,id){
+ const month=acc.latest_trading_day?fmtMonthYear(acc.latest_trading_day):'';
+ return `<section class="card account-card"><div class="account-card-top"><span class="eyebrow">ACCOUNT ${id}</span><button class="text-button" onclick="switchView('acc${id}')">Open account →</button></div><div class="metric-caption">Net P&amp;L${month?` — ${month}`:''}</div><div class="account-value ${pnlClass(acc.mtd.net_pnl)}">${fmtNum(acc.mtd.net_pnl)} <small>PKR</small></div><div class="account-footer"><span>Latest trading day <b>${fmtDate(acc.latest_trading_day)}</b></span><span>${fmtInt(acc.trading_days_count)} ${plural1339(acc.trading_days_count,'day')} · ${fmtInt(acc.symbols_count)} ${plural1339(acc.symbols_count,'symbol')}</span></div>${acc.has_commission_review ? `<div role="status">Commission review required; totals may include unverified historical charges.</div>` : ""}</section>`;
+}
 async function renderOverview(container) {
   const ticket = beginViewRender(container);
   const [data, status] = await Promise.all([apiGet('/api/overview?brief=true'), apiGet('/api/system/status', false)]);
@@ -638,9 +655,9 @@ async function renderOverview(container) {
     <section class="workspace-intro"><div><div class="eyebrow">PSX / TRADING WORKSPACE</div><h1>A clearer view of your market.</h1><p>Review your accounts, compare futures and keep imported data in one place.</p></div><button class="btn btn-primary" onclick="switchView('import')">+ Import daily files</button></section>
     ${!status.dates.ok ? `<section class="notice card" role="alert"><h3>Date integrity needs attention</h3><p>${escapeHtml(status.dates.message)}</p><button class="btn btn-secondary" onclick="switchView('settings')">Review dates</button></section>` : ''}
     <div class="trust-strip"><span><b>Source</b> Imported end-of-day data</span><span><b>Cash as of</b> ${fmtDate(source.cash?.latest_date)}</span><span><b>Futures as of</b> ${fmtDate(source.futures?.latest_date)}</span><span><b>Cloud</b> ${escapeHtml(cloud.health)}</span></div>
-    <div class="section-heading"><h2>Your accounts</h2><span>YTD within imported coverage · PKR · separate ledgers</span></div>
+    <div class="section-heading"><h2>Your accounts</h2><span>Current month within imported coverage · PKR · separate ledgers</span></div>
     <div class="grid-2 account-overview">
-      ${[[a,'91404'],[b,'91269']].map(([acc,id])=>`<section class="card account-card"><div class="account-card-top"><span class="eyebrow">ACCOUNT ${id}</span><button class="text-button" onclick="switchView('acc${id}')">Open account →</button></div><div class="metric-caption">Net P&amp;L</div><div class="account-value ${pnlClass(acc.ytd.net_pnl)}">${fmtNum(acc.ytd.net_pnl)} <small>PKR</small></div><div class="account-footer"><span>Latest trading day <b>${fmtDate(acc.latest_trading_day)}</b></span><span>${fmtInt(acc.trading_days_count)} ${plural1339(acc.trading_days_count,'day')} · ${fmtInt(acc.symbols_count)} ${plural1339(acc.symbols_count,'symbol')}</span></div>${acc.has_commission_review ? `<div role="status">Commission review required; totals may include unverified historical charges.</div>` : ""}</section>`).join('')}
+      ${[[a,'91404'],[b,'91269']].map(([acc,id])=>overviewAccountCardHtml(acc,id)).join('')}
     </div>
     <div class="section-heading"><h2>Continue your analysis</h2><span>Detailed tools, without the clutter</span></div>
     <div class="workflow-grid">
