@@ -141,11 +141,11 @@ def test_ideas_scheduler_runs_once_and_restores_focus():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.78"') == 6
+    assert main.count('"1.3.79"') == 6
     assert '"1.3.72"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.78' in html
-    assert 'Trading workspace · v1.3.78' in html
+    assert 'psx-build-version" content="1.3.79' in html
+    assert 'Trading workspace · v1.3.79' in html
     assert '<script src="/app.js?v=1.3.76"></script>' in html
     # upgrade139.js changed in v1.3.77 (Abnormal Behaviour dispatch), so its
     # pin moves to 1.3.77; matching1327.js is unchanged (1.3.67).

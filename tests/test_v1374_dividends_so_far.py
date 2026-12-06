@@ -171,17 +171,18 @@ def test_three_year_window_counts():
 
 def test_version_bump_1374():
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.78"') == 6
+    assert main.count('"1.3.79"') == 6
     assert '"1.3.74"' not in main
     html = (STATIC / "index.html").read_text()
-    assert 'psx-build-version" content="1.3.78' in html
-    assert "Trading workspace · v1.3.78" in html
+    assert 'psx-build-version" content="1.3.79' in html
+    assert "Trading workspace · v1.3.79" in html
     assert '<script src="/app.js?v=1.3.76"></script>' in html
-    # dividendsData1339.js is unchanged (1.3.74); dividends1339.js and
-    # records1339.js changed in v1.3.76 (the dividend-history tab was replaced).
+    # dividendsData1339.js is unchanged (1.3.74); records1339.js changed in
+    # v1.3.76 (the dividend-history tab was replaced); dividends1339.js
+    # changed again in v1.3.79 (the Financials intro paragraph was removed).
     assert '<script src="/dividendsData1339.js?v=1.3.74"></script>' in html
-    for name in ("dividends1339.js", "records1339.js"):
-        assert f'<script src="/{name}?v=1.3.76"></script>' in html, name
+    assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
+    assert '<script src="/records1339.js?v=1.3.76"></script>' in html
 
 
 def test_history_tab_replaced_in_v1376():
@@ -202,10 +203,11 @@ def test_history_tab_replaced_in_v1376():
     # the file notes the replacement (that mention is intentional)
     assert "REPLACED in v1.3.76 by the 3-Year" in js
     # the Financials shared builders and the So Far column are still here
+    # (the "Jan–Oct 2025" coverage note lived in the intro paragraph that
+    # v1.3.79 removed, so it is no longer asserted here).
     for fragment in ("dividendsHeadsHtml1339", "dividendsRowHtml1339",
                      "dividendsDetailHtml1339", "dividendsSoFarCell1339",
-                     "Dividend So Far (FY)", "Dividend So Far in FY",
-                     "Jan–Oct 2025"):
+                     "Dividend So Far (FY)", "Dividend So Far in FY"):
         assert fragment in js, fragment
     assert "DIVIDENDS_1339" in js
     assert "dividendsHeadsHtml1339(s,'dividendsSort1339')" in js

@@ -331,9 +331,9 @@ def test_refresh_guards_pause_during_upload():
 
 def test_version_pins_1373():
     main = (ROOT / 'psx_app/main.py').read_text()
-    assert main.count('"1.3.78"') == 6
+    assert main.count('"1.3.79"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.78' in html
-    assert 'Trading workspace · v1.3.78' in html
+    assert 'psx-build-version" content="1.3.79' in html
+    assert 'Trading workspace · v1.3.79' in html
     assert '<script src="/app.js?v=1.3.76"></script>' in html
     assert '<script src="/quickView1343.js?v=1.3.72"></script>' in html  # untouched this round

@@ -6,9 +6,11 @@ History tab (v1.3.74), which only showed dividend announcements.
   (PSX Notice PSX/N-1128) plus 18 blue-chip companies outside the index,
   announcement years 2024–2026: 2,170 rows, 117 companies
   (2024: 698, 2025: 750, 2026: 722). The Financials (dividends) tab is unchanged.
-- Columns: Symbol, Company, Period, Period Ended, Basis, PBT (Rs mn), PAT
+- Columns: Symbol, Period, Period Ended, Basis, PBT (Rs mn), PAT
   (Rs mn), EPS (Rs), P/E, Price (announcement close), Cash Div %, Bonus %,
-  Right %, Revenue, Gross Profit, Operating Profit, Announced.
+  Right %, Revenue, Gross Profit, Operating Profit, Announced. (The Company
+  column was removed from the table in v1.3.79; the company name stays in
+  the detail card and the company dropdown.)
 - P/E = the dashboard's own close on the last stored session on/before the
   announcement date (within 30 days) / EPS; null when EPS is zero or negative.
 - Revenue / Gross Profit / Operating Profit are NOT on the announcement sheet
@@ -150,14 +152,14 @@ def test_tab_replaces_dividend_history():
 def test_version_bump_1376():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.78"') == 6
+    assert main.count('"1.3.79"') == 6
     assert '"1.3.75"' not in main
-    assert 'psx-build-version" content="1.3.78' in html
-    assert "Trading workspace · v1.3.78" in html
+    assert 'psx-build-version" content="1.3.79' in html
+    assert "Trading workspace · v1.3.79" in html
     assert '<script src="/app.js?v=1.3.76"></script>' in html
     assert '<script src="/finResultsData1339.js?v=1.3.76"></script>' in html
-    assert '<script src="/finResults1339.js?v=1.3.76"></script>' in html
-    assert '<script src="/dividends1339.js?v=1.3.76"></script>' in html
+    assert '<script src="/finResults1339.js?v=1.3.79"></script>' in html
+    assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
     assert '<script src="/records1339.js?v=1.3.76"></script>' in html
     # the new scripts load before records1339.js (which calls the renderer)
     assert html.index("finResults1339.js") < html.index("records1339.js")

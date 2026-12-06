@@ -149,7 +149,10 @@ def test_harness_catches_the_prefixed_bug(tmp_path):
     FAIL at the filter step — the table stays at 50 rows. This proves the
     test above would have caught the v1.3.77 defect."""
     import subprocess as sp
-    src = sp.run(["git", "show", "origin/main:psx_app/static/abnormal1377.js"],
+    # The pre-fix source is the v1.3.77 commit, not origin/main: origin/main
+    # now carries the v1.3.78 fix, so reading it here would return the
+    # fixed source and the negative control would be vacuous.
+    src = sp.run(["git", "show", "34cb9c19:psx_app/static/abnormal1377.js"],
                  capture_output=True, text=True, cwd=ROOT, timeout=30)
     assert src.returncode == 0, src.stderr
     assert "ticket=ticket||beginViewRender(container);" not in src.stdout
@@ -176,14 +179,14 @@ def test_fix_is_the_one_line_ticket_mint():
 
 def test_version_bump_1378():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.78"') == 6
+    assert main.count('"1.3.79"') == 6
     assert '"1.3.77"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.78' in html
-    assert 'Trading workspace · v1.3.78' in html
+    assert 'psx-build-version" content="1.3.79' in html
+    assert 'Trading workspace · v1.3.79' in html
     # Only abnormal1377.js changed this round, so only its pin moves;
     # app.js stays 1.3.76, upgrade139.js and market1321.js stay 1.3.77.
     assert '<script src="/app.js?v=1.3.76"></script>' in html
     assert '<script src="/upgrade139.js?v=1.3.77"></script>' in html
-    assert '<script src="/market1321.js?v=1.3.77"></script>' in html
+    assert '<script src="/market1321.js?v=1.3.79"></script>' in html
     assert '<script src="/abnormal1377.js?v=1.3.78"></script>' in html

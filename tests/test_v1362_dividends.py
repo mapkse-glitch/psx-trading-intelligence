@@ -246,23 +246,21 @@ def test_renderer_columns_intro_and_badge():
                      "dividendsFyCell1339", "dividendsFaceCell1339",
                      "dividendsYearTotal1339", "dividend-search1339",
                      "dividendsDetail1339", "Page ${page} of ${pages}",
-                     "Announcement-Day Close", "plural1339(rows.length,'dividend','dividends')",
-                     "Face Value is the par value in force on the ex-date",
-                     "Financial Year Ended is the year-end the dividend relates to",
-                     "Dividend So Far (FY) is the total dividend per share announced so far"):
+                     "Announcement-Day Close", "plural1339(rows.length,'dividend','dividends')"):
         assert fragment in js, fragment
     # Numeric headers carry class="num" so they right-align with their values
     # (the v1.3.61 alignment lesson). Dividend So Far (FY) is the last column.
     assert '<th class="num">DPS (Rs.)</th><th class="num">Cash %</th><th class="num">Face Value</th><th class="num">Price Before Ex</th><th class="num">Price After Ex</th><th class="num">Yield</th><th class="num">Dividend So Far (FY)</th>' in js
-    # Coverage honesty: the intro must state the full 5-year coverage and the
-    # remaining gaps plainly — no stale first-instalment wording. (v1.3.65:
-    # the 30 Nov 2026 sheet is published with no new dividend, so the
-    # "12–30 Nov 2026" gap item is gone from the intro.)
-    for fragment in ("last 5 years", "Dec 2021", "Nov 2026", "11 Nov 2026",
+    # v1.3.79: the intro paragraph is removed — the tab keeps only the
+    # "Financials" heading (with its counts) above the search and table.
+    # None of the coverage wording it used to carry may remain.
+    assert '<p class="muted">' not in js
+    for fragment in ("Cash dividends on PSX for the last 5 years",
+                     "last 5 years", "Dec 2021", "Nov 2026", "11 Nov 2026",
                      "1,412 events", "319 companies", "Jan–Oct 2025",
                      "Still missing", "2024-12-09",
                      "2024-12-17", "17 Mar 2022"):
-        assert fragment in js, fragment
+        assert fragment not in js, fragment
     assert "12–30 Nov 2026" not in js
     assert "the PSX sheet is unavailable" not in js
     assert "381 events" not in js
@@ -282,7 +280,7 @@ def test_tab_wired_into_records_and_index():
     assert '<script src="/dividendsData1339.js?v=1.3.74"></script>' in html
     # dividends1339.js and records1339.js changed in v1.3.76 (the
     # dividend-history tab was replaced), so their pins move to 1.3.76.
-    assert '<script src="/dividends1339.js?v=1.3.76"></script>' in html
+    assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
     assert '<script src="/records1339.js?v=1.3.76"></script>' in html
     assert "dividendsData1339.js?v=1.3.74" in html
     # The new scripts load before records1339.js, like the splits files do.
@@ -292,7 +290,7 @@ def test_tab_wired_into_records_and_index():
     # in this round — pins move only for files changed in the round).
     assert '<script src="/app.js?v=1.3.76"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.78"') == 6
+    assert main.count('"1.3.79"') == 6
     assert '"1.3.72"' not in main
 
 
