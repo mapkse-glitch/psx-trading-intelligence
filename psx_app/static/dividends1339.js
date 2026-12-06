@@ -65,9 +65,9 @@ function dividendsYearTotal1339(sym, year){
  const total=rows.reduce((sum,r)=>sum+(Number(r.dps)||0),0);
  return {count:rows.length,total};
 }
-/* Shared 13-column dividend table builders, used by Financials and by the
-   3-Year Dividend History tab. sortFn/detailFn/closeFn are the names of the
-   calling tab's own handlers, so each tab keeps its own state. */
+/* Shared 13-column dividend table builders, used by Financials.
+   sortFn/detailFn/closeFn are the names of the calling tab's own handlers,
+   so each tab keeps its own state. */
 function dividendsHeadsHtml1339(s, sortFn){
  const sortHead=(key,label)=>`<th aria-sort="${s.sort===key?(s.direction==='asc'?'ascending':'descending'):'none'}"><button class="text-button" onclick="${sortFn}('${key}')">${h(label)}${s.sort===key?(s.direction==='asc'?' ▲':' ▼'):''}</button></th>`;
  return sortHead('symbol','Symbol')+'<th>Company</th><th>Type</th><th>Financial Year Ended</th><th>Announced</th>'+sortHead('date','Ex-Date')+'<th class="num">DPS (Rs.)</th><th class="num">Cash %</th><th class="num">Face Value</th><th class="num">Price Before Ex</th><th class="num">Price After Ex</th><th class="num">Yield</th><th class="num">Dividend So Far (FY)</th>';
@@ -92,38 +92,6 @@ function renderDividends1339(container){
  container.innerHTML=recordsTabs1339()+`<section class="card"><div class="card-header"><h3>Financials</h3><span>${fmtInt(all.length)} dividends · ${fmtInt(official)} Official</span></div><p class="muted">Cash dividends on PSX for the last 5 years (Dec 2021 – Nov 2026). The verified data now covers announcements Dec 2021 – 11 Nov 2026: 1,412 events across 319 companies, all confirmed from PSX announcement sheets. Still missing: announcements Jan–Oct 2025, and any events on 3 unread PSX Announcement Sheets (2024-12-09, 2024-12-17, 17 Mar 2022). DPS is the dividend per share as announced (not split-adjusted). Price Before Ex is the close on the last trading day before the ex-date; Price After Ex is the close on the ex-date; Yield is DPS ÷ Price Before Ex. Face Value is the par value in force on the ex-date; Financial Year Ended is the year-end the dividend relates to. Dividend So Far (FY) is the total dividend per share announced so far in the same financial year — a first-quarter interim shows just that quarter, later announcements accumulate the earlier ones, and a Final row shows the whole year's total — with its yield on the price before this ex-date. Where a company has no usable recent price data, prices and yield show as Not available.</p><div class="si-search1336"><label>Search symbol or company <input id="dividend-search1339" type="search" aria-label="Search symbol or company" value="${h(s.search)}" oninput="dividendsSearch1339(this)"></label><label>Year <select aria-label="Filter by year" onchange="dividendsSet1339('year',this.value)">${yearOptions}</select></label></div>${detailHtml}<div class="table-wrap" tabindex="0" role="region" aria-label="Dividends"><table class="data-table"><thead><tr>${heads}</tr></thead><tbody>${body||'<tr><td colspan="13">No dividends match these filters.</td></tr>'}</tbody></table></div><div class="daily-pages1331">${pages<=1?`<span>${fmtInt(rows.length)} matching ${plural1339(rows.length,'dividend','dividends')}</span>`:`<button class="btn btn-secondary" onclick="dividendsSet1339('page',${page-1})" ${page<=1?'disabled':''}>Previous</button><span>Page ${page} of ${pages} · ${fmtInt(rows.length)} matching ${plural1339(rows.length,'dividend','dividends')}</span><button class="btn btn-secondary" onclick="dividendsSet1339('page',${page+1})" ${page>=pages?'disabled':''}>Next</button>`}</div></section>`;enhanceWorkspace();
 }
 
-/* 3-Year Dividend History (8th Records tab): the same DIVIDENDS_1339 data,
-   filtered client-side to announcements from 2024–2026. No second copy of
-   the data. Year is the announcement year. */
-const divHistory1339={search:'',company:'',year:'',sort:'date',direction:'desc',page:1,detail:null};
-function divHistoryWindow1339(){return dividendsData1339().filter(r=>['2024','2025','2026'].includes(r.announcement_date.slice(0,4)));}
-function divHistoryCompanies1339(){
- const seen=new Map();
- for(const r of divHistoryWindow1339())if(!seen.has(r.symbol))seen.set(r.symbol,r.company);
- return [...seen.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
-}
-function divHistorySet1339(key,value){divHistory1339[key]=value;if(key!=='page')divHistory1339.page=1;return renderDivHistory1339(document.getElementById('viewContainer'));}
-function divHistorySearch1339(input){divHistory1339.search=input.value;divHistory1339.page=1;renderDivHistory1339(document.getElementById('viewContainer'));const next=document.getElementById('divhistory-search1339');if(next){next.focus();next.setSelectionRange(next.value.length,next.value.length);}}
-function divHistorySort1339(key){const s=divHistory1339;if(s.sort===key)s.direction=s.direction==='asc'?'desc':'asc';else{s.sort=key;s.direction=key==='date'?'desc':'asc';}s.page=1;return renderDivHistory1339(document.getElementById('viewContainer'));}
-function divHistoryDetail1339(sym,date){divHistory1339.detail={symbol:sym,date:date};return renderDivHistory1339(document.getElementById('viewContainer'));}
-function divHistoryDetailClose1339(){divHistory1339.detail=null;return renderDivHistory1339(document.getElementById('viewContainer'));}
-function divHistoryFiltered1339(){
- const s=divHistory1339,q=s.search.trim().toLowerCase();
- let rows=divHistoryWindow1339().filter(r=>(!s.company||r.symbol===s.company)&&(!s.year||r.announcement_date.slice(0,4)===s.year)&&(!q||[r.symbol,r.company].some(v=>String(v).toLowerCase().includes(q))));
- const key=s.sort,dir=s.direction==='asc'?1:-1;
- rows=[...rows].sort((a,b)=>{let x=key==='date'?a.ex_date:a.symbol,y=key==='date'?b.ex_date:b.symbol;return String(x).localeCompare(String(y))*dir||b.ex_date.localeCompare(a.ex_date);});
- return rows;
-}
-function renderDivHistory1339(container){
- const s=divHistory1339,all=divHistoryWindow1339();
- const rows=divHistoryFiltered1339(),pages=Math.max(1,Math.ceil(rows.length/50)),page=Math.min(s.page,pages);s.page=page;
- const companies=divHistoryCompanies1339();
- const byYear={};for(const r of all)byYear[r.announcement_date.slice(0,4)]=(byYear[r.announcement_date.slice(0,4)]||0)+1;
- const companyOptions=['<option value="">All companies</option>'].concat(companies.map(([sym,name])=>`<option value="${h(sym)}"${s.company===sym?' selected':''}>${h(sym)} — ${h(name)}</option>`)).join('');
- const yearOptions=['<option value="">All years</option>'].concat(['2024','2025','2026'].map(y=>`<option value="${y}"${s.year===y?' selected':''}>${y}</option>`)).join('');
- const heads=dividendsHeadsHtml1339(s,'divHistorySort1339');
- const d=s.detail?dividendsData1339().find(r=>r.symbol===s.detail.symbol&&r.ex_date===s.detail.date):null;
- const detailHtml=!d?'':dividendsDetailHtml1339(d,'divHistoryDetailClose1339');
- const body=rows.slice((page-1)*50,page*50).map(r=>dividendsRowHtml1339(r,'divHistoryDetail1339')).join('');
- container.innerHTML=recordsTabs1339()+`<section class="card"><div class="card-header"><h3>3-Year Dividend History</h3><span>${fmtInt(all.length)} announcements · ${fmtInt(companies.length)} companies</span></div><p class="muted">Cash dividend announcements from the last 3 calendar years (2024–2026): ${fmtInt(all.length)} announcements across ${fmtInt(companies.length)} companies — ${fmtInt(byYear['2024']||0)} in 2024, ${fmtInt(byYear['2025']||0)} in 2025, ${fmtInt(byYear['2026']||0)} in 2026. 2025 looks thin because announcements from Jan–Oct 2025 have not been researched yet; the gap is in the data, not in the market. Year is the announcement year. Dividend So Far (FY) is the total dividend per share announced so far in the same financial year — a first-quarter interim shows just that quarter, later announcements accumulate the earlier ones, and a Final row shows the whole year's total — with its yield on the price before this ex-date. Pick a company below, or search, to see its announcements.</p><div class="si-search1336"><label>Company <select aria-label="Filter by company" onchange="divHistorySet1339('company',this.value)">${companyOptions}</select></label><label>Search symbol or company <input id="divhistory-search1339" type="search" aria-label="Search symbol or company" value="${h(s.search)}" oninput="divHistorySearch1339(this)"></label><label>Year <select aria-label="Filter by year" onchange="divHistorySet1339('year',this.value)">${yearOptions}</select></label></div>${detailHtml}<div class="table-wrap" tabindex="0" role="region" aria-label="3-year dividend history"><table class="data-table"><thead><tr>${heads}</tr></thead><tbody>${body||'<tr><td colspan="13">No announcements match these filters.</td></tr>'}</tbody></table></div><div class="daily-pages1331">${pages<=1?`<span>${fmtInt(rows.length)} matching ${plural1339(rows.length,'announcement','announcements')}</span>`:`<button class="btn btn-secondary" onclick="divHistorySet1339('page',${page-1})" ${page<=1?'disabled':''}>Previous</button><span>Page ${page} of ${pages} · ${fmtInt(rows.length)} matching ${plural1339(rows.length,'announcement','announcements')}</span><button class="btn btn-secondary" onclick="divHistorySet1339('page',${page+1})" ${page>=pages?'disabled':''}>Next</button>`}</div></section>`;enhanceWorkspace();
-}
+/* The 3-Year Dividend History tab was REPLACED in v1.3.76 by the 3-Year
+   Financial Announcements tab (finResults1339.js / finResultsData1339.js).
+   The Financials (dividends) tab above is unchanged. */
