@@ -32,12 +32,15 @@ Market Performance · Reconciliation · Settings.
   no exact price predictions.
 - **Market Explorer** — Quick View (historical ranges, close-confirmed
   breakouts, lock streaks and unusual price moves), Heat Map treemap (tile size
-  = volume or value traded, colour = % change), Daily Summary, Symbol vs Index,
+  = volume or value traded, colour = % change), Abnormal Behaviour (every
+  symbol with a run of 3+ consecutive estimated upper or lower locks since
+  1 Oct 2023, with base price, high since 1 Oct 2023, gain and fall from the
+  high), Daily Summary, Symbol vs Index,
   Symbol Insights, Symbol Chart, High-Low analysis, Monthly Performance,
   Sector Performance Intelligence, Performance Comparison, Matching Rate.
 - **Records** — eight tabs: List of New High · Upper Cap & Lower Cap · Top
   Symbol Volumes · Alphabetical Company Records · Company Name & Symbol
-  Changes · Split Shares · Financials · 3-Year Dividend History. Search and year filters work as you
+  Changes · Split Shares · Financials · 3-Year Financial Announcements. Search and year filters work as you
   type; Previous/Next controls are hidden when the results fit on one page.
 - **Market Performance** — index and market statistics.
 - **Reconciliation, Settings, backups and cloud sync** — data-quality checks,
@@ -64,10 +67,14 @@ API call is needed to read them:
   dividend per share announced so far in the same financial year, with its
   yield. Coverage gaps (Jan–Oct 2025 announcements
   and three unread announcement sheets) are stated in the tab itself.
-- **3-Year Dividend History** — the same dividend data, announcements from
-  2024–2026 only (730 announcements across 261 companies), with a company
-  dropdown plus search and year filters. 2025 looks thin because Jan–Oct 2025
-  announcements have not been researched yet.
+- **3-Year Financial Announcements** — every financial results announcement
+  (quarterly, half-yearly, 9-month and annual), whether a dividend was paid
+  or not, for the KSE-100 constituents as of 1 Oct 2026 plus 18 blue-chip
+  companies outside the index, announcement years 2024–2026 (2,170
+  announcements across 117 companies), with PBT, PAT, EPS and P/E. Revenue,
+  Gross Profit and Operating Profit are not on the announcement sheet and
+  show as Not available. Coverage gaps (four unread announcement sheets)
+  are stated in the tab itself.
 
 Wherever a symbol is searched, the app also shows its previous symbol
 ("Previously traded as …") and its splits, with a link to the full change
