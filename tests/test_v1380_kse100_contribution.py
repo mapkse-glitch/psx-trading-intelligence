@@ -347,7 +347,7 @@ def test_frontend_wiring_and_ticket_idiom():
     upgrade = (STATIC / "upgrade139.js").read_text()
     assert "renderKse100Contrib1380" in upgrade
     index = (STATIC / "index.html").read_text()
-    assert "/kse100contrib1380.js?v=1.3.80" in index
+    assert "/kse100contrib1380.js?v=1.3.81" in index
     js = (STATIC / "kse100contrib1380.js").read_text()
     assert "ticket=ticket||beginViewRender(container)" in js
     assert "/api/v139/market/kse100-contribution" in js
@@ -358,5 +358,25 @@ def test_frontend_wiring_and_ticket_idiom():
     assert "/market/kse100-contribution" in routes and "Kse100Contribution" in routes
     assert (ROOT / "psx_app/reference/kse100_contribution.json").exists()
     main = (ROOT / "psx_app/main.py").read_text()
-    assert 'version="1.3.80"' in main
-    assert 'content="1.3.80"' in index
+    assert 'version="1.3.81"' in main
+    assert 'content="1.3.81"' in index
+
+
+def test_v1381_no_intro_text_and_aligned_filters():
+    """v1.3.81: the tab keeps only the heading — the intro paragraph and
+    the free-float method paragraph are gone (a one-line snap note shows
+    only when the picked date was not a trading day); the filter bar uses
+    the aligned .kse100-filters1381 row (labels above same-height 44px
+    controls, button aligned to the bottom)."""
+    js = (STATIC / "kse100contrib1380.js").read_text()
+    assert "KSE 100 Index Point Contribution" in js
+    assert "For a chosen trading day, every KSE-100 company" not in js
+    assert "free-float market capitalisation divided by the index divisor" not in js
+    assert "kse100-filters1381" in js
+    assert "si-search1336" not in js
+    css = (STATIC / "styles.css").read_text()
+    assert ".kse100-filters1381{display:flex;align-items:flex-end;gap:16px" in css
+    assert ".kse100-filters1381 label>input{height:44px" in css
+    assert ".kse100-filters1381 .btn{height:44px}" in css
+    index = (STATIC / "index.html").read_text()
+    assert "/styles.css?v=1.3.81" in index
