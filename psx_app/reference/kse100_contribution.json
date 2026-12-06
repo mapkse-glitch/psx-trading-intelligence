@@ -1,0 +1,1231 @@
+{
+ "meta": {
+  "title": "KSE-100 index point contribution \u2014 free-float shares and compositions",
+  "source": "PSX data portal KSE100 constituents table (https://dps.psx.com.pk/indices/KSE100), fetched 2026-12-06; free-float shares are the portal exact (unrounded) values from the table data-order attributes",
+  "snapshot_date": "2026-12-04",
+  "snapshot_note": "Free-float shares are as of the 4 Dec 2026 session. The portal also publishes each symbol IDX POINT (its own point contribution) for that session, used to validate the computation method.",
+  "supported_from": "2026-04-01",
+  "supported_note": "Dates from 1 Apr 2026 (first trading day of the Apr 2026 composition). Earlier dates are not supported: the Oct 2025 composition is not loaded and bonus ex-dates for that window are not established.",
+  "method": "Free-float market-cap-weighted index. For day d: contribution_i = FF_i(d) x (close_i(d) - pr_close_i(d)) / divisor, where divisor = total free-float market cap at previous close / index close at previous close, and pr_close is the dashboard price data previous close (already adjusted for splits/bonus by the exchange feed). Weightage_i = FF_i(d) x pr_close_i(d) / total free-float market cap at previous close x 100 (weight as of the previous close \u2014 the weight that determined the day contribution). FF_i(d) is the snapshot free-float adjusted for splits: divide by the factor for each split effective in (d, snapshot_date], multiply by the factor for each split effective in (snapshot_date, d].",
+  "outgoing_note": "Free-float shares for HUMNL, MEHT, PABC, RMPL (left the index 1 Oct 2026) are from their PSX DPS company pages fetched 2026-12-06. No split, bonus or right for these four in Apr-Dec 2026 was found in the dashboard verified splits dataset; if one occurred, their Apr-Sep 2026 figures would be affected (combined weight under 0.5%).",
+  "dividend_note": "Cash-dividend ex-dates for KSE-100 constituents, 1 Apr - 4 Dec 2026 (139 rows), from the dashboard's Financials dataset (dividendsData1339.js, DPS as announced). The KSE-100 is a price index: PSX does not adjust the divisor for cash dividends, but the dashboard's imported pr_close IS dividend-adjusted (e.g. AGP ex-date 13 Apr 2026: previous close 197.70, pr_close 191.70 = 197.70 - DPS 6.00). So on a symbol's dividend ex-date the contribution uses the previous session's close as the base, not pr_close. Ex-dates after 4 Dec 2026 are NOT in this file yet \u2014 on a later ex-dividend day the tab will use pr_close and a small residual can appear; refresh this list when the Financials dataset is updated."
+ },
+ "free_float_shares": {
+  "ABL": 114507383,
+  "ABOT": 21183943,
+  "AGP": 84000000,
+  "AHCL": 632545121,
+  "AICL": 210000000,
+  "AIRLINK": 118580769,
+  "AKBL": 434789762,
+  "APL": 31104000,
+  "ATLH": 12408794,
+  "ATRL": 42646500,
+  "BAFL": 1419448607,
+  "BAHL": 833569062,
+  "BML": 205577694,
+  "BNWM": 4753125,
+  "BOP": 1382198904,
+  "BWCL": 59625278,
+  "CHCC": 116577023,
+  "CNERGY": 1373361893,
+  "COLG": 24277327,
+  "CPHL": 114230600,
+  "DCR": 555925000,
+  "DGKC": 219059559,
+  "EFERT": 600884719,
+  "ENGROH": 903173996,
+  "FABL": 531193784,
+  "FATIMA": 315000000,
+  "FCCL": 858496527,
+  "FFC": 791462794,
+  "FFL": 503992628,
+  "FHAM": 94205925,
+  "GADT": 8408875,
+  "GAL": 22801000,
+  "GHGL": 349900193,
+  "GHNI": 14913095,
+  "GLAXO": 63693456,
+  "HALEON": 15737642,
+  "HBL": 586741003,
+  "HCAR": 28560000,
+  "HGFA": 265345719,
+  "HINOON": 21193345,
+  "HMB": 471524166,
+  "HUBC": 972865790,
+  "IBFL": 15525350,
+  "ILP": 280341894,
+  "IMAGE": 149740273,
+  "INDU": 13999773,
+  "INIL": 59346846,
+  "ISL": 152250000,
+  "JDWS": 8666499,
+  "JVDC": 190430224,
+  "KAPCO": 456658765,
+  "KEL": 2761519425,
+  "KOHC": 229826621,
+  "KTML": 269299456,
+  "LCI": 92359050,
+  "LUCK": 439500000,
+  "MARI": 240124500,
+  "MCB": 414771002,
+  "MEBL": 451774112,
+  "MLCF": 471403174,
+  "MTL": 179564352,
+  "MUREB": 11065452,
+  "NATF": 58278856,
+  "NBP": 510225185,
+  "NCPL": 202040816,
+  "NESTLE": 4534958,
+  "NML": 158219932,
+  "NOVENTRA": 378551802,
+  "NPL": 173079122,
+  "OGDC": 645139260,
+  "PAEL": 508007226,
+  "PAKT": 12620904,
+  "PGLC": 9894222,
+  "PIBTL": 893046386,
+  "PIOC": 34072319,
+  "PKGS": 17875901,
+  "POL": 129983206,
+  "POWER": 452534874,
+  "PPL": 669603651,
+  "PSEL": 30820000,
+  "PSO": 234736650,
+  "PSX": 480885960,
+  "PTC": 593342676,
+  "SAZEW": 21156087,
+  "SCBPL": 193579251,
+  "SEARL": 294109294,
+  "SHFA": 28446472,
+  "SNGP": 253686666,
+  "SRVI": 211443543,
+  "SSGC": 336892131,
+  "SSOM": 1397700,
+  "SYS": 995138856,
+  "TGL": 68866875,
+  "THALL": 32411964,
+  "THCCL": 174506719,
+  "TPLRF1": 1651500000,
+  "TRG": 354503932,
+  "UBL": 876486713,
+  "UPFL": 521215,
+  "YOUW": 86176250,
+  "HUMNL": 396900000,
+  "MEHT": 19500000,
+  "PABC": 54166238,
+  "RMPL": 461821
+ },
+ "company_names": {
+  "ABL": "Allied Bank Limited",
+  "ABOT": "Abbott Laboratories (Pakistan) Limited",
+  "AGP": "AGP Limited",
+  "AHCL": "Arif Habib Corporation Limited",
+  "AICL": "Adamjee Insurance Company Limited",
+  "AIRLINK": "Air Link Communication Limited",
+  "AKBL": "Askari Bank Limited",
+  "APL": "Attock Petroleum Limited",
+  "ATLH": "Atlas Honda Limited",
+  "ATRL": "Attock Refinery Limited",
+  "BAFL": "Bank Alfalah Limited",
+  "BAHL": "Bank AL Habib Limited",
+  "BML": "Bank Makramah Limited",
+  "BNWM": "Bannu Woollen Mills Limited",
+  "BOP": "The Bank of Punjab",
+  "BWCL": "Bestway Cement Limited",
+  "CHCC": "Cherat Cement Company Limited",
+  "CNERGY": "Cnergyico PK  Limited",
+  "COLG": "Colgate-Palmolive (Pakistan) Limited",
+  "CPHL": "Citi Pharma Ltd.",
+  "DCR": "Dolmen City REIT",
+  "DGKC": "D.G. Khan Cement Company Limited",
+  "EFERT": "Engro Fertilizers Limited",
+  "ENGROH": "Engro Holdings Limited",
+  "FABL": "Faysal Bank Limited",
+  "FATIMA": "Fatima Fertilizer Company Limited",
+  "FCCL": "Fauji Cement Company Limited",
+  "FFC": "Fauji Fertilizer Company Limited",
+  "FFL": "Fauji Foods Limited",
+  "FHAM": "First Habib Modaraba",
+  "GADT": "Gadoon Textile Mills Limited",
+  "GAL": "Ghandhara Automobiles Limited",
+  "GHGL": "Ghani Glass Limited",
+  "GHNI": "Ghandhara Industries Limited",
+  "GLAXO": "GlaxoSmithKline Pakistan Limited",
+  "HALEON": "Haleon Pakistan Limited",
+  "HBL": "Habib Bank Limited",
+  "HCAR": "Honda Atlas Cars (Pakistan) Limited",
+  "HGFA": "HBL Growth Fund",
+  "HINOON": "Highnoon Laboratories Limited",
+  "HMB": "Habib Metropolitan Bank Limited",
+  "HUBC": "The Hub Power Company Limited",
+  "IBFL": "Ibrahim Fibres Limited",
+  "ILP": "Interloop Limited",
+  "IMAGE": "",
+  "INDU": "Indus Motor Company Limited",
+  "INIL": "International Industries Limited",
+  "ISL": "International Steels Limited",
+  "JDWS": "JDW Sugar Mills Limited",
+  "JVDC": "Javedan Corporation Limited",
+  "KAPCO": "Kot Addu Power Company Limited",
+  "KEL": "K-Electric Limited",
+  "KOHC": "Kohat Cement Company Limited",
+  "KTML": "Kohinoor Textile Mills Limited",
+  "LCI": "Lucky Core Industries Limited",
+  "LUCK": "Lucky Cement Limited",
+  "MARI": "Mari Energies Limited",
+  "MCB": "MCB Bank Limited",
+  "MEBL": "Meezan Bank Limited",
+  "MLCF": "Maple Leaf Cement Factory Limited",
+  "MTL": "Millat Tractors Limited",
+  "MUREB": "Murree Brewery Company Limited",
+  "NATF": "National Foods Limited",
+  "NBP": "National Bank of Pakistan",
+  "NCPL": "Nishat Chunian Power Limited",
+  "NESTLE": "Nestle Pakistan Limited",
+  "NML": "Nishat Mills Limited",
+  "NOVENTRA": "Noventra Limited",
+  "NPL": "Nishat Power Limited",
+  "OGDC": "Oil &amp; Gas Development Company Limited",
+  "PAEL": "Pak Elektron Limited",
+  "PAKT": "Pakistan Tobacco Company Limited",
+  "PGLC": "Pak-Gulf Leasing Company Limited",
+  "PIBTL": "Pakistan International Bulk Terminal",
+  "PIOC": "Pioneer Cement Limited",
+  "PKGS": "Packages Limited",
+  "POL": "Pakistan Oilfields Limited",
+  "POWER": "Power Cement Limited",
+  "PPL": "Pakistan Petroleum Limited",
+  "PSEL": "Pakistan Services Limited",
+  "PSO": "Pakistan State Oil Company Limited",
+  "PSX": "Pakistan Stock Exchange Limited",
+  "PTC": "Pakistan Telecommunication Company Ltd",
+  "SAZEW": "Sazgar Engineering Works Limited",
+  "SCBPL": "Standard Chartered Bank (Pak) Ltd",
+  "SEARL": "The Searle Company Limited",
+  "SHFA": "Shifa International Hospitals Limited",
+  "SNGP": "",
+  "SRVI": "Service Industries Limited",
+  "SSGC": "Sui Southern Gas Company Limited",
+  "SSOM": "S.S.Oil Mills Limited",
+  "SYS": "Systems Limited",
+  "TGL": "Tariq Glass Industries Limited",
+  "THALL": "Thal Limited",
+  "THCCL": "",
+  "TPLRF1": "TPL REIT Fund I",
+  "TRG": "TRG Pakistan Limited",
+  "UBL": "United Bank Limited",
+  "UPFL": "Unilever Pakistan Foods Limited",
+  "YOUW": "Yousaf Weaving Mills Limited",
+  "HUMNL": "Hum Network Limited",
+  "MEHT": "Mehmood Textile Mills Limited",
+  "PABC": "Pakistan Aluminium Beverage Cans Limited",
+  "RMPL": "Rafhan Maize Products Company Limited"
+ },
+ "compositions": [
+  {
+   "effective_from": "2026-04-01",
+   "source": "PSX Notice PSX/N-305 dated 13 Mar 2026, Annexure A (100 companies), with DHPL replaced by NPL per the Mar 2026 special re-composition (DHPL delisted 25 Mar 2026, PSX/N-346; NPL inducted). Verified: the Annexure A names map 100/100 to this list with LOTCHEM in place of NOVENTRA.",
+   "symbols": [
+    "ABL",
+    "ABOT",
+    "AGP",
+    "AHCL",
+    "AICL",
+    "AIRLINK",
+    "AKBL",
+    "APL",
+    "ATLH",
+    "ATRL",
+    "BAFL",
+    "BAHL",
+    "BNWM",
+    "BOP",
+    "BWCL",
+    "CHCC",
+    "CNERGY",
+    "COLG",
+    "CPHL",
+    "DCR",
+    "DGKC",
+    "EFERT",
+    "ENGROH",
+    "FABL",
+    "FATIMA",
+    "FCCL",
+    "FFC",
+    "FFL",
+    "FHAM",
+    "GADT",
+    "GAL",
+    "GHGL",
+    "GHNI",
+    "GLAXO",
+    "HALEON",
+    "HBL",
+    "HCAR",
+    "HGFA",
+    "HINOON",
+    "HMB",
+    "HUBC",
+    "HUMNL",
+    "IBFL",
+    "ILP",
+    "INDU",
+    "INIL",
+    "ISL",
+    "JDWS",
+    "JVDC",
+    "KAPCO",
+    "KEL",
+    "KOHC",
+    "KTML",
+    "LCI",
+    "LUCK",
+    "MARI",
+    "MCB",
+    "MEBL",
+    "MEHT",
+    "MLCF",
+    "MTL",
+    "MUREB",
+    "NATF",
+    "NBP",
+    "NESTLE",
+    "NML",
+    "NOVENTRA",
+    "NPL",
+    "OGDC",
+    "PABC",
+    "PAEL",
+    "PAKT",
+    "PGLC",
+    "PIBTL",
+    "PIOC",
+    "PKGS",
+    "POL",
+    "POWER",
+    "PPL",
+    "PSEL",
+    "PSO",
+    "PSX",
+    "PTC",
+    "RMPL",
+    "SAZEW",
+    "SCBPL",
+    "SEARL",
+    "SHFA",
+    "SNGP",
+    "SRVI",
+    "SSGC",
+    "SSOM",
+    "SYS",
+    "TGL",
+    "THALL",
+    "TPLRF1",
+    "TRG",
+    "UBL",
+    "UPFL",
+    "YOUW"
+   ]
+  },
+  {
+   "effective_from": "2026-10-01",
+   "source": "PSX Notice PSX/N-1128 dated 15 Sep 2026, Annexure A; cross-checked 100/100 against the PSX data portal live constituents page (dps.psx.com.pk/indices/KSE100).",
+   "symbols": [
+    "ABL",
+    "ABOT",
+    "AGP",
+    "AHCL",
+    "AICL",
+    "AIRLINK",
+    "AKBL",
+    "APL",
+    "ATLH",
+    "ATRL",
+    "BAFL",
+    "BAHL",
+    "BML",
+    "BNWM",
+    "BOP",
+    "BWCL",
+    "CHCC",
+    "CNERGY",
+    "COLG",
+    "CPHL",
+    "DCR",
+    "DGKC",
+    "EFERT",
+    "ENGROH",
+    "FABL",
+    "FATIMA",
+    "FCCL",
+    "FFC",
+    "FFL",
+    "FHAM",
+    "GADT",
+    "GAL",
+    "GHGL",
+    "GHNI",
+    "GLAXO",
+    "HALEON",
+    "HBL",
+    "HCAR",
+    "HGFA",
+    "HINOON",
+    "HMB",
+    "HUBC",
+    "IBFL",
+    "ILP",
+    "IMAGE",
+    "INDU",
+    "INIL",
+    "ISL",
+    "JDWS",
+    "JVDC",
+    "KAPCO",
+    "KEL",
+    "KOHC",
+    "KTML",
+    "LCI",
+    "LUCK",
+    "MARI",
+    "MCB",
+    "MEBL",
+    "MLCF",
+    "MTL",
+    "MUREB",
+    "NATF",
+    "NBP",
+    "NCPL",
+    "NESTLE",
+    "NML",
+    "NOVENTRA",
+    "NPL",
+    "OGDC",
+    "PAEL",
+    "PAKT",
+    "PGLC",
+    "PIBTL",
+    "PIOC",
+    "PKGS",
+    "POL",
+    "POWER",
+    "PPL",
+    "PSEL",
+    "PSO",
+    "PSX",
+    "PTC",
+    "SAZEW",
+    "SCBPL",
+    "SEARL",
+    "SHFA",
+    "SNGP",
+    "SRVI",
+    "SSGC",
+    "SSOM",
+    "SYS",
+    "TGL",
+    "THALL",
+    "THCCL",
+    "TPLRF1",
+    "TRG",
+    "UBL",
+    "UPFL",
+    "YOUW"
+   ]
+  }
+ ],
+ "split_adjustments": [
+  {
+   "symbol": "AHCL",
+   "factor": 10.0,
+   "ratio": "10:1",
+   "effective_date": "2025-03-27",
+   "source": "Company announcements: EoGM 19-Mar-2025 approved the subdivision; 'Notice of Boo"
+  },
+  {
+   "symbol": "LUCK",
+   "factor": 5.0,
+   "ratio": "5:1",
+   "effective_date": "2025-04-28",
+   "source": "PSX Notice PSX/N-368 dated 10-Apr-2025: book closure 23-25 Apr 2025; trading sus"
+  },
+  {
+   "symbol": "SYS",
+   "factor": 5.0,
+   "ratio": "5:1",
+   "effective_date": "2025-06-02",
+   "source": "PSX Notice PSX/N-539 dated 23-May-2025: book closure 31-May-2025; trading suspen"
+  },
+  {
+   "symbol": "UBL",
+   "factor": 2.0,
+   "ratio": "2:1",
+   "effective_date": "2025-06-23",
+   "source": "PSX Notice PSX/N-608 dated 12-Jun-2025: book closure Sat 21-Jun-2025; T+0 on 19-"
+  },
+  {
+   "symbol": "LCI",
+   "factor": 5.0,
+   "ratio": "5:1",
+   "effective_date": "2025-07-21",
+   "source": "PSX Notice PSX/N-733 dated 11-Jul-2025 (via NCCPL letter NCCPL/CM/JULY-25/08): c"
+  },
+  {
+   "symbol": "KOHC",
+   "factor": 5.0,
+   "ratio": "5:1",
+   "effective_date": "2025-08-25",
+   "source": "PSX Notice PSX/N-880 dated 15-Aug-2025 (via NCCPL letter NCCPL/CM/AUGUST-25/10):"
+  },
+  {
+   "symbol": "KTML",
+   "factor": 5.0,
+   "ratio": "5:1",
+   "effective_date": "2025-09-15",
+   "source": "PSX Notice PSX/N-969 dated 8-Sep-2025: change in face value w.e.f. 15-Sep-2025; "
+  },
+  {
+   "symbol": "BML",
+   "factor": 0.05265929436545551,
+   "ratio": "1:18.99",
+   "effective_date": "2026-02-02",
+   "source": "PSX Notice PSX/N-77 dated 19-Jan-2026 'SUSPENSION/REDUCTION IN THE SHARES OF BAN"
+  },
+  {
+   "symbol": "BAFL",
+   "factor": 2.0,
+   "ratio": "2:1",
+   "effective_date": "2026-04-20",
+   "source": "PSX Notice PSX/N-403 dated 10-Apr-2026: change in face value w.e.f. 20-Apr-2026;"
+  },
+  {
+   "symbol": "MTL",
+   "factor": 2.0,
+   "ratio": "2:1",
+   "effective_date": "2026-06-22",
+   "source": "Approved at EoGM 5-Jun-2026; entitlement 19-Jun-2026; book closure 20-Jun-2026 ("
+  },
+  {
+   "symbol": "SRVI",
+   "factor": 10.0,
+   "ratio": "10:1",
+   "effective_date": "2026-08-24",
+   "source": "PSX Notice PSX/N-1003 dated 17-Aug-2026: change in face value w.e.f. 24-Aug-2026"
+  },
+  {
+   "symbol": "NATF",
+   "factor": 5.0,
+   "ratio": "5:1",
+   "effective_date": "2026-12-14",
+   "source": "Company filing on PSX DPS, 27-Nov-2026: 'BOOK CLOSURE OF SUBDIVISION OF SHARES -"
+  }
+ ],
+ "aliases": {
+  "NOVENTRA": [
+   {
+    "symbol": "LOTCHEM",
+    "until": "2026-11-29",
+    "source": "PSX Notice PSX/N-1399 \u2014 LOTCHEM renamed Noventra Limited, effective 30 Nov 2026"
+   }
+  ]
+ },
+ "dividend_ex_dates": [
+  {
+   "symbol": "DCR",
+   "ex_date": "2026-04-09",
+   "dps": 0.66
+  },
+  {
+   "symbol": "NESTLE",
+   "ex_date": "2026-04-09",
+   "dps": 256.0
+  },
+  {
+   "symbol": "AGP",
+   "ex_date": "2026-04-13",
+   "dps": 6.0
+  },
+  {
+   "symbol": "RMPL",
+   "ex_date": "2026-04-17",
+   "dps": 150.0
+  },
+  {
+   "symbol": "UPFL",
+   "ex_date": "2026-04-17",
+   "dps": 216.0
+  },
+  {
+   "symbol": "AICL",
+   "ex_date": "2026-04-20",
+   "dps": 2.0
+  },
+  {
+   "symbol": "HALEON",
+   "ex_date": "2026-04-21",
+   "dps": 15.0
+  },
+  {
+   "symbol": "ABOT",
+   "ex_date": "2026-04-22",
+   "dps": 40.0
+  },
+  {
+   "symbol": "HINOON",
+   "ex_date": "2026-04-22",
+   "dps": 50.0
+  },
+  {
+   "symbol": "PKGS",
+   "ex_date": "2026-04-22",
+   "dps": 16.0
+  },
+  {
+   "symbol": "SRVI",
+   "ex_date": "2026-04-22",
+   "dps": 17.5
+  },
+  {
+   "symbol": "BWCL",
+   "ex_date": "2026-04-23",
+   "dps": 10.0
+  },
+  {
+   "symbol": "UBL",
+   "ex_date": "2026-04-23",
+   "dps": 8.0
+  },
+  {
+   "symbol": "GLAXO",
+   "ex_date": "2026-04-24",
+   "dps": 12.0
+  },
+  {
+   "symbol": "RMPL",
+   "ex_date": "2026-04-27",
+   "dps": 94.0
+  },
+  {
+   "symbol": "HBL",
+   "ex_date": "2026-04-28",
+   "dps": 6.0
+  },
+  {
+   "symbol": "ABL",
+   "ex_date": "2026-04-30",
+   "dps": 4.0
+  },
+  {
+   "symbol": "FABL",
+   "ex_date": "2026-04-30",
+   "dps": 1.5
+  },
+  {
+   "symbol": "SAZEW",
+   "ex_date": "2026-04-30",
+   "dps": 20.0
+  },
+  {
+   "symbol": "SYS",
+   "ex_date": "2026-04-30",
+   "dps": 2.0
+  },
+  {
+   "symbol": "BAHL",
+   "ex_date": "2026-05-04",
+   "dps": 3.5
+  },
+  {
+   "symbol": "EFERT",
+   "ex_date": "2026-05-04",
+   "dps": 2.0
+  },
+  {
+   "symbol": "BAFL",
+   "ex_date": "2026-05-05",
+   "dps": 1.5
+  },
+  {
+   "symbol": "HMB",
+   "ex_date": "2026-05-05",
+   "dps": 2.5
+  },
+  {
+   "symbol": "HUBC",
+   "ex_date": "2026-05-05",
+   "dps": 5.0
+  },
+  {
+   "symbol": "MCB",
+   "ex_date": "2026-05-05",
+   "dps": 9.0
+  },
+  {
+   "symbol": "MEBL",
+   "ex_date": "2026-05-05",
+   "dps": 7.5
+  },
+  {
+   "symbol": "MUREB",
+   "ex_date": "2026-05-05",
+   "dps": 10.0
+  },
+  {
+   "symbol": "JDWS",
+   "ex_date": "2026-05-06",
+   "dps": 20.0
+  },
+  {
+   "symbol": "AKBL",
+   "ex_date": "2026-05-07",
+   "dps": 2.0
+  },
+  {
+   "symbol": "INDU",
+   "ex_date": "2026-05-07",
+   "dps": 51.0
+  },
+  {
+   "symbol": "NCPL",
+   "ex_date": "2026-05-08",
+   "dps": 1.5
+  },
+  {
+   "symbol": "NPL",
+   "ex_date": "2026-05-08",
+   "dps": 1.5
+  },
+  {
+   "symbol": "PAKT",
+   "ex_date": "2026-05-08",
+   "dps": 35.0
+  },
+  {
+   "symbol": "UPFL",
+   "ex_date": "2026-05-08",
+   "dps": 331.0
+  },
+  {
+   "symbol": "FFC",
+   "ex_date": "2026-05-11",
+   "dps": 8.5
+  },
+  {
+   "symbol": "HUMNL",
+   "ex_date": "2026-05-11",
+   "dps": 0.5
+  },
+  {
+   "symbol": "NATF",
+   "ex_date": "2026-05-11",
+   "dps": 4.0
+  },
+  {
+   "symbol": "OGDC",
+   "ex_date": "2026-05-11",
+   "dps": 3.25
+  },
+  {
+   "symbol": "PPL",
+   "ex_date": "2026-05-13",
+   "dps": 2.0
+  },
+  {
+   "symbol": "JDWS",
+   "ex_date": "2026-05-22",
+   "dps": 5.0
+  },
+  {
+   "symbol": "ATLH",
+   "ex_date": "2026-06-15",
+   "dps": 56.0
+  },
+  {
+   "symbol": "HCAR",
+   "ex_date": "2026-06-15",
+   "dps": 9.0
+  },
+  {
+   "symbol": "GHGL",
+   "ex_date": "2026-07-03",
+   "dps": 1.0
+  },
+  {
+   "symbol": "HGFA",
+   "ex_date": "2026-07-06",
+   "dps": 0.66
+  },
+  {
+   "symbol": "DCR",
+   "ex_date": "2026-07-24",
+   "dps": 0.66
+  },
+  {
+   "symbol": "UBL",
+   "ex_date": "2026-07-31",
+   "dps": 8.0
+  },
+  {
+   "symbol": "NESTLE",
+   "ex_date": "2026-08-04",
+   "dps": 213.0
+  },
+  {
+   "symbol": "EFERT",
+   "ex_date": "2026-08-10",
+   "dps": 1.75
+  },
+  {
+   "symbol": "FFC",
+   "ex_date": "2026-08-10",
+   "dps": 14.5
+  },
+  {
+   "symbol": "AKBL",
+   "ex_date": "2026-08-12",
+   "dps": 2.0
+  },
+  {
+   "symbol": "BAFL",
+   "ex_date": "2026-08-12",
+   "dps": 1.5
+  },
+  {
+   "symbol": "HBL",
+   "ex_date": "2026-08-13",
+   "dps": 6.0
+  },
+  {
+   "symbol": "PAKT",
+   "ex_date": "2026-08-13",
+   "dps": 35.0
+  },
+  {
+   "symbol": "MCB",
+   "ex_date": "2026-08-18",
+   "dps": 9.0
+  },
+  {
+   "symbol": "MEBL",
+   "ex_date": "2026-08-18",
+   "dps": 8.0
+  },
+  {
+   "symbol": "FABL",
+   "ex_date": "2026-08-19",
+   "dps": 1.5
+  },
+  {
+   "symbol": "BWCL",
+   "ex_date": "2026-08-24",
+   "dps": 10.0
+  },
+  {
+   "symbol": "HMB",
+   "ex_date": "2026-08-24",
+   "dps": 2.5
+  },
+  {
+   "symbol": "ABL",
+   "ex_date": "2026-08-28",
+   "dps": 4.0
+  },
+  {
+   "symbol": "BAHL",
+   "ex_date": "2026-08-31",
+   "dps": 3.5
+  },
+  {
+   "symbol": "AGP",
+   "ex_date": "2026-09-02",
+   "dps": 2.0
+  },
+  {
+   "symbol": "GLAXO",
+   "ex_date": "2026-09-02",
+   "dps": 7.0
+  },
+  {
+   "symbol": "RMPL",
+   "ex_date": "2026-09-02",
+   "dps": 60.0
+  },
+  {
+   "symbol": "SCBPL",
+   "ex_date": "2026-09-03",
+   "dps": 3.0
+  },
+  {
+   "symbol": "HALEON",
+   "ex_date": "2026-09-07",
+   "dps": 10.0
+  },
+  {
+   "symbol": "UPFL",
+   "ex_date": "2026-09-07",
+   "dps": 350.0
+  },
+  {
+   "symbol": "AICL",
+   "ex_date": "2026-09-08",
+   "dps": 3.0
+  },
+  {
+   "symbol": "BOP",
+   "ex_date": "2026-09-10",
+   "dps": 1.6
+  },
+  {
+   "symbol": "COLG",
+   "ex_date": "2026-09-16",
+   "dps": 35.0
+  },
+  {
+   "symbol": "LUCK",
+   "ex_date": "2026-09-17",
+   "dps": 5.0
+  },
+  {
+   "symbol": "GADT",
+   "ex_date": "2026-09-18",
+   "dps": 5.0
+  },
+  {
+   "symbol": "LCI",
+   "ex_date": "2026-09-18",
+   "dps": 5.25
+  },
+  {
+   "symbol": "SAZEW",
+   "ex_date": "2026-09-18",
+   "dps": 20.0
+  },
+  {
+   "symbol": "FCCL",
+   "ex_date": "2026-09-21",
+   "dps": 1.5
+  },
+  {
+   "symbol": "INDU",
+   "ex_date": "2026-09-21",
+   "dps": 47.0
+  },
+  {
+   "symbol": "MARI",
+   "ex_date": "2026-09-21",
+   "dps": 18.7
+  },
+  {
+   "symbol": "INIL",
+   "ex_date": "2026-09-28",
+   "dps": 5.0
+  },
+  {
+   "symbol": "ISL",
+   "ex_date": "2026-09-28",
+   "dps": 3.0
+  },
+  {
+   "symbol": "JVDC",
+   "ex_date": "2026-09-29",
+   "dps": 6.0
+  },
+  {
+   "symbol": "PSX",
+   "ex_date": "2026-09-29",
+   "dps": 1.0
+  },
+  {
+   "symbol": "FHAM",
+   "ex_date": "2026-09-30",
+   "dps": 2.25
+  },
+  {
+   "symbol": "CHCC",
+   "ex_date": "2026-10-05",
+   "dps": 4.0
+  },
+  {
+   "symbol": "GAL",
+   "ex_date": "2026-10-05",
+   "dps": 12.0
+  },
+  {
+   "symbol": "GHNI",
+   "ex_date": "2026-10-05",
+   "dps": 12.0
+  },
+  {
+   "symbol": "ILP",
+   "ex_date": "2026-10-06",
+   "dps": 2.0
+  },
+  {
+   "symbol": "NCPL",
+   "ex_date": "2026-10-08",
+   "dps": 1.0
+  },
+  {
+   "symbol": "OGDC",
+   "ex_date": "2026-10-08",
+   "dps": 6.0
+  },
+  {
+   "symbol": "APL",
+   "ex_date": "2026-10-12",
+   "dps": 40.0
+  },
+  {
+   "symbol": "ATRL",
+   "ex_date": "2026-10-12",
+   "dps": 15.0
+  },
+  {
+   "symbol": "HUBC",
+   "ex_date": "2026-10-12",
+   "dps": 5.0
+  },
+  {
+   "symbol": "POL",
+   "ex_date": "2026-10-12",
+   "dps": 72.5
+  },
+  {
+   "symbol": "SEARL",
+   "ex_date": "2026-10-14",
+   "dps": 1.0
+  },
+  {
+   "symbol": "MUREB",
+   "ex_date": "2026-10-15",
+   "dps": 14.5
+  },
+  {
+   "symbol": "NPL",
+   "ex_date": "2026-10-15",
+   "dps": 1.0
+  },
+  {
+   "symbol": "SHFA",
+   "ex_date": "2026-10-15",
+   "dps": 5.0
+  },
+  {
+   "symbol": "THALL",
+   "ex_date": "2026-10-15",
+   "dps": 15.0
+  },
+  {
+   "symbol": "DCR",
+   "ex_date": "2026-10-16",
+   "dps": 0.66
+  },
+  {
+   "symbol": "NATF",
+   "ex_date": "2026-10-16",
+   "dps": 5.0
+  },
+  {
+   "symbol": "DGKC",
+   "ex_date": "2026-10-19",
+   "dps": 1.0
+  },
+  {
+   "symbol": "KAPCO",
+   "ex_date": "2026-10-19",
+   "dps": 1.5
+  },
+  {
+   "symbol": "MTL",
+   "ex_date": "2026-10-19",
+   "dps": 11.0
+  },
+  {
+   "symbol": "AHCL",
+   "ex_date": "2026-10-20",
+   "dps": 1.25
+  },
+  {
+   "symbol": "HUMNL",
+   "ex_date": "2026-10-20",
+   "dps": 0.5
+  },
+  {
+   "symbol": "NML",
+   "ex_date": "2026-10-20",
+   "dps": 2.0
+  },
+  {
+   "symbol": "PPL",
+   "ex_date": "2026-10-20",
+   "dps": 6.0
+  },
+  {
+   "symbol": "PSO",
+   "ex_date": "2026-10-20",
+   "dps": 10.0
+  },
+  {
+   "symbol": "GHGL",
+   "ex_date": "2026-10-21",
+   "dps": 1.0
+  },
+  {
+   "symbol": "SSOM",
+   "ex_date": "2026-10-21",
+   "dps": 5.0
+  },
+  {
+   "symbol": "IMAGE",
+   "ex_date": "2026-10-22",
+   "dps": 1.0
+  },
+  {
+   "symbol": "UBL",
+   "ex_date": "2026-10-22",
+   "dps": 8.0
+  },
+  {
+   "symbol": "BAHL",
+   "ex_date": "2026-10-30",
+   "dps": 3.5
+  },
+  {
+   "symbol": "EFERT",
+   "ex_date": "2026-10-30",
+   "dps": 5.5
+  },
+  {
+   "symbol": "NESTLE",
+   "ex_date": "2026-10-30",
+   "dps": 97.0
+  },
+  {
+   "symbol": "BWCL",
+   "ex_date": "2026-11-02",
+   "dps": 10.0
+  },
+  {
+   "symbol": "HBL",
+   "ex_date": "2026-11-02",
+   "dps": 6.0
+  },
+  {
+   "symbol": "HMB",
+   "ex_date": "2026-11-02",
+   "dps": 2.5
+  },
+  {
+   "symbol": "MCB",
+   "ex_date": "2026-11-02",
+   "dps": 9.0
+  },
+  {
+   "symbol": "RMPL",
+   "ex_date": "2026-11-02",
+   "dps": 50.0
+  },
+  {
+   "symbol": "AKBL",
+   "ex_date": "2026-11-03",
+   "dps": 2.0
+  },
+  {
+   "symbol": "MEBL",
+   "ex_date": "2026-11-03",
+   "dps": 8.0
+  },
+  {
+   "symbol": "MUREB",
+   "ex_date": "2026-11-03",
+   "dps": 6.5
+  },
+  {
+   "symbol": "BAFL",
+   "ex_date": "2026-11-04",
+   "dps": 1.5
+  },
+  {
+   "symbol": "FABL",
+   "ex_date": "2026-11-04",
+   "dps": 1.5
+  },
+  {
+   "symbol": "UPFL",
+   "ex_date": "2026-11-04",
+   "dps": 312.0
+  },
+  {
+   "symbol": "INDU",
+   "ex_date": "2026-11-05",
+   "dps": 56.0
+  },
+  {
+   "symbol": "ABL",
+   "ex_date": "2026-11-06",
+   "dps": 4.0
+  },
+  {
+   "symbol": "FFC",
+   "ex_date": "2026-11-06",
+   "dps": 18.5
+  },
+  {
+   "symbol": "GHGL",
+   "ex_date": "2026-11-06",
+   "dps": 1.0
+  },
+  {
+   "symbol": "HUBC",
+   "ex_date": "2026-11-06",
+   "dps": 5.0
+  },
+  {
+   "symbol": "NATF",
+   "ex_date": "2026-11-06",
+   "dps": 3.0
+  },
+  {
+   "symbol": "PAKT",
+   "ex_date": "2026-11-06",
+   "dps": 50.0
+  },
+  {
+   "symbol": "SAZEW",
+   "ex_date": "2026-11-06",
+   "dps": 5.0
+  },
+  {
+   "symbol": "OGDC",
+   "ex_date": "2026-11-10",
+   "dps": 5.0
+  },
+  {
+   "symbol": "ATLH",
+   "ex_date": "2026-11-11",
+   "dps": 56.0
+  },
+  {
+   "symbol": "HUMNL",
+   "ex_date": "2026-11-11",
+   "dps": 0.5
+  },
+  {
+   "symbol": "PPL",
+   "ex_date": "2026-11-11",
+   "dps": 2.0
+  },
+  {
+   "symbol": "THCCL",
+   "ex_date": "2026-11-18",
+   "dps": 0.5
+  },
+  {
+   "symbol": "SNGP",
+   "ex_date": "2026-11-19",
+   "dps": 3.0
+  }
+ ]
+}
