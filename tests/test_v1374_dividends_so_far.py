@@ -1,5 +1,9 @@
 """Dividend So Far (FY) column + 3-Year Dividend History tab (v1.3.74).
 
+NOTE: the 3-Year Dividend History tab was REPLACED in v1.3.76 by the 3-Year
+Financial Announcements tab (test_v1376_fin_results.py). The Dividend So Far
+(FY) column tests below are unchanged; the history-tab tests were removed.
+
 - build_dividends_full.py computes dps_so_far (running DPS within a
   (symbol, financial year), ordered by announcement_date then ex-date) and
   yield_so_far_pct (running DPS / Price Before Ex, 2 dp, like yield_pct).
@@ -167,38 +171,45 @@ def test_three_year_window_counts():
 
 def test_version_bump_1374():
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.75"') == 6
+    assert main.count('"1.3.76"') == 6
     assert '"1.3.74"' not in main
     html = (STATIC / "index.html").read_text()
-    assert 'psx-build-version" content="1.3.75' in html
-    assert "Trading workspace · v1.3.75" in html
-    assert '<script src="/app.js?v=1.3.75"></script>' in html
-    for name in ("dividendsData1339.js", "dividends1339.js", "records1339.js"):
-        assert f'<script src="/{name}?v=1.3.74"></script>' in html, name
+    assert 'psx-build-version" content="1.3.76' in html
+    assert "Trading workspace · v1.3.76" in html
+    assert '<script src="/app.js?v=1.3.76"></script>' in html
+    # dividendsData1339.js is unchanged (1.3.74); dividends1339.js and
+    # records1339.js changed in v1.3.76 (the dividend-history tab was replaced).
+    assert '<script src="/dividendsData1339.js?v=1.3.74"></script>' in html
+    for name in ("dividends1339.js", "records1339.js"):
+        assert f'<script src="/{name}?v=1.3.76"></script>' in html, name
 
 
-def test_history_tab_wired_into_records():
+def test_history_tab_replaced_in_v1376():
+    # The 3-Year Dividend History tab was REPLACED in v1.3.76 by the 3-Year
+    # Financial Announcements tab (see test_v1376_fin_results.py). The
+    # Dividend So Far (FY) column itself is unchanged (Financials tab).
     records = (STATIC / "records1339.js").read_text()
-    assert "['divhistory','3-YearDividendHistory']" in records.replace(" ", "")
-    assert "s.tab==='divhistory'" in records
-    assert "renderDivHistory1339(container)" in records
+    assert "divhistory" not in records
+    assert "renderDivHistory1339" not in records
+    assert "finresults" in records
+    assert "renderFinResults1339" in records
     js = (STATIC / "dividends1339.js").read_text()
     for fragment in ("divHistory1339", "divHistoryWindow1339",
                      "divHistoryCompanies1339", "divHistorySet1339",
                      "divHistorySearch1339", "divHistorySort1339",
-                     "divHistoryDetail1339", "divhistory-search1339",
-                     "dividendsHeadsHtml1339", "dividendsRowHtml1339",
+                     "divHistoryDetail1339", "divhistory-search1339"):
+        assert fragment not in js, fragment
+    # the file notes the replacement (that mention is intentional)
+    assert "REPLACED in v1.3.76 by the 3-Year" in js
+    # the Financials shared builders and the So Far column are still here
+    for fragment in ("dividendsHeadsHtml1339", "dividendsRowHtml1339",
                      "dividendsDetailHtml1339", "dividendsSoFarCell1339",
                      "Dividend So Far (FY)", "Dividend So Far in FY",
-                     "2025 looks thin", "Jan–Oct 2025",
-                     "All companies", "3-Year Dividend History"):
+                     "Jan–Oct 2025"):
         assert fragment in js, fragment
-    # The history tab reuses the same data file — no second copy exists.
-    assert not (STATIC / "divHistoryData1339.js").exists()
     assert "DIVIDENDS_1339" in js
-    # Both tabs render through the shared builders.
     assert "dividendsHeadsHtml1339(s,'dividendsSort1339')" in js
-    assert "dividendsHeadsHtml1339(s,'divHistorySort1339')" in js
+    assert "dividendsHeadsHtml1339(s,'divHistorySort1339')" not in js
 
 
 def _run_renderers(tmp_path):
@@ -219,11 +230,7 @@ def _run_renderers(tmp_path):
         "eval(src+'\\n;renderDividends1339(container);outFin=container.innerHTML;');\n"
         "eval(src+'\\n;dividends1339.search=\"sngp\";renderDividends1339(container);outFinSngp=container.innerHTML;');\n"
         "eval(src+'\\n;dividendsDetail1339(\"SNGP\",\"2026-11-19\");outFinDetail=container.innerHTML;');\n"
-        "eval(src+'\\n;renderDivHistory1339(container);outHist=container.innerHTML;');\n"
-        "eval(src+'\\n;divHistory1339.company=\"PAKT\";renderDivHistory1339(container);outHistPakt=container.innerHTML;');\n"
-        "eval(src+'\\n;divHistory1339.year=\"2025\";renderDivHistory1339(container);outHist2025=container.innerHTML;');\n"
-        "eval(src+'\\n;divHistoryDetail1339(\"PAKT\",\"2026-11-06\");outHistDetail=container.innerHTML;');\n"
-        "console.log(JSON.stringify({outFin,outFinSngp,outFinDetail,outHist,outHistPakt,outHist2025,outHistDetail}));\n"
+        "console.log(JSON.stringify({outFin,outFinSngp,outFinDetail}));\n"
     )
     proc = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=30)
     assert proc.returncode == 0, proc.stderr
@@ -240,26 +247,5 @@ def test_renderer_output(tmp_path):
     # Detail card: the new row shows the same accumulated figure.
     assert "Dividend So Far in FY" in out["outFinDetail"]
     assert "Rs. 3.00 (Yield 3.17%)" in out["outFinDetail"]
-    # History tab: honest scope, counts and the 2025 gap in the intro.
-    assert "730 announcements · 261 companies" in out["outHist"]
-    assert "349 in 2024, 37 in 2025, 344 in 2026" in out["outHist"]
-    assert "Jan–Oct 2025" in out["outHist"]
-    assert "Page 1 of 15 · 730 matching announcements" in out["outHist"]
-    # Company dropdown lists every window company as "SYMBOL — Company Name".
-    assert "All companies" in out["outHist"]
-    assert "PAKT — Pakistan Tobacco Company Limited" in out["outHist"]
-    assert 'value="PAKT"' in out["outHist"]
-    # Selecting PAKT shows only its 9 window rows on one page — no
-    # Previous/Next controls (the pagination-hide rule).
-    assert "9 matching announcements" in out["outHistPakt"]
-    assert "Previous" not in out["outHistPakt"]
-    assert "Next" not in out["outHistPakt"]
-    assert "Page 1 of" not in out["outHistPakt"]
-    # Year filter 2025 shows the thin year: 37 announcements, one page.
-    assert "37 matching announcements" in out["outHist2025"]
-    assert "Previous" not in out["outHist2025"]
-    # History detail card is the same card, with the accumulated FY total:
-    # PAKT FY 2026-12-31 ends at 155.00 (Yield 10.27%).
-    assert "Dividend So Far in FY" in out["outHistDetail"]
-    assert "Rs. 155.00 (Yield 10.27%)" in out["outHistDetail"]
-    assert "Pakistan Tobacco Company Limited" in out["outHistDetail"]
+    # The history tab was replaced in v1.3.76 (see test_v1376_fin_results.py);
+    # the Financials tab still renders the So Far column and its detail card.
