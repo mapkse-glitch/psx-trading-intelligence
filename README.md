@@ -35,9 +35,9 @@ Market Performance · Reconciliation · Settings.
   = volume or value traded, colour = % change), Daily Summary, Symbol vs Index,
   Symbol Insights, Symbol Chart, High-Low analysis, Monthly Performance,
   Sector Performance Intelligence, Performance Comparison, Matching Rate.
-- **Records** — seven tabs: List of New High · Upper Cap & Lower Cap · Top
+- **Records** — eight tabs: List of New High · Upper Cap & Lower Cap · Top
   Symbol Volumes · Alphabetical Company Records · Company Name & Symbol
-  Changes · Split Shares · Financials. Search and year filters work as you
+  Changes · Split Shares · Financials · 3-Year Dividend History. Search and year filters work as you
   type; Previous/Next controls are hidden when the results fit on one page.
 - **Market Performance** — index and market statistics.
 - **Reconciliation, Settings, backups and cloud sync** — data-quality checks,
@@ -60,8 +60,14 @@ API call is needed to read them:
 - **Financials (dividends)** — 1,412 cash dividends, Dec 2021 – Nov 2026
   (`psx_app/static/dividendsData1339.js`). Verified against the PSX daily
   Announcement Sheet and the price deduction on each ex-date. DPS is
-  as-announced, not split-adjusted. Coverage gaps (Jan–Oct 2025 announcements
+  as-announced, not split-adjusted. The Dividend So Far (FY) column shows the
+  dividend per share announced so far in the same financial year, with its
+  yield. Coverage gaps (Jan–Oct 2025 announcements
   and three unread announcement sheets) are stated in the tab itself.
+- **3-Year Dividend History** — the same dividend data, announcements from
+  2024–2026 only (730 announcements across 261 companies), with a company
+  dropdown plus search and year filters. 2025 looks thin because Jan–Oct 2025
+  announcements have not been researched yet.
 
 Wherever a symbol is searched, the app also shows its previous symbol
 ("Previously traded as …") and its splits, with a link to the full change
