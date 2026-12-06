@@ -292,7 +292,7 @@ def test_tab_wired_into_records_and_index():
     # in this round — pins move only for files changed in the round).
     assert '<script src="/app.js?v=1.3.76"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.77"') == 6
+    assert main.count('"1.3.78"') == 6
     assert '"1.3.72"' not in main
 
 
