@@ -29,6 +29,7 @@ function abnormalRowHtml1377(r){
  return `<tr><td><b>${h(r.symbol)}</b><br><small class="muted">${h(r.company||'Company name unavailable')}</small></td><td class="num">${r.base==null?'Not available':`${fmtNum(r.base)}<br><small class="muted">${h(fmtDate(r.base_date))}</small>`}</td><td class="num">${abnormalRsCell1377(r.high,'pos')}</td><td>${abnormalDateCell1377(r.high_date)}</td><td class="num">${abnormalRsCell1377(r.gain_rs,'pos')}</td><td class="num">${abnormalPctCell1377(r.gain_pct)}</td><td class="num">${r.current==null?'Not available':`${fmtNum(r.current)}<br><small class="muted">${h(fmtDate(r.current_date))}</small>`}</td><td class="num">${r.below_high_rs==null?'Not available':`<span class="${r.below_high_rs>0?'neg':''}">${fmtNum(r.below_high_rs)}</span>`}</td><td class="num">${abnormalPctCell1377(r.below_high_pct)}</td><td class="num">${fmtInt(r.max_upper_streak)}</td><td class="num">${fmtInt(r.max_lower_streak)}</td><td>${h(r.qualified_by)}</td><td>${longest}</td></tr>`;
 }
 async function renderAbnormal1377(container,ticket){
+ ticket=ticket||beginViewRender(container);
  const s=abnormal1377;
  const current=()=>currentViewRender(container,ticket)&&state.market.tab==='abnormal';
  let html=marketTabs1321('abnormal');
