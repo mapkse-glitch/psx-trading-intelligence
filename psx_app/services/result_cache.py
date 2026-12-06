@@ -18,6 +18,7 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.account_service.AccountService.get_account_report': 'commission-pkr-v1',
     'psx_app.services.quick_view1343.QuickView.report': '1.3.70',
     'psx_app.services.heat_map1350.HeatMap.report': '1.3.52',
+    'psx_app.services.abnormal1377.Abnormal1377.report': '1.3.77',
     'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.53',
     'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.55',
     'psx_app.services.performance_comparison.PerformanceComparison.report': '1.3.39-ath',
