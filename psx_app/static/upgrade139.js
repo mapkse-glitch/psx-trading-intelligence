@@ -189,6 +189,7 @@ async function renderMarketView(container){
  try{
  if(m.tab==='quickView'){await renderQuickView1343(container,ticket);return;}
  if(m.tab==='heatMap'){await renderHeatMap1350(container,ticket);return;}
+ if(m.tab==='abnormal'){await renderAbnormal1377(container,ticket);return;}
  if(m.tab==='dailyVolumeIndex'){await renderDailyVolumeIndex1339(container,ticket);return;}
  if(m.tab==='sectorIntelligence'){await renderSectorIntelligence1336(container,ticket);return;}
  if(m.tab==='highLow'){await renderAnalytics1335(container,'high',ticket);return;}
