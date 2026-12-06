@@ -1455,6 +1455,17 @@ body{font-size:15px;line-height:1.5}
 .records-filters1379{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:12px 0}
 .records-filters1379 label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;font-weight:600;color:var(--text-muted)}
 .records-filters1379 label>input,.records-filters1379 label>select{height:44px;font-size:14px}
+
+/* v1.3.81: KSE 100 tab filter bar — one aligned row, same idiom as
+   .records-filters1379: the label text sits above each control and every
+   control (date input, search input, "Latest trading day" button) is the
+   same 44px height, so the row lines up instead of stacking raggedly.
+   Scoped to this tab only; the shared .si-search1336 bar used by the
+   other tabs is untouched. */
+.kse100-filters1381{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:12px 0}
+.kse100-filters1381 label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;font-weight:600;color:var(--text-muted)}
+.kse100-filters1381 label>input{height:44px;font-size:14px;border:1px solid var(--border-color);border-radius:6px;padding:10px 12px;background:var(--bg-card);color:var(--text-main);font:inherit;min-width:220px;max-width:100%}
+.kse100-filters1381 .btn{height:44px}
 .si-chartrows1336{max-height:480px;overflow-y:auto;overscroll-behavior:contain}
 
 /* Navigation and analytical alignment */
