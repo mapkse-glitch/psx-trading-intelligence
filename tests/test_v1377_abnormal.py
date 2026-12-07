@@ -192,12 +192,10 @@ def test_frontend_tab_filter_search_sort_and_rules():
                 "sortHead('max_streak'", "sortHead('gain_rs'", "sortHead('below_rs'"):
         assert key in js, key
     assert "sort:'gain_pct',direction:'desc'" in js
-    # The intro states the rules: base rule, Sunday, first high date,
-    # estimated locks, 3+ consecutive.
-    for fragment in ('last stored close on or before 1 Oct 2023',
-                     '1 Oct 2023 was a Sunday', 'first date is shown',
-                     'estimates, not official PSX', '3 or more consecutive'):
-        assert fragment in js, fragment
+    # The intro paragraph that used to state the rules (base rule,
+    # Sunday, first high date, estimated locks, 3+ consecutive) was
+    # removed in v1.3.84 — the tab is heading-only now. See
+    # test_abnormal_tab_has_no_intro_paragraph below.
     routes = (ROOT / 'psx_app' / 'upgrade_routes.py').read_text()
     assert "'/market/abnormal-behaviour'" in routes
     assert 'Abnormal1377' in routes
@@ -205,16 +203,33 @@ def test_frontend_tab_filter_search_sort_and_rules():
 
 def test_version_bump_1377():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.83"') == 6
+    assert main.count('"1.3.84"') == 6
     assert '"1.3.76"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.83' in html
-    assert 'Trading workspace · v1.3.83' in html
-    # app.js is unchanged this round, so its pin stays at 1.3.76.
-    assert '<script src="/app.js?v=1.3.83"></script>' in html
+    assert 'psx-build-version" content="1.3.84' in html
+    assert 'Trading workspace · v1.3.84' in html
+    # app.js changed in v1.3.84 (commission banner removed), so its pin
+    # moves to 1.3.84.
+    assert '<script src="/app.js?v=1.3.84"></script>' in html
     # upgrade139.js and market1321.js changed in v1.3.80 (KSE-100
     # contribution tab), so their pins move to 1.3.80; abnormal1377.js
-    # is unchanged, so its pin stays at 1.3.78.
+    # changed in v1.3.84 (intro paragraph removed), so its pin moves
+    # to 1.3.84.
     assert '<script src="/upgrade139.js?v=1.3.80"></script>' in html
     assert '<script src="/market1321.js?v=1.3.80"></script>' in html
-    assert '<script src="/abnormal1377.js?v=1.3.78"></script>' in html
+    assert '<script src="/abnormal1377.js?v=1.3.84"></script>' in html
+
+
+def test_abnormal_tab_has_no_intro_paragraph():
+    """v1.3.84: the Abnormal Behaviour tab is heading-only (standing
+    heading-only rule, as for Financials, Financial Announcements and
+    KSE-100). The intro/detail paragraph is gone; the heading, filter
+    bar, table and counts stay."""
+    js = (STATIC / 'abnormal1377.js').read_text()
+    assert 'Every equity symbol with a run of 3 or more' not in js
+    assert 'run of 3 or more consecutive estimated upper locks' not in js
+    assert 'Price Limit Checker rule' not in js
+    assert '<h3>Abnormal Behaviour</h3>' in js
+    assert 'Lock direction' in js
+    assert 'abnormal-search1377' in js
+    assert "aria-label=\"Abnormal behaviour\"" in js

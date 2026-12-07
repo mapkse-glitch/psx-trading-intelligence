@@ -171,12 +171,12 @@ def test_three_year_window_counts():
 
 def test_version_bump_1374():
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.83"') == 6
+    assert main.count('"1.3.84"') == 6
     assert '"1.3.74"' not in main
     html = (STATIC / "index.html").read_text()
-    assert 'psx-build-version" content="1.3.83' in html
-    assert "Trading workspace · v1.3.83" in html
-    assert '<script src="/app.js?v=1.3.83"></script>' in html
+    assert 'psx-build-version" content="1.3.84' in html
+    assert "Trading workspace · v1.3.84" in html
+    assert '<script src="/app.js?v=1.3.84"></script>' in html
     # dividendsData1339.js is unchanged (1.3.74); records1339.js changed in
     # v1.3.76 (the dividend-history tab was replaced); dividends1339.js
     # changed again in v1.3.79 (the Financials intro paragraph was removed).

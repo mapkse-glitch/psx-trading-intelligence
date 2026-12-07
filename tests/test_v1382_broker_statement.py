@@ -1,9 +1,15 @@
-"""Broker Statement tab (v1.3.82, revised v1.3.83): verified Sherman
+"""Broker Statement tab (v1.3.82, revised v1.3.83, revised v1.3.84): verified Sherman
 Securities statement dataset, per-date figures for both accounts, tab
 wiring, version pins. v1.3.83: the ledger card shows the statement Total as
 printed (the date-close figure is gone), Daily History has the 7 specified
 columns, the holdings table is symbol-only, and the futures table is the
-5-column Current / Previous / Difference layout."""
+5-column Current / Previous / Difference layout. v1.3.84: the account-page
+commission banner is removed, the Margin Excess card is gone, Withdrawals
+moves below Daily History, the futures table gains a Difference Amount
+column (Difference x Quantity) with a total, the holdings table is the
+5-column Closing Ready / Closing Future / Difference layout, the Abnormal
+Behaviour intro paragraph is removed, and the tab's tables use compact
+scoped styling."""
 import json
 import re
 import subprocess
@@ -173,28 +179,31 @@ def test_tab_wiring_both_accounts():
     assert "Broker Statement" in js
     for fragment in ("Ledger balance", "Total equity position", "CDC cost",
                      "Futures outstanding", "Hedge difference", "Day M2M",
-                     "Profit withheld", "Net worth", "Margin excess",
+                     "Profit withheld", "Net worth",
                      "CDC Holdings", "Futures (Hedge)", "Withdrawals",
                      "Daily History", "Fully hedged",
-                     "records-filters1379",
+                     "records-filters1379", "broker-stmt1384",
                      "CDC Balance", "Futures Outstanding",
                      "CDC − Futures Difference", "Equity Position",
-                     "Current Rate", "Previous Day Closing", "Difference (Rs)"):
+                     "Current Rate", "Previous Day Closing", "Difference (Rs)",
+                     "Difference Amount (Rs)",
+                     "Closing Ready (Rs)", "Closing Future (Rs)"):
         assert fragment in js, fragment
+    assert "Margin excess" not in js
     index = (STATIC / "index.html").read_text()
-    assert '<script src="/brokerStatementsData1382.js?v=1.3.83"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.83"></script>' in index
+    assert '<script src="/brokerStatementsData1382.js?v=1.3.84"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.84"></script>' in index
 
 
-def test_version_bump_1383():
+def test_version_bump_1384():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.83"') == 6
-    assert '"1.3.82"' not in main
-    assert 'psx-build-version" content="1.3.83' in html
-    assert "Trading workspace · v1.3.83" in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.83" />' in html
-    assert '<script src="/app.js?v=1.3.83"></script>' in html
+    assert main.count('"1.3.84"') == 6
+    assert '"1.3.83"' not in main
+    assert 'psx-build-version" content="1.3.84' in html
+    assert "Trading workspace · v1.3.84" in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.84" />' in html
+    assert '<script src="/app.js?v=1.3.84"></script>' in html
 
 
 # v1.3.83 verified figures: ledger Total as printed, CDC balance
@@ -226,24 +235,53 @@ LEDGER_CHANGE_1383 = {
     ("91269", "2026-12-07"): ("−728,736.45", "54.62%"),
     ("91404", "2026-12-07"): ("+2,491,059.61", "37.47%"),
 }
-# Futures table, 7 Dec: (contract, quantity, current rate,
-# previous-day closing, difference) — as rendered.
-FUTURES_1383_7DEC = {
-    "91269": [("MARI-DEC", "-500", "707.98", "723.65", "−15.67"),
-              ("NRL-DEC", "-9,500", "447.41", "454.84", "−7.43"),
-              ("OGDC-DECB", "-5,000", "298.30", "309.00", "−10.70"),
-              ("PPL-DECC", "-11,500", "211.27", "219.90", "−8.63"),
-              ("PRL-DEC", "-37,000", "79.78", "80.31", "−0.53"),
-              ("PSO-DECB", "-11,000", "354.63", "355.79", "−1.16"),
-              ("SAZEW-DECB", "-500", "1,419.91", "1,435.46", "−15.55"),
-              ("THCCL-DECB", "-13,000", "74.29", "75.00", "−0.71")],
-    "91404": [("DGKC-DECB", "-5,000", "199.34", "198.46", "+0.88"),
-              ("FCCL-DEC", "-24,000", "58.73", "58.63", "+0.10"),
-              ("NRL-DEC", "-5,500", "447.41", "454.84", "−7.43"),
-              ("PSO-DECB", "-10,500", "354.63", "355.79", "−1.16"),
-              ("THCCL-DECB", "-5,000", "74.29", "75.00", "−0.71"),
-              ("TRG-DEC", "-19,000", "54.12", "55.09", "−0.97")],
+# Holdings table, 7 Dec (v1.3.84): (symbol, quantity, closing ready,
+# closing future, difference) — as rendered. Ready closes are the
+# holdings' Closing; futures closes are the matched contract's close.
+HOLDINGS_1384_7DEC = {
+    "91269": [("MARI", "500", "703.73", "707.98", "−4.25"),
+              ("NRL", "9,500", "444.46", "447.41", "−2.95"),
+              ("OGDC", "5,000", "296.62", "298.30", "−1.68"),
+              ("PPL", "11,500", "210.23", "211.27", "−1.04"),
+              ("PRL", "37,000", "79.28", "79.78", "−0.50"),
+              ("PSO", "11,000", "352.03", "354.63", "−2.60"),
+              ("SAZEW", "500", "1,408.62", "1,419.91", "−11.29"),
+              ("THCCL", "13,000", "73.58", "74.29", "−0.71")],
+    "91404": [("DGKC", "5,000", "197.95", "199.34", "−1.39"),
+              ("FCCL", "24,000", "58.35", "58.73", "−0.38"),
+              ("NRL", "5,500", "444.46", "447.41", "−2.95"),
+              ("PSO", "10,500", "352.03", "354.63", "−2.60"),
+              ("THCCL", "5,000", "73.58", "74.29", "−0.71"),
+              ("TRG", "19,000", "53.76", "54.12", "−0.36")],
 }
+# Futures table, 7 Dec (v1.3.84): (contract, quantity, current rate,
+# previous-day closing, difference, difference amount = difference x
+# quantity using the displayed signed quantity). Totals: 91269 +280,540,
+# 91404 +68,225 — equal in magnitude and opposite in sign to the
+# broker confirmation's 7 Dec F-Mtm total for 91404 (−68,225), because
+# the broker's F-Mtm is (previous − current) x signed quantity.
+FUTURES_1384_7DEC = {
+    "91269": [("MARI-DEC", "-500", "707.98", "723.65", "−15.67", "7,835.00"),
+              ("NRL-DEC", "-9,500", "447.41", "454.84", "−7.43", "70,585.00"),
+              ("OGDC-DECB", "-5,000", "298.30", "309.00", "−10.70", "53,500.00"),
+              ("PPL-DECC", "-11,500", "211.27", "219.90", "−8.63", "99,245.00"),
+              ("PRL-DEC", "-37,000", "79.78", "80.31", "−0.53", "19,610.00"),
+              ("PSO-DECB", "-11,000", "354.63", "355.79", "−1.16", "12,760.00"),
+              ("SAZEW-DECB", "-500", "1,419.91", "1,435.46", "−15.55", "7,775.00"),
+              ("THCCL-DECB", "-13,000", "74.29", "75.00", "−0.71", "9,230.00")],
+    "91404": [("DGKC-DECB", "-5,000", "199.34", "198.46", "+0.88", "-4,400.00"),
+              ("FCCL-DEC", "-24,000", "58.73", "58.63", "+0.10", "-2,400.00"),
+              ("NRL-DEC", "-5,500", "447.41", "454.84", "−7.43", "40,865.00"),
+              ("PSO-DECB", "-10,500", "354.63", "355.79", "−1.16", "12,180.00"),
+              ("THCCL-DECB", "-5,000", "74.29", "75.00", "−0.71", "3,550.00"),
+              ("TRG-DEC", "-19,000", "54.12", "55.09", "−0.97", "18,430.00")],
+}
+FUTURES_1384_7DEC_TOTAL = {"91269": ("-88,000", "280,540.00"),
+                           "91404": ("-69,000", "68,225.00")}
+# 1 Dec has no previous statement: Previous Day Closing, Difference and
+# Difference Amount all show Not available — 3 per contract, plus 1 in
+# the totals row for the Difference Amount total.
+FUTURES_1384_1DEC_NA = {"91269": 25, "91404": 22}
 
 
 def _extract_fn(src, name):
@@ -321,7 +359,7 @@ def test_history_table_seven_columns(tmp_path):
                 pos = nxt
 
 
-def test_holdings_table_has_no_company_names(tmp_path):
+def test_holdings_table_five_columns_no_company_names(tmp_path):
     shipped = _load_data_file()
     companies = {h["c"] for a in shipped.values()
                  for d in a["dates"] for h in d["holdings"]}
@@ -330,36 +368,79 @@ def test_holdings_table_has_no_company_names(tmp_path):
         html = _render_tab(acct, "2026-12-07", tmp_path)
         hold = _section(html, "CDC Holdings")
         headers = re.findall(r"<th[^>]*>([^<]+)</th>", hold)
-        assert headers == ["Symbol", "Quantity", "Avg Rate (Rs)", "Cost (Rs)",
-                           "Closing (Rs)", "Market Value (Rs)", "M2M P/L (Rs)"], acct
+        assert headers == ["Symbol", "Quantity", "Closing Ready (Rs)",
+                           "Closing Future (Rs)", "Difference (Rs)"], acct
         assert "<th>Company</th>" not in hold
+        for removed in ("Avg Rate", "Cost (Rs)", "Market Value (Rs)",
+                        "M2M P/L (Rs)"):
+            assert removed not in hold, (acct, removed)
+        rows = [r for r in hold.split("<tr>") if "<b>" in r and "Total" not in r]
+        assert len(rows) == len(HOLDINGS_1384_7DEC[acct]), acct
+        for (sym, qty, ready, fut, diff), row in zip(HOLDINGS_1384_7DEC[acct], rows):
+            assert f">{sym}<" in row, (acct, sym)
+            for value in (qty, ready, fut, diff):
+                assert value in row, (acct, sym, value)
+        total_qty = "88,000" if acct == "91269" else "69,000"
+        assert (f"<td><b>Total</b></td><td class=\"num\"><b>{total_qty}</b></td>"
+                "<td class=\"num\"></td><td class=\"num\"></td>"
+                "<td class=\"num\"></td>") in hold, acct
         for name in companies:
             assert name not in html, (acct, name)
 
 
-def test_futures_table_five_columns(tmp_path):
+def test_futures_table_six_columns_with_difference_amount(tmp_path):
     for acct in ("91269", "91404"):
         html = _render_tab(acct, "2026-12-07", tmp_path)
         fut = _section(html, "Futures (Hedge)")
         headers = re.findall(r"<th[^>]*>([^<]+)</th>", fut)
         assert headers == ["Contract", "Quantity", "Current Rate (Rs)",
-                           "Previous Day Closing (Rs)", "Difference (Rs)"], acct
+                           "Previous Day Closing (Rs)", "Difference (Rs)",
+                           "Difference Amount (Rs)"], acct
         for removed in ("Avg Rate", "Outstanding Amt", "P/L (Rs)", "Hedge diff"):
             assert removed not in fut, (acct, removed)
         rows = [r for r in fut.split("<tr>") if "<b>" in r and "Total" not in r]
-        assert len(rows) == len(FUTURES_1383_7DEC[acct]), acct
-        for (ct, qty, cur, prev, diff), row in zip(FUTURES_1383_7DEC[acct], rows):
+        assert len(rows) == len(FUTURES_1384_7DEC[acct]), acct
+        for (ct, qty, cur, prev, diff, amt), row in zip(FUTURES_1384_7DEC[acct], rows):
             assert f">{ct}<" in row, (acct, ct)
-            for value in (qty, cur, prev, diff):
+            for value in (qty, cur, prev, diff, amt):
                 assert value in row, (acct, ct, value)
-        total_qty = "-88,000" if acct == "91269" else "-69,000"
+        total_qty, total_amt = FUTURES_1384_7DEC_TOTAL[acct]
         assert (f"<td><b>Total</b></td><td class=\"num\"><b>{total_qty}</b></td>"
                 "<td class=\"num\"></td><td class=\"num\"></td>"
-                "<td class=\"num\"></td>") in fut, acct
-    # 1 Dec has no previous statement: both rate columns show Not available.
-    html = _render_tab("91269", "2026-12-01", tmp_path)
-    fut = _section(html, "Futures (Hedge)")
-    assert fut.count("Not available") == 16
+                "<td class=\"num\"></td>"
+                f"<td class=\"num\"><b>{total_amt}</b></td>") in fut, acct
+    # 1 Dec has no previous statement: Previous Day Closing, Difference
+    # and Difference Amount all show Not available (3 per contract,
+    # plus 1 in the totals row).
+    for acct, count in FUTURES_1384_1DEC_NA.items():
+        html = _render_tab(acct, "2026-12-01", tmp_path)
+        fut = _section(html, "Futures (Hedge)")
+        assert fut.count("Not available") == count, acct
+
+
+def test_margin_excess_card_removed_and_section_order(tmp_path):
+    for acct in ("91269", "91404"):
+        html = _render_tab(acct, "2026-12-07", tmp_path)
+        assert "Margin excess" not in html, acct
+        assert "margin_excess" not in html, acct
+        assert "Net worth" in html, acct
+        assert "broker-stmt1384" in html, acct
+        assert html.index("Daily History") < html.index("Withdrawals — all dates"), acct
+        assert len(re.findall(r"kpi-box", html)) == 8, acct
+    css = (STATIC / "styles.css").read_text()
+    assert ".broker-stmt1384 .data-table th" in css
+    assert ".broker-stmt1384 .data-table td" in css
+
+
+def test_commission_banner_removed_from_account_page():
+    app = (STATIC / "app.js").read_text()
+    # The banner that used to sit at the top of the account performance
+    # pages (v1.3.83) is gone.
+    assert "Some historical amounts were preserved because the original executions" not in app
+    assert "See Data Checks &amp; Audit.</div>" not in app
+    # The Overview account card keeps its own shorter notice (guard for
+    # test_v1375_overview_mtd.py, which asserts it is still shown).
+    assert "Commission review required; totals may include unverified historical charges." in app
 
 
 def test_cdc_minus_futures_readds():
