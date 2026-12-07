@@ -98,3 +98,31 @@ def test_data_read_verifies_its_own_worker_and_clears_cached_analytics(monkeypat
         client.get('/api/data-dates')
         assert len(calls)==1  # Same worker uses the shared metadata TTL.
         main._READ_FRESHNESS.clear()
+
+
+def test_first_freshness_observation_is_not_a_change(monkeypatch):
+    # v1.3.85 cold-worker false positive: with no stored snapshot id the first
+    # api_system_freshness call must report changed: false and store the id
+    # as the baseline, even though the id differs from "nothing". A later
+    # call must report changed: true only when the id actually moved, and
+    # changed: false again when it is unchanged. force=true bypasses the
+    # 30s shared-metadata cache so each call re-runs the comparison.
+    import psx_app.main as main
+    from fastapi.testclient import TestClient
+    snapshots = {'current': 'rev-1'}
+    def fake_freshness(db_path):
+        return {'status': 'CURRENT', 'changed': False, 'snapshot_id': snapshots['current']}
+    with TestClient(main.app) as client:
+        monkeypatch.setattr(main, 'check_cloud_freshness', fake_freshness)
+        main._READ_FRESHNESS.clear()
+        first = client.get('/api/system/freshness?force=true')
+        assert first.status_code == 200
+        assert first.json()['changed'] is False
+        assert main._READ_FRESHNESS['result']['snapshot_id'] == 'rev-1'
+        snapshots['current'] = 'rev-2'
+        second = client.get('/api/system/freshness?force=true')
+        assert second.json()['changed'] is True
+        assert main._READ_FRESHNESS['result']['snapshot_id'] == 'rev-2'
+        third = client.get('/api/system/freshness?force=true')
+        assert third.json()['changed'] is False
+        main._READ_FRESHNESS.clear()

@@ -90,18 +90,18 @@ def test_finresults_intro_removed_heading_and_controls_kept():
 def test_version_bump_1379():
     main = (ROOT / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.84"') == 6
+    assert main.count('"1.3.85"') == 6
     assert '"1.3.78"' not in main
-    assert 'psx-build-version" content="1.3.84' in html
-    assert "Trading workspace · v1.3.84" in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.84" />' in html
+    assert 'psx-build-version" content="1.3.85' in html
+    assert "Trading workspace · v1.3.85" in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.85" />' in html
     assert '<script src="/market1321.js?v=1.3.80"></script>' in html
     assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
     assert '<script src="/finResults1339.js?v=1.3.79"></script>' in html
     # Unchanged files keep their pins; app.js and abnormal1377.js
-    # changed in v1.3.84, so their pins move to 1.3.84.
-    assert '<script src="/abnormal1377.js?v=1.3.84"></script>' in html
-    assert '<script src="/app.js?v=1.3.84"></script>' in html
+    # changed in v1.3.84, so their pins move to 1.3.85.
+    assert '<script src="/abnormal1377.js?v=1.3.85"></script>' in html
+    assert '<script src="/app.js?v=1.3.85"></script>' in html
 
 
 # --- v1.3.79 refinements: no Company column in the tables, aligned filters ---

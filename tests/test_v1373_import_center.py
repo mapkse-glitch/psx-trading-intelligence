@@ -317,7 +317,7 @@ def test_refresh_guards_pause_during_upload():
         "  stateInit: src.includes('uploadInFlight: false,'),\n"
         "  setTrue: src.includes('state.uploadInFlight = true;'),\n"
         "  clearFinally: src.includes('state.uploadInFlight = false;'),\n"
-        "  intervalGuard: /setInterval\\(\\(\\) => \\{ if \\(!document\\.hidden && !state\\.commitInFlight && !state\\.stagedBatch && !state\\.uploadInFlight\\) refreshIfCloudChanged\\(\\); \\}, 60000\\)/.test(src),\n"
+        "  intervalGuard: /setInterval\\(\\(\\) => \\{ if \\(!document\\.hidden && !state\\.commitInFlight && !state\\.stagedBatch && !state\\.uploadInFlight\\) refreshIfCloudChanged\\(\\); \\}, 300000\\)/.test(src),\n"
         "  visibilityGuard: /visibilitychange.*!state\\.uploadInFlight/.test(src),\n"
         "  refreshGuard: /result\\.browserChanged && !state\\.commitInFlight && !state\\.stagedBatch && !state\\.uploadInFlight/.test(src),\n"
         "  deleteButton: src.includes(\"deleteCommittedBatch('${b.batch_uuid}'\"),\n"
@@ -329,11 +329,42 @@ def test_refresh_guards_pause_during_upload():
                    'deleteButton': True, 'deleteEndpoint': True}
 
 
+def test_automatic_refresh_is_silent_and_date_gated():
+    # v1.3.85: the automatic refresh must not toast and must only re-render
+    # the visible view when that view's key date (same mapping as
+    # renderLatestBadge) actually moved between two /api/data-dates reads.
+    # The user-initiated refreshCurrentView keeps its own toast.
+    out = _node(
+        "const fs=require('node:fs');\n"
+        "const src=fs.readFileSync(" + json.dumps(str(STATIC / 'app.js')) + ",'utf8');\n"
+        "function fnBody(name){const s=src.indexOf('async function '+name+'() {');if(s<0)return null;let i=src.indexOf('{',s),d=0;for(;i<src.length;i++){const c=src[i];if(c==='{')d++;else if(c==='}'){d--;if(d===0)return src.slice(s,i+1);}}return null;}\n"
+        "const auto=fnBody('refreshIfCloudChanged');\n"
+        "const manual=fnBody('refreshCurrentView');\n"
+        "const badge=src.slice(src.indexOf('async function renderLatestBadge'),src.indexOf('async function verifyWorkspaceFreshness'));\n"
+        "const mapRe=/\\{top5:'top5'[^}]*\\}/;\n"
+        "const autoMap=auto&&auto.match(mapRe),badgeMap=badge&&badge.match(mapRe);\n"
+        "const datesIdx=auto?auto.indexOf(\"apiGet('/api/data-dates'\"):-1;\n"
+        "const clearIdx=auto?auto.indexOf('clearClientCache()'):-1;\n"
+        "console.log(JSON.stringify({\n"
+        "  autoFound: !!auto,\n"
+        "  autoNoToast: !!auto && !auto.includes('showToast'),\n"
+        "  manualHasToast: !!manual && manual.includes('showToast'),\n"
+        "  autoToastGone: !src.includes('Cloud data changed. Dates and analysis were refreshed'),\n"
+        "  dateGateBeforeClear: datesIdx>=0 && clearIdx>datesIdx,\n"
+        "  viewKeyCompared: !!auto && auto.includes('beforeKeyDate !== afterDates[key]'),\n"
+        "  mappingMatchesBadge: !!autoMap && !!badgeMap && autoMap[0]===badgeMap[0],\n"
+        "}));\n"
+    )
+    assert out == {'autoFound': True, 'autoNoToast': True, 'manualHasToast': True,
+                   'autoToastGone': True, 'dateGateBeforeClear': True,
+                   'viewKeyCompared': True, 'mappingMatchesBadge': True}
+
+
 def test_version_pins_1373():
     main = (ROOT / 'psx_app/main.py').read_text()
-    assert main.count('"1.3.84"') == 6
+    assert main.count('"1.3.85"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.84' in html
-    assert 'Trading workspace · v1.3.84' in html
-    assert '<script src="/app.js?v=1.3.84"></script>' in html
+    assert 'psx-build-version" content="1.3.85' in html
+    assert 'Trading workspace · v1.3.85' in html
+    assert '<script src="/app.js?v=1.3.85"></script>' in html
     assert '<script src="/quickView1343.js?v=1.3.72"></script>' in html  # untouched this round
