@@ -1291,6 +1291,7 @@ async function renderAccountView(container, accountId) {
     ["symbol_perf", `Symbol Performance (${rep.symbol_performance.length})`],
     ["trade_log", `Trade Log (${rep.trade_log.length})`],
     ["data_checks", "Data Checks & Audit"],
+    ["broker_statement", "Broker Statement"],
   ];
 
   let bodyHtml = "";
@@ -1788,6 +1789,8 @@ async function renderAccountView(container, accountId) {
         </div>
       </div>
     `;
+  } else if (activeTab === "broker_statement") {
+    bodyHtml = renderBrokerStatement1382(accountId);
   }
 
   if (!currentViewRender(container, ticket)) return;
