@@ -117,4 +117,14 @@ def detect_file_type(file_path: Path, original_filename: Optional[str] = None) -
             return {"file_type": "SECTOR_REFERENCE", "module": "REFERENCE", "filename": fname, "sheets": sheets}
         return {"file_type": "CUSTOM_XLSX", "module": "CUSTOM", "filename": fname, "sheets": sheets}
 
+    if lower.endswith(".pdf"):
+        try:
+            from psx_app.parsers.broker_statement_parser import looks_like_sherman_statement
+            if looks_like_sherman_statement(file_path.read_bytes()):
+                return {"file_type": "BROKER_STATEMENT_PDF", "module": "MODULE_B",
+                        "filename": fname}
+        except Exception as e:
+            return {"file_type": "UNKNOWN", "filename": fname, "error": str(e)}
+        return {"file_type": "UNKNOWN", "module": "UNKNOWN", "filename": fname}
+
     return {"file_type": "UNKNOWN", "module": "UNKNOWN", "filename": fname}
