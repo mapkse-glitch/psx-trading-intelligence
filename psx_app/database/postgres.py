@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from psx_app.database.availability import DatabaseUnavailable, safe_failure
 from psx_app.database.turso import Row
 
-SCHEMA_VERSION = '1.3.15'
+SCHEMA_VERSION = '1.3.16'
 _READY = False
 _READY_LOCK = threading.Lock()
 _SLOTS = threading.BoundedSemaphore(2)  # process-local ceiling, NOT a global pool

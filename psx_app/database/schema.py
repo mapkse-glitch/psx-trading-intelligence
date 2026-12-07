@@ -86,6 +86,30 @@ CREATE TABLE IF NOT EXISTS audit_events (
     created_at TEXT NOT NULL
 );
 
+-- Broker statements (v1.3.85): one row per account per statement date.
+-- The payload is one tab-shape date entry (same shape as the baked
+-- brokerStatementsData1382.js file); the scalar columns are the figures
+-- the tab and the import preview read without parsing the payload.
+-- Re-uploading the same account + date upserts the row (latest-file-wins).
+CREATE TABLE IF NOT EXISTS broker_statements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id TEXT NOT NULL,
+    statement_date TEXT NOT NULL,
+    account_name TEXT,
+    cdc_id TEXT,
+    ledger_total REAL NOT NULL,
+    ledger_total_side TEXT NOT NULL,
+    net_worth REAL,
+    profit_withheld REAL,
+    payload_json TEXT NOT NULL,
+    source_filename TEXT,
+    source_file_id INTEGER,
+    batch_id INTEGER,
+    imported_at TEXT NOT NULL,
+    UNIQUE(account_id, statement_date)
+);
+CREATE INDEX IF NOT EXISTS idx_broker_stmt_acct_date ON broker_statements(account_id, statement_date);
+
 CREATE TABLE IF NOT EXISTS app_settings (
     key TEXT PRIMARY KEY,
     value_json TEXT NOT NULL,

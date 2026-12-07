@@ -172,6 +172,16 @@ def initialize():
         for statement in DDL_STATEMENTS.split('CREATE TABLE IF NOT EXISTS source_files',1)[0].split(';'):
             if 'CREATE TABLE' in statement or 'CREATE INDEX' in statement:
                 c.execute(statement.strip())
+        # broker_statements sits after source_files in the DDL, so the
+        # slice above misses it; create it (and only it) explicitly (v1.3.85).
+        import re as _re
+        for statement in _re.findall(
+                r"CREATE TABLE IF NOT EXISTS broker_statements \(.*?\);\s*"
+                r"CREATE INDEX IF NOT EXISTS idx_broker_stmt_acct_date.*?;",
+                DDL_STATEMENTS, flags=_re.DOTALL):
+            for part in statement.split(';'):
+                if part.strip():
+                    c.execute(part.strip())
         c.commit()
 
 
