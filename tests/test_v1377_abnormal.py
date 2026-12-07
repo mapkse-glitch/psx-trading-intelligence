@@ -205,13 +205,13 @@ def test_frontend_tab_filter_search_sort_and_rules():
 
 def test_version_bump_1377():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.81"') == 6
+    assert main.count('"1.3.82"') == 6
     assert '"1.3.76"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.81' in html
-    assert 'Trading workspace · v1.3.81' in html
+    assert 'psx-build-version" content="1.3.82' in html
+    assert 'Trading workspace · v1.3.82' in html
     # app.js is unchanged this round, so its pin stays at 1.3.76.
-    assert '<script src="/app.js?v=1.3.76"></script>' in html
+    assert '<script src="/app.js?v=1.3.82"></script>' in html
     # upgrade139.js and market1321.js changed in v1.3.80 (KSE-100
     # contribution tab), so their pins move to 1.3.80; abnormal1377.js
     # is unchanged, so its pin stays at 1.3.78.
