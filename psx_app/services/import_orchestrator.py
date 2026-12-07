@@ -192,6 +192,7 @@ class ImportOrchestrator:
             f_symbols: List[str] = []
             f_issues: List[Dict[str, Any]] = []
             parsed_payload: Dict[str, Any] = {}
+            broker_summary: Optional[Dict[str, Any]] = None
 
             if ftype == "TOP5_TXT":
                 res = parse_top5_txt(fbytes.decode("utf-8-sig", errors="replace"), fname)
@@ -340,6 +341,72 @@ class ImportOrchestrator:
                 except ValueError as exc:
                     f_issues.append(dict(severity="ERROR", issue_type="INVALID_REFERENCE", message=str(exc)))
 
+            elif ftype == "BROKER_STATEMENT_PDF":
+                # Sherman 'Client Detail' statement PDF (v1.3.85): parsed
+                # server-side, validated strictly, and refused (zero
+                # accepted rows) when any figure does not re-add -- the
+                # commit below then refuses the batch, exactly as it
+                # refuses files with no importable rows.
+                from psx_app.parsers.broker_statement_parser import (
+                    parse_statement_pdf, validation_errors as _bs_errors)
+                from psx_app.services.broker_statement_service import (
+                    BrokerStatementService as _BsSvc, record_to_tab_date as _bs_tab)
+                f_rows_read = 1
+                try:
+                    _record = parse_statement_pdf(fbytes, fname)
+                    _verr = _bs_errors(_record)
+                except ValueError as exc:
+                    f_issues.append({"severity": "ERROR",
+                                     "issue_type": "BROKER_STATEMENT_UNREADABLE",
+                                     "message": str(exc)})
+                    f_rejected = 1
+                else:
+                    if _verr:
+                        for _msg in _verr:
+                            f_issues.append({"severity": "ERROR",
+                                             "issue_type": "BROKER_STATEMENT_VALIDATION",
+                                             "message": f"Statement does not re-add -- {_msg}. "
+                                                        "Not imported; check the PDF."})
+                        f_rejected = 1
+                    else:
+                        _tab = _bs_tab(_record)
+                        f_accepted = 1
+                        f_dates = [_record["statement_date"]]
+                        f_accounts = [_record["account_id"]]
+                        _stored = _BsSvc(self.db_path).get_stored(
+                            _record["account_id"], _record["statement_date"])
+                        if _stored is None:
+                            f_new = 1
+                            _action = "NEW"
+                        elif json.loads(_stored["payload_json"]) == _tab:
+                            f_dups = 1
+                            _action = "DUPLICATE"
+                        else:
+                            f_revs = 1
+                            _action = "REVISION"
+                        parsed_payload = {
+                            "broker_statement": _tab,
+                            "account_id": _record["account_id"],
+                            "account_name": _record["account_name"],
+                            "cdc_id": _record["cdc_id"],
+                        }
+                        broker_summary = {
+                            "account_id": _record["account_id"],
+                            "account_name": _record["account_name"],
+                            "statement_date": _record["statement_date"],
+                            "ledger_total": _record["ledger_total"]["balance_signed"],
+                            "ledger_total_side": _record["ledger_total"]["balance_side"],
+                            "holdings_count": len(_record["holdings"]),
+                            "holdings_qty": _record["holdings_total"]["qty"],
+                            "futures_count": len(_record["futures"]),
+                            "net_worth": _record["footer"]["net_worth"],
+                            "withheld": _record["footer"]["profit_withheld"],
+                            "withdrawals_count": len(_record["withdrawals"]),
+                            "withdrawals_total": round(sum(
+                                w["amount"] for w in _record["withdrawals"]), 2),
+                            "action": _action,
+                        }
+
             else:
                 f_issues.append({
                     "severity": "WARNING",
@@ -383,6 +450,8 @@ class ImportOrchestrator:
                 "rows_rejected": f_rejected,
                 "issues": f_issues,
             }
+            if broker_summary:
+                preview_entry["broker_statement"] = broker_summary
             file_previews.append(preview_entry)
             staged_items.append({
                 "meta": preview_entry,
@@ -649,6 +718,24 @@ class ImportOrchestrator:
                             actual_revs += 1
                         else:
                             actual_dups += 1
+
+                # 0. Broker statement PDF (v1.3.85): upsert one row per
+                # (account, statement date). Latest-file-wins: a re-upload
+                # replaces the stored statement and logs the old payload
+                # to source_revisions; an identical re-upload counts as a
+                # duplicate and writes nothing.
+                if "broker_statement" in payload:
+                    from psx_app.services.broker_statement_service import BrokerStatementService
+                    _action, _old = BrokerStatementService(self.db_path).upsert_statement(
+                        conn, payload["broker_statement"], payload["account_id"],
+                        payload["account_name"], payload["cdc_id"],
+                        meta["filename"], sf_id, batch_id, now)
+                    if _action == "inserted":
+                        actual_new += 1
+                    elif _action == "revised":
+                        actual_revs += 1
+                    else:
+                        actual_dups += 1
 
                 # 1. Top 5 records
                 if "top5" in payload:
@@ -1107,6 +1194,7 @@ class ImportOrchestrator:
         ("futures_ohlcv", "futures rows"),
         ("index_ohlcv", "index rows"),
         ("top5_volume_records", "Top 5 rows"),
+        ("broker_statements", "broker statements"),
     )
     DELETE_WINDOW_HOURS = 48
 
