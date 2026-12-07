@@ -9,10 +9,16 @@
    ledger balance, CDC balance, futures outstanding, the CDC − futures
    difference, equity position (Net Worth of Client as printed) and profit
    withheld per date. The holdings table shows symbols only (no company
-   names), matching the Financials and Financial Announcements tables.
+   names), matching the Financials and Financial Announcements tables:
+   Symbol, Quantity, Closing Ready, Closing Future (the futures contract
+   for that symbol, matched by stripping the -DEC/-DECB/-DECC suffix)
+   and their Difference (Ready − Future).
    The futures table shows Contract, Quantity, Current Rate, Previous Day
-   Closing and their Difference per contract (a contract missing on the
-   previous statement date shows Not available for that column). */
+   Closing, their Difference per contract and the Difference Amount
+   (Difference × Quantity, using the displayed signed quantity) with a
+   totals row (a contract missing on the previous statement date shows
+   Not available for those columns). The tab's tables use the compact
+   .broker-stmt1384 styling so they fit the page width. */
 const brokerStmt1382={ "91404":{date:""}, "91269":{date:""} };
 function brokerStmtDate1382(accountId,value){brokerStmt1382[accountId].date=value;renderAccountView(document.getElementById('viewContainer'),accountId);}
 function brokerStmtLatest1382(accountId){brokerStmt1382[accountId].date='';renderAccountView(document.getElementById('viewContainer'),accountId);}
@@ -36,15 +42,26 @@ function renderBrokerStatement1382(accountId){
  const hedgeOk=sel.futures.every(f=>f.diff===0);
  const hedgeTotal=sel.futures.reduce((s,f)=>s+(f.diff||0),0);
  const options=[...dates].reverse().map(d=>`<option value="${d.date}"${d.date===sel.date?' selected':''}>${fmtDate(d.date)}</option>`).join('');
- const holdRows=sel.holdings.map(r=>`<tr><td><b>${escapeHtml(r.s)}</b></td><td class="num">${fmtInt(r.q)}</td><td class="num">${fmtNum(r.avg)}</td><td class="num">${fmtNum(r.cost)}</td><td class="num">${fmtNum(r.close)}</td><td class="num">${fmtNum(r.mv)}</td><td class="num ${pnlClass(r.m2m)}">${fmtNum(r.m2m)}</td></tr>`).join('');
+ const futBySymbol={};
+ sel.futures.forEach(f=>{futBySymbol[f.ct.replace(/-DEC[BC]?$/,'')]=f;});
+ const holdRows=sel.holdings.map(r=>{
+   const f=futBySymbol[r.s];
+   const diff=f?r.close-f.close:null;
+   const diffTxt=diff==null?'Not available':(diff>0?'+':diff<0?'\u2212':'')+fmtNum(Math.abs(diff));
+   return `<tr><td><b>${escapeHtml(r.s)}</b></td><td class="num">${fmtInt(r.q)}</td><td class="num">${fmtNum(r.close)}</td><td class="num">${f?fmtNum(f.close):'Not available'}</td><td class="num ${pnlClass(diff)}">${diffTxt}</td></tr>`;
+ }).join('');
  const prevFut={};
  (prev?prev.futures:[]).forEach(f=>{prevFut[f.ct]=f;});
  const futRows=sel.futures.map(f=>{
    const pf=prevFut[f.ct];
    const diff=pf?f.close-pf.close:null;
    const diffTxt=diff==null?'Not available':(diff>0?'+':diff<0?'\u2212':'')+fmtNum(Math.abs(diff));
-   return `<tr><td><b>${escapeHtml(f.ct)}</b></td><td class="num">${fmtInt(f.q)}</td><td class="num">${fmtNum(f.close)}</td><td class="num">${pf?fmtNum(pf.close):'Not available'}</td><td class="num ${pnlClass(diff)}">${diffTxt}</td></tr>`;
+   const amt=diff==null?null:Math.round(diff*f.q*100)/100;
+   const amtTxt=amt==null?'Not available':fmtNum(amt);
+   return `<tr><td><b>${escapeHtml(f.ct)}</b></td><td class="num">${fmtInt(f.q)}</td><td class="num">${fmtNum(f.close)}</td><td class="num">${pf?fmtNum(pf.close):'Not available'}</td><td class="num ${pnlClass(diff)}">${diffTxt}</td><td class="num ${pnlClass(amt)}">${amtTxt}</td></tr>`;
  }).join('');
+ const futAmtAny=sel.futures.some(f=>prevFut[f.ct]);
+ const futAmtTotal=sel.futures.reduce((s,f)=>{const pf=prevFut[f.ct];return s+(pf?Math.round((f.close-pf.close)*f.q*100)/100:0);},0);
  const wdRows=allWd.map(w=>`<tr><td>${fmtDate(w.date)}</td><td class="num">${fmtNum(w.amount)}</td><td>${escapeHtml(w.cheque||'Not available')}</td><td>${escapeHtml(w.narration)}</td></tr>`).join('');
  const wdTotal=allWd.reduce((s,w)=>s+(w.amount||0),0);
  const histRows=dates.map(d=>{
@@ -53,6 +70,7 @@ function renderBrokerStatement1382(accountId){
    return `<tr><td><button class="text-button" onclick="brokerStmtDate1382('${escapeHtml(accountId)}','${d.date}')">${fmtDate(d.date)}</button>${mark}</td><td class="num">${brokerStmtSigned1382(d.ledger_total,d.ledger_total_side)}</td><td class="num">${fmtNum(d.holdings_total.mv)}</td><td class="num">${fmtNum(d.futures_total.out)}</td><td class="num ${pnlClass(cdcFut)}">${fmtNum(cdcFut)}</td><td class="num ${pnlClass(d.net_worth)}">${fmtNum(d.net_worth)}</td><td class="num">${fmtNum(d.withheld)}</td></tr>`;
  }).join('');
  return `
+  <div class="broker-stmt1384">
   <div class="records-filters1379">
     <label>Statement date
       <select onchange="brokerStmtDate1382('${escapeHtml(accountId)}',this.value)" aria-label="Statement date">${options}</select>
@@ -69,13 +87,12 @@ function renderBrokerStatement1382(accountId){
     <div class="kpi-box"><div class="kpi-label">Day M2M profit / loss</div><div class="kpi-value ${pnlClass(sel.holdings_total.m2m)}">${fmtNum(sel.holdings_total.m2m)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(prev.holdings_total.m2m):'—'} · Change: <span class="${brokerStmtChangeClass1382(sel.holdings_total.m2m,prev?prev.holdings_total.m2m:null)}">${brokerStmtChange1382(sel.holdings_total.m2m,prev?prev.holdings_total.m2m:null)}</span></div></div>
     <div class="kpi-box"><div class="kpi-label">Profit withheld</div><div class="kpi-value">${fmtNum(sel.withheld)}</div><div class="kpi-sub">As printed on the statement</div></div>
     <div class="kpi-box"><div class="kpi-label">Net worth (as printed)</div><div class="kpi-value ${pnlClass(sel.net_worth)}">${fmtNum(sel.net_worth)}</div><div class="kpi-sub">Statement Total − CDC balance − Profit withheld</div></div>
-    <div class="kpi-box"><div class="kpi-label">Margin excess (as printed)</div><div class="kpi-value ${pnlClass(sel.margin_excess)}">${fmtNum(sel.margin_excess)}</div><div class="kpi-sub">Statement Total − CDC balance</div></div>
   </div>
   <div class="grid-2">
-    <section class="card"><div class="card-header"><div class="card-title">CDC Holdings — ${fmtDate(sel.date)}</div><span>${sel.holdings.length} symbols · ${fmtInt(sel.holdings_total.q)} shares</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="CDC holdings"><table class="data-table"><thead><tr><th>Symbol</th><th class="num">Quantity</th><th class="num">Avg Rate (Rs)</th><th class="num">Cost (Rs)</th><th class="num">Closing (Rs)</th><th class="num">Market Value (Rs)</th><th class="num">M2M P/L (Rs)</th></tr></thead><tbody>${holdRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(sel.holdings_total.q)}</b></td><td class="num"></td><td class="num"><b>${fmtNum(sel.holdings_total.cost)}</b></td><td class="num"></td><td class="num"><b>${fmtNum(sel.holdings_total.mv)}</b></td><td class="num ${pnlClass(sel.holdings_total.m2m)}"><b>${fmtNum(sel.holdings_total.m2m)}</b></td></tr></tbody></table></div></section>
-    <section class="card"><div class="card-header"><div class="card-title">Futures (Hedge) — ${fmtDate(sel.date)}</div><span>${sel.futures.length} contracts · ${fmtInt(sel.futures_total.q)} shares short</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Futures hedge"><table class="data-table"><thead><tr><th>Contract</th><th class="num">Quantity</th><th class="num">Current Rate (Rs)</th><th class="num">Previous Day Closing (Rs)</th><th class="num">Difference (Rs)</th></tr></thead><tbody>${futRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(-sel.futures_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td></tr></tbody></table></div><p class="muted">Hedge check: ${hedgeOk?'every contract\u2019s short quantity matches the CDC inventory quantity for that symbol — fully hedged (total diff 0 shares).':'MISMATCH — total diff '+fmtInt(hedgeTotal)+' shares.'}</p></section>
+    <section class="card"><div class="card-header"><div class="card-title">CDC Holdings — ${fmtDate(sel.date)}</div><span>${sel.holdings.length} symbols · ${fmtInt(sel.holdings_total.q)} shares</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="CDC holdings"><table class="data-table"><thead><tr><th>Symbol</th><th class="num">Quantity</th><th class="num">Closing Ready (Rs)</th><th class="num">Closing Future (Rs)</th><th class="num">Difference (Rs)</th></tr></thead><tbody>${holdRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(sel.holdings_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td></tr></tbody></table></div></section>
+    <section class="card"><div class="card-header"><div class="card-title">Futures (Hedge) — ${fmtDate(sel.date)}</div><span>${sel.futures.length} contracts · ${fmtInt(sel.futures_total.q)} shares short</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Futures hedge"><table class="data-table"><thead><tr><th>Contract</th><th class="num">Quantity</th><th class="num">Current Rate (Rs)</th><th class="num">Previous Day Closing (Rs)</th><th class="num">Difference (Rs)</th><th class="num">Difference Amount (Rs)</th></tr></thead><tbody>${futRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(-sel.futures_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>${futAmtAny?fmtNum(futAmtTotal):'Not available'}</b></td></tr></tbody></table></div><p class="muted">Hedge check: ${hedgeOk?'every contract\u2019s short quantity matches the CDC inventory quantity for that symbol — fully hedged (total diff 0 shares).':'MISMATCH — total diff '+fmtInt(hedgeTotal)+' shares.'}</p></section>
   </div>
-  <section class="card"><div class="card-header"><div class="card-title">Withdrawals — all dates</div><span>${allWd.length} ${plural1339(allWd.length,'withdrawal')} · Total Rs ${fmtNum(wdTotal)}</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Withdrawals"><table class="data-table"><thead><tr><th>Date</th><th class="num">Amount (Rs)</th><th>Cheque No.</th><th>Narration</th></tr></thead><tbody>${wdRows||'<tr><td colspan="4">No withdrawals in the statements on file.</td></tr>'}</tbody></table></div><p class="muted">Record from the statements on file (1–7 Dec 2026). New withdrawals append here as new statements arrive.</p></section>
   <section class="card"><div class="card-header"><div class="card-title">Daily History</div><span>One row per statement date — select a date to view it above</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Daily history"><table class="data-table"><thead><tr><th>Date</th><th class="num">Ledger Balance (Rs)</th><th class="num">CDC Balance (Rs)</th><th class="num">Futures Outstanding (Rs)</th><th class="num">CDC − Futures Difference (Rs)</th><th class="num">Equity Position (Rs)</th><th class="num">Profit Withheld (Rs)</th></tr></thead><tbody>${histRows}</tbody></table></div></section>
-  <p class="muted">Source: Sherman Securities (Pvt.) Ltd. Client Detail statement for ${escapeHtml(data.name)} (CDC ${escapeHtml(data.cdc)}), ${fmtDate(sel.date)}. Figures are exactly as printed on the statement; signed ledger balances use the broker\u2019s convention (Dr positive, Cr negative). Net worth and margin excess are shown exactly as printed on the statement.</p>`;
+  <section class="card"><div class="card-header"><div class="card-title">Withdrawals — all dates</div><span>${allWd.length} ${plural1339(allWd.length,'withdrawal')} · Total Rs ${fmtNum(wdTotal)}</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Withdrawals"><table class="data-table"><thead><tr><th>Date</th><th class="num">Amount (Rs)</th><th>Cheque No.</th><th>Narration</th></tr></thead><tbody>${wdRows||'<tr><td colspan="4">No withdrawals in the statements on file.</td></tr>'}</tbody></table></div><p class="muted">Record from the statements on file (1–7 Dec 2026). New withdrawals append here as new statements arrive.</p></section>
+  <p class="muted">Source: Sherman Securities (Pvt.) Ltd. Client Detail statement for ${escapeHtml(data.name)} (CDC ${escapeHtml(data.cdc)}), ${fmtDate(sel.date)}. Figures are exactly as printed on the statement; signed ledger balances use the broker\u2019s convention (Dr positive, Cr negative). Net worth is shown exactly as printed on the statement.</p></div>`;
 }

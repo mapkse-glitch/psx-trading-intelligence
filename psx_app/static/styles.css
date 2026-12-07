@@ -1096,6 +1096,12 @@ input[type="date"] { min-height:44px; color-scheme:light; }
 .view-container[data-view="futures"] .data-table,.view-container[data-view="futures"] .data-table td{font-size:13.5px}
 .view-container[data-view="futures"] .data-table th{font-size:12.5px}
 .view-container[data-view="futures"] .card-subtitle,.view-container[data-view="futures"] .filter-group label{font-size:12.5px}
+/* Broker Statement tab (v1.3.84): compact tables so the 6/7-column tables
+   fit the page width without horizontal scrolling at desktop width.
+   Scoped to this tab only — no global table style changes. */
+.broker-stmt1384 .data-table th,.broker-stmt1384 .data-table td{padding:5px 6px;font-size:11.5px;}
+.broker-stmt1384 .data-table th{white-space:normal;line-height:1.3;}
+.broker-stmt1384 .data-table td.num{font-size:11.5px;}
 @media print{.table-wrap{max-height:none!important;overflow:visible!important;scrollbar-gutter:auto}.table-wrap thead{position:static;display:table-header-group}}
 
 /* Symbol vs Index: prominent reference identity and six responsive price ranges. */

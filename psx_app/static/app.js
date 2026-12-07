@@ -1807,7 +1807,6 @@ async function renderAccountView(container, accountId) {
       </div>
     </div>
     <div class="filter-bar"><span class="badge ${state.accDateManual[accountId] ? 'badge-amber' : 'badge-green'}">${state.accDateManual[accountId] ? 'Pinned: '+fmtDate(rep.selected_date)+' · Latest:' : 'Auto → Latest:'} ${fmtDate(tDates[0])}</span>${state.accDateManual[accountId] ? `<button class="btn btn-secondary" onclick="clearCalendarNotice1311();state.accDateManual['${accountId}']=false;renderAccountView(document.getElementById('viewContainer'),'${accountId}')">Reset to Latest</button>` : ''}</div>
-    ${(rep.data_checks?.commission_unverified?.length || rep.data_checks?.commission_review_issues?.length) ? `<div class="card" role="status"><b>Commission review required.</b> Some historical amounts were preserved because the original executions or tax rate could not be verified. Totals may include these amounts. See Data Checks &amp; Audit.</div>` : ''}
     ${bodyHtml}
   `;
 }
