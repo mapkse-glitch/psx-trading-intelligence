@@ -217,6 +217,7 @@ async function apiGet(url, useCache = true) {
 
 function clearClientCache() {
   state.apiCache = {};
+  if (typeof brokerStmtApi1385 !== "undefined") { brokerStmtApi1385.data = null; brokerStmtApi1385.loading = null; }
   renderLatestBadge(state.currentView).catch(() => {});
 }
 
@@ -713,7 +714,7 @@ async function renderImportLegacy(container) {
       <div class="card-header">
         <div>
           <div class="card-title">Manual File Upload &amp; Staging Center</div>
-          <div class="card-subtitle">Supports single/multiple Ticker .TXT, TradeLog .TXT/.CSV/.XLSX, Cash/Futures OHLCV (2026.xlsx, 2026F.xlsx, INDEX.xlsx), or .ZIP archives</div>
+          <div class="card-subtitle">Supports single/multiple Ticker .TXT, TradeLog .TXT/.CSV/.XLSX, Cash/Futures OHLCV (2026.xlsx, 2026F.xlsx, INDEX.xlsx), Sherman broker statement .PDF, or .ZIP archives</div>
         </div>
       </div>
 
@@ -725,9 +726,9 @@ async function renderImportLegacy(container) {
         ondrop="event.preventDefault();event.stopPropagation();this.classList.remove('drag-active');handleStageFiles(event.dataTransfer.files)">
         <h3 style="margin-bottom:6px;color:var(--accent-blue);">Click to Select Files or Drag &amp; Drop Files Here</h3>
         <p style="color:var(--text-muted);font-size:12px;">
-          Drag any <b>.txt, .csv, .xlsx, .xls, .zip</b> file(s) directly onto this box, or click to browse • Files are staged and validated first before modifying your canonical database.
+          Drag any <b>.txt, .csv, .xlsx, .xls, .zip, .pdf</b> file(s) directly onto this box, or click to browse • Files are staged and validated first before modifying your canonical database. Sherman “Client Detail” statement PDFs are parsed and validated here — a statement whose figures do not re-add is refused, never imported.
         </p>
-        <input type="file" id="fileUploadInput" multiple accept=".txt,.csv,.xlsx,.xls,.zip" style="display:none" onchange="handleStageFiles(this.files)" />
+        <input type="file" id="fileUploadInput" multiple accept=".txt,.csv,.xlsx,.xls,.zip,.pdf" style="display:none" onchange="handleStageFiles(this.files)" />
       </div>
 
       <div id="stagedPreviewArea"></div>
@@ -880,7 +881,7 @@ async function handleStageFiles(fileList) {
   const filesArr = [...fileList];
   const totalBytes = filesArr.reduce((s, f) => s + f.size, 0);
   previewEl.innerHTML = `<div class="skeleton-card">Analyzing and staging ${filesArr.length} file(s) (${fmtBytes(totalBytes)})...</div>`;
-  // Pause the 60-second cloud refresh while an upload is in flight (v1.3.73):
+  // Pause the 5-minute cloud refresh while an upload is in flight (v1.3.73):
   // a refresh mid-upload used to interrupt big chunked files.
   state.uploadInFlight = true;
 
@@ -931,6 +932,7 @@ async function handleStageFiles(fileList) {
         </div>
 
         ${skippedFiles.length ? `<div class="notice" role="alert"><b>Not imported: ${skippedFiles.map(f => escapeHtml(f.filename)).join(', ')}</b><p>These files have zero accepted rows. They are not duplicates and will not be added by clicking Import. Review the format or parser issues below.</p></div>` : ''}
+        ${manifest.files.filter(f => f.broker_statement).map(f => { const b = f.broker_statement; return `<div class="card"><div class="card-title">Broker statement — ${escapeHtml(b.account_name || b.account_id)} · ${fmtDate(b.statement_date)} · ${b.action}</div><p>Ledger Total (statement Total as printed): <b>Rs ${fmtNum(Math.abs(b.ledger_total))} ${escapeHtml(b.ledger_total_side)}</b> · Holdings: ${fmtInt(b.holdings_count)} symbols, ${fmtInt(b.holdings_qty)} shares · Futures: ${fmtInt(b.futures_count)} contracts · Net worth: ${fmtNum(b.net_worth)} · Profit withheld: ${fmtNum(b.withheld)} · Withdrawals: ${fmtInt(b.withdrawals_count)} (Rs ${fmtNum(b.withdrawals_total)})</p>${b.action === 'REVISION' ? '<p>Re-upload of an existing statement date — committing replaces the stored figures for that date.</p>' : b.action === 'DUPLICATE' ? '<p>Identical to the statement already on file — committing adds nothing.</p>' : ''}</div>`; }).join('')}
         ${(manifest.rows_to_remove || 0) > 0 ? `<div class="notice" role="alert"><b>Re-upload will remove ${fmtInt(manifest.rows_to_remove)} row(s) missing from this file.</b><p>The trade-log sync treats a re-uploaded file as the complete set for the days it covers: rows stored for those days but missing from this file are removed on commit. Check the per-file counts below before importing.</p></div>` : ''}
 
         <div class="grid-4">
@@ -1791,6 +1793,7 @@ async function renderAccountView(container, accountId) {
     `;
   } else if (activeTab === "broker_statement") {
     bodyHtml = renderBrokerStatement1382(accountId);
+    if (typeof brokerStmtRefresh1385 === "function") brokerStmtRefresh1385(accountId);
   }
 
   if (!currentViewRender(container, ticket)) return;
@@ -3269,7 +3272,7 @@ async function bootWorkspace() {
   await verifyWorkspaceFreshness(false);
   await switchView('overview');
   updateSystemStatus();
-  setInterval(() => { if (!document.hidden && !state.commitInFlight && !state.stagedBatch && !state.uploadInFlight) refreshIfCloudChanged(); }, 60000);
+  setInterval(() => { if (!document.hidden && !state.commitInFlight && !state.stagedBatch && !state.uploadInFlight) refreshIfCloudChanged(); }, 300000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !state.commitInFlight && !state.stagedBatch && !state.uploadInFlight) refreshIfCloudChanged(); });
 }
 async function updateSystemStatus() {
@@ -3362,12 +3365,27 @@ async function verifyWorkspaceFreshness(force=false) {
   try { return await state.freshnessInFlight; } finally { state.freshnessInFlight = null; }
 }
 async function refreshIfCloudChanged() {
+  // Date gate (v1.3.85): only re-render the visible view when the data it shows
+  // actually moved. Same view→date-key mapping as renderLatestBadge; the
+  // "before" snapshot is the /api/data-dates value cached when this view was
+  // last rendered, read before verifyWorkspaceFreshness because that call
+  // clears the client cache on a change. Any uncertainty (no cached dates,
+  // dates fetch failed) re-renders, as before — the only change then is that
+  // the automatic refresh stays silent (no toast). Toasts remain for the
+  // user-initiated refreshCurrentView and for real errors.
+  const key = ({top5:'top5',futures:'futures',technical:'cash',market:'cash',performance:'cash',highlow:'cash',monthlysector:'cash',monthlyindex:'cash',acc91404:'acc91404',acc91269:'acc91269'})[state.currentView] || 'latest';
+  const beforeDates = state.apiCache['/api/data-dates'];
+  const beforeKeyDate = beforeDates ? beforeDates[key] : undefined;
   const result = await verifyWorkspaceFreshness(false);
   if (result.browserChanged && !state.commitInFlight && !state.stagedBatch && !state.uploadInFlight) {
-    clearClientCache();
-    await switchView(state.currentView);
+    const afterDates = await apiGet('/api/data-dates', false).catch(() => null);
+    if (beforeKeyDate === undefined || !afterDates || beforeKeyDate !== afterDates[key]) {
+      clearClientCache();
+      await switchView(state.currentView);
+    } else {
+      renderLatestBadge(state.currentView).catch(() => {});
+    }
     updateSystemStatus();
-    showToast('Cloud data changed. Dates and analysis were refreshed; historical pins were preserved.');
   }
 }
 function exportCurrentModule() {

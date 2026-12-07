@@ -1,8 +1,13 @@
 /* Broker Statement tab (account performance pages 04 / 05): per-date view of
-   the Sherman Securities (Pvt.) Ltd. Client Detail statements, 1–7 Dec 2026.
-   Data comes from the baked file brokerStatementsData1382.js (generated from
-   ~/workspace/psx-broker-statements/broker_statements.json — verified against
-   the statement PDFs). Each account page shows only its own account's data.
+   the Sherman Securities (Pvt.) Ltd. Client Detail statements.
+   v1.3.85: the tab reads /api/broker-statements first (the live
+   broker_statements table, seeded with the 10 verified 1–7 Dec 2026
+   statements and updated by statement PDFs imported through the Import &
+   Update Center), so a new statement date appears with no redeploy.
+   The baked file brokerStatementsData1382.js stays as the fallback when
+   the API is unavailable, so the tab never goes blank: the first paint
+   uses whatever data is already loaded, and brokerStmtRefresh1385
+   re-renders the account view once the API data arrives.
    Signed ledger balances use the broker's convention: positive = Dr,
    negative = Cr. The ledger balance shown is the statement Total exactly as
    printed — the actual credit/debit balance. The Daily History table shows
@@ -19,6 +24,28 @@
    totals row (a contract missing on the previous statement date shows
    Not available for those columns). The tab's tables use the compact
    .broker-stmt1384 styling so they fit the page width. */
+const brokerStmtApi1385={data:null,loading:null,lastAccount:null};
+function brokerStmtData1385(accountId){
+ const api=brokerStmtApi1385.data;
+ if(api&&api[accountId]&&api[accountId].dates&&api[accountId].dates.length)return api[accountId];
+ return (typeof BROKER_STATEMENTS_1382!=='undefined')?BROKER_STATEMENTS_1382[accountId]:null;
+}
+async function brokerStmtLoad1385(){
+ if(brokerStmtApi1385.data)return brokerStmtApi1385.data;
+ if(brokerStmtApi1385.loading)return brokerStmtApi1385.loading;
+ if(typeof panelGet1322!=='function')return null;
+ brokerStmtApi1385.loading=panelGet1322('/api/broker-statements').then(d=>{brokerStmtApi1385.data=d;return d;}).catch(()=>null);
+ return brokerStmtApi1385.loading;
+}
+async function brokerStmtRefresh1385(accountId){
+ const before=brokerStmtApi1385.data;
+ await brokerStmtLoad1385();
+ if(!brokerStmtApi1385.data||brokerStmtApi1385.data===before)return;
+ if(brokerStmtApi1385.lastAccount!==accountId)return;
+ if(typeof document!=='undefined'&&!document.querySelector('.broker-stmt1384'))return;
+ if(typeof state==='undefined'||!state.accTab||state.accTab[accountId]!=='broker_statement')return;
+ if(typeof renderAccountView==='function')renderAccountView(document.getElementById('viewContainer'),accountId);
+}
 const brokerStmt1382={ "91404":{date:""}, "91269":{date:""} };
 function brokerStmtDate1382(accountId,value){brokerStmt1382[accountId].date=value;renderAccountView(document.getElementById('viewContainer'),accountId);}
 function brokerStmtLatest1382(accountId){brokerStmt1382[accountId].date='';renderAccountView(document.getElementById('viewContainer'),accountId);}
@@ -31,9 +58,11 @@ function brokerStmtChange1382(cur,prev){
 }
 function brokerStmtChangeClass1382(cur,prev){if(cur==null||prev==null)return '';return pnlClass(cur-prev);}
 function renderBrokerStatement1382(accountId){
- const data=(typeof BROKER_STATEMENTS_1382!=='undefined')?BROKER_STATEMENTS_1382[accountId]:null;
+ brokerStmtApi1385.lastAccount=accountId;
+ const data=brokerStmtData1385(accountId);
  if(!data||!data.dates||!data.dates.length)return `<div class="card"><div class="card-title">Broker Statement — Account ${escapeHtml(accountId)}</div><p>Broker statement data is not available for this account.</p></div>`;
  const dates=[...data.dates].sort((a,b)=>a.date.localeCompare(b.date));
+ const rangeTxt=fmtDate(dates[0].date)+'–'+fmtDate(dates[dates.length-1].date);
  const selDate=brokerStmt1382[accountId].date;
  const sel=dates.find(d=>d.date===selDate)||dates[dates.length-1];
  const idx=dates.findIndex(d=>d.date===sel.date);
@@ -76,7 +105,7 @@ function renderBrokerStatement1382(accountId){
       <select onchange="brokerStmtDate1382('${escapeHtml(accountId)}',this.value)" aria-label="Statement date">${options}</select>
     </label>
     <button class="btn btn-secondary" onclick="brokerStmtLatest1382('${escapeHtml(accountId)}')">Latest statement</button>
-    <span class="muted">${escapeHtml(data.name)} · CDC ${escapeHtml(data.cdc)} · ${dates.length} statements on file (1–7 Dec 2026)</span>
+    <span class="muted">${escapeHtml(data.name)} · CDC ${escapeHtml(data.cdc)} · ${dates.length} statements on file (${rangeTxt})</span>
   </div>
   <div class="grid-4">
     <div class="kpi-box"><div class="kpi-label">Ledger balance — ${fmtDate(sel.date)}</div><div class="kpi-value">${brokerStmtSigned1382(sel.ledger_total,sel.ledger_total_side)}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtChangeClass1382(sel.ledger_total,prev?prev.ledger_total:null)}">${brokerStmtChange1382(sel.ledger_total,prev?prev.ledger_total:null)}</span></div><div class="kpi-sub">Statement Total as printed — the actual credit / debit balance</div></div>
@@ -93,6 +122,6 @@ function renderBrokerStatement1382(accountId){
     <section class="card"><div class="card-header"><div class="card-title">Futures (Hedge) — ${fmtDate(sel.date)}</div><span>${sel.futures.length} contracts · ${fmtInt(sel.futures_total.q)} shares short</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Futures hedge"><table class="data-table"><thead><tr><th>Contract</th><th class="num">Quantity</th><th class="num">Current Rate (Rs)</th><th class="num">Previous Day Closing (Rs)</th><th class="num">Difference (Rs)</th><th class="num">Difference Amount (Rs)</th></tr></thead><tbody>${futRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(-sel.futures_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>${futAmtAny?fmtNum(futAmtTotal):'Not available'}</b></td></tr></tbody></table></div><p class="muted">Hedge check: ${hedgeOk?'every contract\u2019s short quantity matches the CDC inventory quantity for that symbol — fully hedged (total diff 0 shares).':'MISMATCH — total diff '+fmtInt(hedgeTotal)+' shares.'}</p></section>
   </div>
   <section class="card"><div class="card-header"><div class="card-title">Daily History</div><span>One row per statement date — select a date to view it above</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Daily history"><table class="data-table"><thead><tr><th>Date</th><th class="num">Ledger Balance (Rs)</th><th class="num">CDC Balance (Rs)</th><th class="num">Futures Outstanding (Rs)</th><th class="num">CDC − Futures Difference (Rs)</th><th class="num">Equity Position (Rs)</th><th class="num">Profit Withheld (Rs)</th></tr></thead><tbody>${histRows}</tbody></table></div></section>
-  <section class="card"><div class="card-header"><div class="card-title">Withdrawals — all dates</div><span>${allWd.length} ${plural1339(allWd.length,'withdrawal')} · Total Rs ${fmtNum(wdTotal)}</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Withdrawals"><table class="data-table"><thead><tr><th>Date</th><th class="num">Amount (Rs)</th><th>Cheque No.</th><th>Narration</th></tr></thead><tbody>${wdRows||'<tr><td colspan="4">No withdrawals in the statements on file.</td></tr>'}</tbody></table></div><p class="muted">Record from the statements on file (1–7 Dec 2026). New withdrawals append here as new statements arrive.</p></section>
+  <section class="card"><div class="card-header"><div class="card-title">Withdrawals — all dates</div><span>${allWd.length} ${plural1339(allWd.length,'withdrawal')} · Total Rs ${fmtNum(wdTotal)}</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Withdrawals"><table class="data-table"><thead><tr><th>Date</th><th class="num">Amount (Rs)</th><th>Cheque No.</th><th>Narration</th></tr></thead><tbody>${wdRows||'<tr><td colspan="4">No withdrawals in the statements on file.</td></tr>'}</tbody></table></div><p class="muted">Record from the statements on file (${rangeTxt}). New withdrawals append here as new statements arrive.</p></section>
   <p class="muted">Source: Sherman Securities (Pvt.) Ltd. Client Detail statement for ${escapeHtml(data.name)} (CDC ${escapeHtml(data.cdc)}), ${fmtDate(sel.date)}. Figures are exactly as printed on the statement; signed ledger balances use the broker\u2019s convention (Dr positive, Cr negative). Net worth is shown exactly as printed on the statement.</p></div>`;
 }
