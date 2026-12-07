@@ -19,6 +19,7 @@ from psx_app.config import APP_ROOT, AUTHORIZED_ACCOUNTS, CORE_36_TICKERS, DATA_
 from psx_app.database.repository import Repository
 from psx_app.database.schema import init_db, get_connection
 from psx_app.services.account_service import AccountService
+from psx_app.services.broker_statement_service import BrokerStatementService
 from psx_app.services.backup_service import BackupService
 from psx_app.services.export_service import ExportService
 from psx_app.services.futures_service import FuturesService
@@ -73,7 +74,7 @@ async def lifespan(app_instance: FastAPI):
 app = FastAPI(
     title="PSX Trading Intelligence Dashboard",
     description="PostgreSQL / Legacy Turso / Local Development Pakistan Stock Exchange Trading, Futures, Volume Register & Technical Intelligence Platform",
-    version="1.3.84",
+    version="1.3.85",
     lifespan=lifespan,
 )
 
@@ -154,10 +155,10 @@ def api_health(diagnose: bool = Query(False)):
         readiness.check()
         integrity = BackupService(DB_PATH).run_integrity_check()
         return {"status": "ok", "app": "PSX Trading Intelligence Dashboard",
-                "version": "1.3.84", "db_integrity": integrity}
+                "version": "1.3.85", "db_integrity": integrity}
     except DatabaseUnavailable as exc:
         payload = {"status": "database_unavailable", "app": "PSX Trading Intelligence Dashboard",
-                   "version": "1.3.84", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
+                   "version": "1.3.85", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
         if diagnose:
             payload["read_only_diagnostic"] = http_read_diagnostic()
         return JSONResponse(payload, status_code=503, headers={"Retry-After": "10", "Cache-Control": "no-store"})
@@ -169,9 +170,16 @@ async def api_system_freshness(force: bool = Query(False)):
     async with MUTATION_LOCK:
         now = time.monotonic()
         if not force and not CloudSyncService(DB_PATH).base_state().get("pending") and _READ_FRESHNESS and now - _READ_FRESHNESS.get("at", 0) < 30:
-            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.84"}
+            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.85"}
         result = await run_in_threadpool(check_cloud_freshness, DB_PATH)
-        if result.get("snapshot_id") and _READ_FRESHNESS.get("result", {}).get("snapshot_id") != result["snapshot_id"]:
+        # First observation establishes the baseline; it cannot by itself prove
+        # a change. On a cold worker _READ_FRESHNESS holds no snapshot id, so
+        # comparing None against the real id used to report changed: true on
+        # every fresh worker (v1.3.85). Only a known previous id that differs
+        # is a change. A change the freshness service itself verified (it
+        # pulled a new snapshot) is left untouched so the cache still clears.
+        previous_snapshot_id = _READ_FRESHNESS.get("result", {}).get("snapshot_id")
+        if result.get("snapshot_id") and previous_snapshot_id and previous_snapshot_id != result["snapshot_id"]:
             result["changed"] = True
         if result.get("changed"):
             from psx_app.database.turso import enabled
@@ -179,7 +187,7 @@ async def api_system_freshness(force: bool = Query(False)):
                 await run_in_threadpool(init_db, DB_PATH)
             invalidate_api_cache()
         _READ_FRESHNESS.update(at=time.monotonic(), result=result)
-        return {**result, "version": "1.3.84"}
+        return {**result, "version": "1.3.85"}
 
 
 @app.middleware("http")
@@ -643,6 +651,23 @@ def api_account_report(account_id: str, selected_date: Optional[str] = Query(Non
 
 
 # ------------------------------------------------------------------
+# Broker Statements (v1.3.85) — Sherman statement PDFs imported through
+# the Import & Update Center land in broker_statements; the Broker
+# Statement tab reads them here, so a new statement date appears with
+# no redeploy and no version bump. The 10 verified 1-7 Dec 2026
+# statements are seeded from the bundled reference file on first read.
+# ------------------------------------------------------------------
+@app.get("/api/broker-statements")
+def api_broker_statements() -> Dict[str, Any]:
+    cache_key = "broker-statements"
+    if cache_key in _API_CACHE:
+        return _API_CACHE[cache_key]
+    res = BrokerStatementService(DB_PATH).list_statements()
+    _API_CACHE[cache_key] = res
+    return res
+
+
+# ------------------------------------------------------------------
 # 6. Module C — Futures Comparison & Annualized Analysis Endpoints
 # ------------------------------------------------------------------
 @app.get("/api/futures/last-data")
@@ -1049,7 +1074,7 @@ def api_date_normalization_apply(req: DateRepairApplyRequest) -> Dict[str, Any]:
 @app.get("/api/system/status")
 def api_system_status():
     from psx_app.services.data_guard import date_integrity
-    return {"version": "1.3.84", "dates": date_integrity(DB_PATH),
+    return {"version": "1.3.85", "dates": date_integrity(DB_PATH),
             "cloud_sync": CloudSyncService(DB_PATH).get_status(),
             "database_integrity": BackupService(DB_PATH, DATA_ROOT).run_integrity_check()}
 
