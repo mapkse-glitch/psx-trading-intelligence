@@ -21,7 +21,10 @@ CACHE_VERSION_OVERRIDES = {
     # under the same revision by pre-1.3.87 code were served live with
     # no futures_card key at all (DGKC/OGDC/UBL/MLCF/NBP/NRL/PPL/TRG,
     # 8 Dec 2026). Bump this namespace on every QuickView shape change.
-    'psx_app.services.quick_view1343.QuickView.report': '1.3.88',
+    # v1.3.90: bumped again — the single futures_card became the
+    # futures_cards list (one card per traded month, current month
+    # forward), so a payload cached under '1.3.88' has the wrong key.
+    'psx_app.services.quick_view1343.QuickView.report': '1.3.90',
     'psx_app.services.heat_map1350.HeatMap.report': '1.3.52',
     'psx_app.services.abnormal1377.Abnormal1377.report': '1.3.77',
     'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.53',

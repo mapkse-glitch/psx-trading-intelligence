@@ -265,83 +265,163 @@ def _contract_month_number(contract_month):
     return _CONTRACT_MONTH_NUMBERS[match[1]]
 
 
-def _select_futures_contract(rows, as_of):
-    """Pick "the" futures contract for a base symbol.
+def _contract_month_year(contract_month, anchor):
+    """(year, month) a contract_month token refers to, or None.
 
-    NEW RULE (v1.3.88 — Muhammad, 8 Dec 2026): ONLY the contract of the
-    CURRENT calendar month as of the market date — in December the
-    December contract, in January the January contract; never the next
-    month's, never the previous month's. The month is parsed from
-    contract_month ignoring variant letters (DEC and DECB are both
-    December) and explicit years (DEC26 is December 2026). If the
-    current month has two variants, the existing stable tie-break
-    applies (nearest last-Friday rule date, then contract_symbol). A
-    current-month contract past its last Friday (expired) is STILL
-    shown — the card's `stale` flag marks it; the selector never rolls
-    to the next month. Returns {'contract_symbol', 'contract_month',
-    'rule_date'} or None when no current-month contract exists for
-    the symbol.
+    An explicit year wins (DEC26 is December 2026, JAN27 January 2027).
+    A yearless token means its next occurrence from the market date,
+    including the current month: in December 2026, DEC is Dec 2026 and
+    JAN/FEB are Jan/Feb 2027 (year rollover), while AUG would resolve
+    to Aug 2027 — the forward-distance cap in _select_futures_contracts
+    is what keeps a past August contract (AGHA-AUG in December) out.
+    Variant letters are ignored (DECB is December), same token grammar
+    as contract_last_friday in futures_service.
+    """
+    token = re.sub(r'[-_/\s]', '', str(contract_month or '').upper())
+    match = re.fullmatch(r'(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)([A-Z]*)(\d{4}|\d{2})?([A-Z]*)', token)
+    if not match:
+        return None
+    month = _CONTRACT_MONTH_NUMBERS[match[1]]
+    explicit = match[3]
+    if explicit:
+        year = int(explicit) if len(explicit) == 4 else 2000 + int(explicit)
+    else:
+        year = anchor.year + (month < anchor.month)
+    if not 1900 <= year <= 2199:
+        return None
+    return year, month
+
+
+# How far forward a yearless/explicit contract month may sit and still
+# count as a live forward month rather than a past month wearing next
+# year's name. PSX futures trade a few months out (December market:
+# December, January, February); six months is generous headroom while
+# keeping e.g. AUG/NOV tokens seen in December (8/11 months "forward")
+# excluded as the past contracts they are.
+_MAX_FORWARD_MONTHS1390 = 6
+# A contract's own trading cycle: sessions count towards "trading has
+# happened" (and towards the card's series/baselines) only from six
+# months before its contract month. Yearless tokens repeat every year
+# (PSO-JAN traded in Jan 2026 and again for Jan 2027 under the same
+# contract_symbol), so without this window last year's January volume
+# would conjure a January card this December before the new contract
+# has traded at all.
+_CYCLE_MONTHS1390 = 6
+
+
+def _select_futures_contracts(rows, as_of):
+    """Pick one futures contract per month, current month forward.
+
+    NEW RULE (v1.3.90 — Muhammad, 8 Dec 2026 evening; supersedes the
+    v1.3.88 current-month-only rule): every month from the CURRENT
+    calendar month forward in which trading has happened gets its own
+    card — December, January, February, … — in chronological order
+    from the market date (in December, JAN/FEB are next year and sort
+    after DEC, never by month number alone). Past months stay
+    excluded: an explicit past year (DEC26 in January 2027) is out,
+    and a yearless token more than _MAX_FORWARD_MONTHS1390 months
+    "forward" (AUG or NOV seen in December) is a past contract, not a
+    far-forward one. Months need not be consecutive (December +
+    February with no January is two cards). One contract per month:
+    variant letters/explicit years name the same month (DEC, DECB and
+    DEC26 are all December 2026) and the existing stable tie-break
+    picks within the month — nearest last-Friday rule date, then
+    contract_symbol. A current-month contract past its last Friday
+    (expired) is STILL selected — the card's `stale` flag marks it.
+    Returns a list of {'contract_symbol', 'contract_month',
+    'contract_year', 'contract_month_number', 'rule_date'} dicts,
+    chronological; empty when no current/forward month exists.
+    Whether trading actually happened in the selected contract is
+    tested by _futures_cards, not here.
     """
     anchor = date.fromisoformat(as_of)
-    candidates = []
+    groups = {}
     for contract_symbol, contract_month in {(r['contract_symbol'], r['contract_month']) for r in rows}:
-        if _contract_month_number(contract_month) != anchor.month:
+        resolved = _contract_month_year(contract_month, anchor)
+        if resolved is None:
+            continue
+        year, month = resolved
+        offset = (year - anchor.year) * 12 + (month - anchor.month)
+        if offset < 0 or offset > _MAX_FORWARD_MONTHS1390:
             continue
         rule = contract_last_friday(contract_month, as_of)
         if rule.get('rule_date') is None:
             continue
-        candidates.append((rule['rule_date'], contract_symbol, contract_month))
-    if not candidates:
-        return None
-    rule_date, contract_symbol, contract_month = sorted(candidates)[0]
-    return {'contract_symbol': contract_symbol, 'contract_month': contract_month, 'rule_date': rule_date}
+        groups.setdefault((year, month), []).append(
+            (rule['rule_date'], contract_symbol, contract_month))
+    selected = []
+    for year, month in sorted(groups):
+        rule_date, contract_symbol, contract_month = sorted(groups[(year, month)])[0]
+        selected.append({'contract_symbol': contract_symbol, 'contract_month': contract_month,
+                         'contract_year': year, 'contract_month_number': month,
+                         'rule_date': rule_date})
+    return selected
 
 
-def _futures_card(symbol, company, rows, market_date, ready_volume_by_date):
-    """Build the Quick View Futures card for one base symbol, or None.
+def _cycle_start1390(year, month):
+    """First date of a contract's trading cycle (see _CYCLE_MONTHS1390)."""
+    total = year * 12 + (month - 1) - _CYCLE_MONTHS1390
+    return date(total // 12, total % 12 + 1, 1).isoformat()
 
-    Mirrors the Ready card row-for-row from the chosen contract's futures
-    series (futures_ohlcv, queried directly — no rolling-window filter).
-    Only the CURRENT calendar month's contract is shown (v1.3.88 rule);
-    no current-month contract means no card, and a current-month
-    contract past its last Friday is still shown (the `stale` flag marks
-    it). WTD/MTD use the SAME global market-date anchor as the Ready
-    card. Volume % is the latest-session futures volume divided by the
-    ready volume on that SAME trade date; it is missing ("—") when
-    either volume is missing or zero, never 0%.
+
+def _futures_cards(symbol, company, rows, market_date, ready_volume_by_date):
+    """Build the Quick View Futures cards for one base symbol.
+
+    One card per month from the current month forward in which trading
+    has happened (v1.3.90 rule), chronological; empty list when none.
+    Each card mirrors the Ready card row-for-row from its contract's
+    futures series (futures_ohlcv, queried directly — no rolling-
+    window filter), exactly as the single December card did. "Trading
+    has happened" means the month's SELECTED contract has at least
+    one session with volume > 0 inside its trading cycle (from
+    _CYCLE_MONTHS1390 months before its contract month, so a previous
+    year's same-named contract cannot count); a listed-but-untraded
+    forward month (all volumes zero/missing) gets no card. The card
+    series is likewise restricted to the cycle, so WTD/MTD baselines
+    never reach back into last year's contract. WTD/MTD use the SAME
+    global market-date anchor as the Ready card. Volume % is the
+    latest-session futures volume divided by the ready volume on that
+    SAME trade date; it is missing ("—") when either volume is
+    missing or zero, never 0%.
     """
     if not rows or not market_date:
-        return None
-    chosen = _select_futures_contract(rows, market_date)
-    if chosen is None:
-        return None
-    bars = [r for r in rows if r['contract_symbol'] == chosen['contract_symbol']]
-    if not bars:
-        return None
-    latest = bars[-1]
+        return []
     anchor = date.fromisoformat(market_date)
     monday = (anchor - timedelta(days=anchor.weekday())).isoformat()
-    month = anchor.replace(day=1).isoformat()
-    change = delta(latest['close'] if _good(latest['close']) else None,
-                   latest['pr_close'] if _good(latest['pr_close']) else None)
-    fut_volume = latest['volume'] if _good(latest.get('volume'), False) else None
-    ready_volume = ready_volume_by_date.get(latest['trade_date'])
-    ready_volume = ready_volume if _good(ready_volume, False) else None
-    volume_pct = None
-    if fut_volume is not None and float(fut_volume) > 0 and ready_volume is not None and float(ready_volume) > 0:
-        volume_pct = float(fut_volume) / float(ready_volume) * 100
-    return {'symbol': chosen['contract_symbol'], 'contract_symbol': chosen['contract_symbol'],
-            'contract_month': chosen['contract_month'], 'rule_date': chosen['rule_date'],
-            'company': company or 'Company unavailable', 'trade_date': latest['trade_date'],
-            'stale': bool(latest['trade_date'] < market_date), 'status': 'OK',
-            'close': latest['close'] if _good(latest['close']) else None,
-            'high': latest['high'] if _good(latest['high']) else None,
-            'low': latest['low'] if _good(latest['low']) else None,
-            'avg_price': latest['avg_price'] if _good(latest['avg_price']) else None,
-            'volume': fut_volume, **change,
-            'week': movement_for(bars, latest, monday),
-            'month': movement_for(bars, latest, month),
-            'volume_pct': volume_pct}
+    month_start = anchor.replace(day=1).isoformat()
+    cards = []
+    for chosen in _select_futures_contracts(rows, market_date):
+        cycle_start = _cycle_start1390(chosen['contract_year'], chosen['contract_month_number'])
+        bars = [r for r in rows
+                if r['contract_symbol'] == chosen['contract_symbol']
+                and r['trade_date'] >= cycle_start]
+        if not bars:
+            continue
+        if not any(_good(r.get('volume'), False) and float(r['volume']) > 0 for r in bars):
+            continue
+        latest = bars[-1]
+        change = delta(latest['close'] if _good(latest['close']) else None,
+                       latest['pr_close'] if _good(latest['pr_close']) else None)
+        fut_volume = latest['volume'] if _good(latest.get('volume'), False) else None
+        ready_volume = ready_volume_by_date.get(latest['trade_date'])
+        ready_volume = ready_volume if _good(ready_volume, False) else None
+        volume_pct = None
+        if fut_volume is not None and float(fut_volume) > 0 and ready_volume is not None and float(ready_volume) > 0:
+            volume_pct = float(fut_volume) / float(ready_volume) * 100
+        cards.append({'symbol': chosen['contract_symbol'], 'contract_symbol': chosen['contract_symbol'],
+                'contract_month': chosen['contract_month'], 'contract_year': chosen['contract_year'],
+                'rule_date': chosen['rule_date'],
+                'company': company or 'Company unavailable', 'trade_date': latest['trade_date'],
+                'stale': bool(latest['trade_date'] < market_date), 'status': 'OK',
+                'close': latest['close'] if _good(latest['close']) else None,
+                'high': latest['high'] if _good(latest['high']) else None,
+                'low': latest['low'] if _good(latest['low']) else None,
+                'avg_price': latest['avg_price'] if _good(latest['avg_price']) else None,
+                'volume': fut_volume, **change,
+                'week': movement_for(bars, latest, monday),
+                'month': movement_for(bars, latest, month_start),
+                'volume_pct': volume_pct})
+    return cards
 
 
 def _volume_comparison(bars):
@@ -393,17 +473,17 @@ class QuickView:
               'closes':[[r['trade_date'],float(r['close']) if _good(r.get('close')) else None] for r in bars],
               'breakouts':_breakouts(bars),'volume_comparison':_volume_comparison(bars),'structure':analyze_structure(bars),
               'lock_analysis':_lock_analysis(bars)}
-        if not bars:return {**base,'status':'NO_DATA','ranges':[],'card':{'symbol':symbol,'company':company or 'Company unavailable','status':'NO_DATA'},'futures_card':None,'technical':None}
+        if not bars:return {**base,'status':'NO_DATA','ranges':[],'card':{'symbol':symbol,'company':company or 'Company unavailable','status':'NO_DATA'},'futures_cards':[],'technical':None}
         anchor=date.fromisoformat(bars[-1]['trade_date'])
         ranges=_summarize_ranges(bars,anchor)
         latest=bars[-1]; market_anchor=date.fromisoformat(market_date) if market_date else anchor
         monday=(market_anchor-timedelta(days=market_anchor.weekday())).isoformat(); month=market_anchor.replace(day=1).isoformat()
         change=delta(latest['close'] if _good(latest['close']) else None,latest['pr_close'] if _good(latest['pr_close']) else None)
         card={'symbol':symbol,'company':company or 'Company unavailable','trade_date':latest['trade_date'],'stale':bool(market_date and latest['trade_date']<market_date),'status':'OK','close':latest['close'] if _good(latest['close']) else None,'high':latest['high'] if _good(latest['high']) else None,'low':latest['low'] if _good(latest['low']) else None,'avg_price':latest['avg_price'] if _good(latest['avg_price']) else None,'volume':latest['volume'] if _good(latest['volume'],False) else None,**change,'week':movement_for(bars,latest,monday),'month':movement_for(bars,latest,month)}
-        # The Futures card mirrors the Ready card from the current
-        # calendar month's contract (v1.3.88 rule); absent when the symbol
-        # has no current-month futures contract.
-        futures_card=_futures_card(symbol,company,futures_rows,market_date,{r['trade_date']:r.get('volume') for r in bars})
+        # One Futures card per traded month from the current month
+        # forward (v1.3.90 rule), chronological; empty when the symbol
+        # has no traded current/forward-month futures contract.
+        futures_cards=_futures_cards(symbol,company,futures_rows,market_date,{r['trade_date']:r.get('volume') for r in bars})
         # RSI follows the existing full-history engine. Invalid closes are not
         # silently skipped. Daily classic pivots require genuine high/low/close.
         technical={'rsi':None,'rsi_zone':None,'ema200':None,'pivots':None}
@@ -422,4 +502,4 @@ class QuickView:
                 except (ValueError,TypeError,OverflowError,ZeroDivisionError):pass
         if all(_good(latest.get(k)) for k in ('high','low','close')) and latest['low']<=latest['close']<=latest['high']:
             technical['pivots']=TechnicalService.compute_classic_fib_camarilla_pivots(latest['high'],latest['low'],latest['close'])['classic']
-        return {**base,'status':'OK','ranges':ranges,'card':card,'futures_card':futures_card,'technical':technical}
+        return {**base,'status':'OK','ranges':ranges,'card':card,'futures_cards':futures_cards,'technical':technical}
