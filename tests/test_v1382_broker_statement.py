@@ -194,18 +194,18 @@ def test_tab_wiring_both_accounts():
     assert "Net worth (as printed)" not in js
     index = (STATIC / "index.html").read_text()
     assert '<script src="/brokerStatementsData1382.js?v=1.3.86"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.90"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.91"></script>' in index
 
 
 def test_version_bump_1386():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.90"') == 6
+    assert main.count('"1.3.91"') == 6
     assert '"1.3.83"' not in main
     assert '"1.3.84"' not in main
     assert '"1.3.85"' not in main
-    assert 'psx-build-version" content="1.3.90' in html
-    assert "Trading workspace · v1.3.90" in html
+    assert 'psx-build-version" content="1.3.91' in html
+    assert "Trading workspace · v1.3.91" in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.90" />' in html
     assert '<script src="/app.js?v=1.3.86"></script>' in html
 
@@ -637,3 +637,40 @@ def test_net_worth_first_card_plus_position_display(tmp_path):
     assert '<div class="kpi-value pos">11,000,000.00</div>' in card
     assert "Previous day: 10,000,000.00" in card
     assert '<span class="pos">Rs +1,000,000.00 (+10.00%)</span>' in card
+
+
+def test_withdrawals_deduped_across_statement_windows(tmp_path):
+    """v1.3.91: each statement's ledger window re-lists the previous
+    day's withdrawal, so the same cheque arrives in two statement
+    records (live shape, 8 Dec 2026 ingest). The Withdrawals record
+    must show each cheque exactly once, with the count and total to
+    match."""
+    import copy
+    cases = {
+        "91404": ({"date": "2026-12-07", "amount": 2500000.0,
+                   "cheque": "193868181", "narration": "PAID TO 91404"},
+                  {"date": "2026-12-08", "amount": 2500000.0,
+                   "cheque": "193868187", "narration": "PAID TO 91404"},
+                  "5,000,000.00"),
+        "91269": ({"date": "2026-12-07", "amount": 75000.0,
+                   "cheque": "11175600", "narration": "PAID TO 91269"},
+                  {"date": "2026-12-08", "amount": 400000.0,
+                   "cheque": "11175601", "narration": "PAID TO 91269"},
+                  "475,000.00"),
+    }
+    for acct, (wd7, wd8, total) in cases.items():
+        data = _load_data_file()
+        dates = data[acct]["dates"]
+        assert dates[-1]["date"] == "2026-12-07", acct
+        dates[-1]["withdrawals"] = [dict(wd7)]
+        nxt = copy.deepcopy(dates[-1])
+        nxt["date"] = "2026-12-08"
+        # The 8 Dec statement re-lists the 7 Dec cheque, then its own.
+        nxt["withdrawals"] = [dict(wd7), dict(wd8)]
+        dates.append(nxt)
+        html = _render_tab_with_data(data, acct, "2026-12-08", tmp_path)
+        sec = _section(html, "Withdrawals — all dates")
+        assert sec.count(wd7["cheque"]) == 1, acct
+        assert sec.count(wd8["cheque"]) == 1, acct
+        assert "2 withdrawals" in sec, acct
+        assert f"Total Rs {total}" in sec, acct
