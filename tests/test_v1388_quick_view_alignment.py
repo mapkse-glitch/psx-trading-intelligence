@@ -113,5 +113,19 @@ def test_even_gap_and_both_breakpoint_layouts_unchanged():
 
 def test_styles_pin_bumped_to_1389_only():
     html = (STATIC / 'index.html').read_text()
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.89" />' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.90" />' in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.88" />' not in html
+
+
+def test_multi_month_cards_equal_widths_side_column_below():
+    # v1.3.90: with 3+ symbol cards (Ready + 2+ futures months) every
+    # symbol card takes an equal 1fr track and the side column
+    # (Technical Analysis + Unusual Movement) spans the full width
+    # below the symbol-cards row; shared rows still align from the
+    # top inside equal-height borders (stretch + flex column above).
+    css = (STATIC / 'styles.css').read_text()
+    assert '.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3{grid-template-columns:repeat(3,minmax(250px,1fr));gap:16px}' in css
+    assert '.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}' in css
+    assert '.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many .quick-side1347{grid-column:1/-1}' in css
+    # No bottom-anchor returns for the multi-month layout either.
+    assert 'quick-cards-count1390-3 .small-metric-row1321:last-child{margin-top:auto}' not in css

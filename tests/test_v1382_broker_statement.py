@@ -179,7 +179,7 @@ def test_tab_wiring_both_accounts():
     assert "Broker Statement" in js
     for fragment in ("Ledger balance", "Total equity position",
                      "Futures outstanding", "Hedge difference",
-                     "Profit withheld", "Net worth",
+                     "Profit withheld", "Net Worth",
                      "CDC Holdings", "Futures (Hedge)", "Withdrawals",
                      "Daily History", "Fully hedged",
                      "records-filters1379", "broker-stmt1384",
@@ -190,21 +190,23 @@ def test_tab_wiring_both_accounts():
                      "Closing Ready (Rs)", "Closing Future (Rs)"):
         assert fragment in js, fragment
     assert "Margin excess" not in js
+    assert "Net Worth (as printed)" not in js
+    assert "Net worth (as printed)" not in js
     index = (STATIC / "index.html").read_text()
     assert '<script src="/brokerStatementsData1382.js?v=1.3.86"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.86"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.90"></script>' in index
 
 
 def test_version_bump_1386():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.89"') == 6
+    assert main.count('"1.3.90"') == 6
     assert '"1.3.83"' not in main
     assert '"1.3.84"' not in main
     assert '"1.3.85"' not in main
-    assert 'psx-build-version" content="1.3.89' in html
-    assert "Trading workspace · v1.3.89" in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.89" />' in html
+    assert 'psx-build-version" content="1.3.90' in html
+    assert "Trading workspace · v1.3.90" in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.90" />' in html
     assert '<script src="/app.js?v=1.3.86"></script>' in html
 
 
@@ -298,15 +300,23 @@ WITHHELD_1386 = {
     ("91404", "2026-12-04"): ("252,359.48", "−6,049.48", "2.40%"),
     ("91404", "2026-12-07"): ("246,310.00", "+59,284.61", "24.07%"),
 }
-NETWORTH_1386 = {
-    ("91269", "2026-12-02"): ("-19,513,014.08", "−139.99", "0.00%"),
-    ("91269", "2026-12-03"): ("-19,513,154.07", "+4,360.00", "0.02%"),
-    ("91269", "2026-12-04"): ("-19,508,794.07", "−28,831.41", "0.15%"),
-    ("91269", "2026-12-07"): ("-19,537,625.48", "+65,513.19", "0.34%"),
-    ("91404", "2026-12-02"): ("-16,852,028.11", "+3,139.71", "0.02%"),
-    ("91404", "2026-12-03"): ("-16,848,888.40", "−3,162.08", "0.02%"),
-    ("91404", "2026-12-04"): ("-16,852,050.48", "−35,954.90", "0.21%"),
-    ("91404", "2026-12-07"): ("-16,888,005.38", "+2,504,900.00", "14.83%"),
+# Net Worth card display: the broker prints net worth negative, but it
+# is a plus position, so the figure and the previous-day figure show
+# the absolute value (no minus) and the difference is displayed
+# current minus displayed previous (sign flips vs the printed-negative
+# difference). Tuples: (current, previous, difference, difference %
+# with sign, difference class) as rendered — the difference sign is
+# U+2212 for negatives, the class is pos (green #03D815) when the
+# displayed figure increased and neg (red #F63131) when it decreased.
+NETWORTH_DISPLAY = {
+    ("91269", "2026-12-02"): ("19,513,154.07", "19,513,014.08", "+139.99", "+0.00%", "pos"),
+    ("91269", "2026-12-03"): ("19,508,794.07", "19,513,154.07", "−4,360.00", "−0.02%", "neg"),
+    ("91269", "2026-12-04"): ("19,537,625.48", "19,508,794.07", "+28,831.41", "+0.15%", "pos"),
+    ("91269", "2026-12-07"): ("19,472,112.29", "19,537,625.48", "−65,513.19", "−0.34%", "neg"),
+    ("91404", "2026-12-02"): ("16,848,888.40", "16,852,028.11", "−3,139.71", "−0.02%", "neg"),
+    ("91404", "2026-12-03"): ("16,852,050.48", "16,848,888.40", "+3,162.08", "+0.02%", "pos"),
+    ("91404", "2026-12-04"): ("16,888,005.38", "16,852,050.48", "+35,954.90", "+0.21%", "pos"),
+    ("91404", "2026-12-07"): ("14,383,105.38", "16,888,005.38", "−2,504,900.00", "−14.83%", "neg"),
 }
 
 
@@ -376,8 +386,12 @@ def test_history_table_seven_columns(tmp_path):
         for date in ("2026-12-04", "2026-12-07"):
             total, cdc, fut, diff, equity, withheld = HISTORY_1383[(acct, date)]
             row = next(r for r in hist.split("<tr>") if f"'{date}'" in r)
+            # Equity Position is the printed net worth shown as a plus
+            # position: absolute value, no minus, green (pos).
             expect = [f"Rs {abs(total):,.2f} Cr", f"{cdc:,.2f}", f"{fut:,.2f}",
-                      f"{diff:,.2f}", f"{equity:,.2f}", f"{withheld:,.2f}"]
+                      f"{diff:,.2f}", f"{abs(equity):,.2f}", f"{withheld:,.2f}"]
+            assert f"{equity:,.2f}" not in row, (acct, date)
+            assert f'<td class="num pos">{abs(equity):,.2f}</td>' in row, (acct, date)
             pos = -1
             for value in expect:
                 nxt = row.index(value, pos + 1)
@@ -449,7 +463,7 @@ def test_margin_excess_card_removed_and_section_order(tmp_path):
         html = _render_tab(acct, "2026-12-07", tmp_path)
         assert "Margin excess" not in html, acct
         assert "margin_excess" not in html, acct
-        assert "Net worth" in html, acct
+        assert "Net Worth" in html, acct
         assert "broker-stmt1384" in html, acct
         assert html.index("Daily History") < html.index("Withdrawals — all dates"), acct
         assert len(re.findall(r"kpi-box", html)) == 6, acct
@@ -490,12 +504,12 @@ def test_six_kpi_cards_in_order_no_cost_no_m2m(tmp_path):
         html = _render_tab(acct, "2026-12-07", tmp_path)
         assert len(re.findall(r"kpi-box", html)) == 6, acct
         labels = re.findall(r'<div class="kpi-label">([^<]+)</div>', html)
-        assert labels == ["Ledger balance — 7 Dec 2026",
+        assert labels == ["Net Worth",
+                          "Ledger balance — 7 Dec 2026",
                           "Total equity position (holdings market value)",
                           "Futures outstanding (short)",
                           "Hedge difference",
-                          "Profit withheld",
-                          "Net worth (as printed)"], acct
+                          "Profit withheld"], acct
         assert "CDC cost" not in html, acct
         assert "Day M2M" not in html, acct
 
@@ -532,17 +546,21 @@ def test_withheld_and_networth_cards_show_previous_and_difference(tmp_path):
         assert f"Previous day: {prev}" in card, (acct, date)
         assert f"Rs {diff}" in card, (acct, date)
         assert pct in card, (acct, date)
-    for (acct, date), (prev, diff, pct) in NETWORTH_1386.items():
+    for (acct, date), (cur, prev, diff, pct, cls) in NETWORTH_DISPLAY.items():
         html = _render_tab(acct, date, tmp_path)
-        card = _kpi_card(html, "Net worth")
+        card = _kpi_card(html, "Net Worth")
+        # Figure itself green, no minus on figure or previous day.
+        assert f'<div class="kpi-value pos">{cur}</div>' in card, (acct, date)
         assert f"Previous day: {prev}" in card, (acct, date)
-        assert f"Rs {diff}" in card, (acct, date)
-        assert pct in card, (acct, date)
+        assert f"-{cur}" not in card and f"-{prev}" not in card, (acct, date)
+        # Difference = displayed current - displayed previous, coloured
+        # green on an increase, red on a decrease (% follows suit).
+        assert f'<span class="{cls}">Rs {diff} ({pct})</span>' in card, (acct, date)
     # 1 Dec has no previous statement: no previous value and no
     # difference on either card.
     for acct in ("91269", "91404"):
         html = _render_tab(acct, "2026-12-01", tmp_path)
-        for label in ("Profit withheld", "Net worth"):
+        for label in ("Profit withheld", "Net Worth"):
             card = _kpi_card(html, label)
             assert "Previous day: —" in card, (acct, label)
             assert "No previous statement" in card, (acct, label)
@@ -569,3 +587,53 @@ def test_cdc_minus_futures_readds():
         assert r["holdings_total"]["market_value"] - r["futures_total"]["outstanding"] == diff, (acct, date)
         assert r["footer"]["net_worth"] == equity, (acct, date)
         assert r["footer"]["profit_withheld"] == withheld, (acct, date)
+
+
+def test_net_worth_first_card_plus_position_display(tmp_path):
+    """Net Worth is the FIRST KPI card, labelled "Net Worth" (not "as
+    printed"), figure green with no minus, previous day with no minus,
+    difference green on an increase / red on a decrease. Display only:
+    the stored net_worth stays negative as printed."""
+    shipped = _load_data_file()
+    for acct in ("91269", "91404"):
+        assert all(d["net_worth"] < 0 for d in shipped[acct]["dates"]), acct
+    # Worked examples, 7 Dec: both displayed figures fell vs the
+    # previous statement, so both differences are red (neg).
+    worked = {
+        "91269": ("19,472,112.29", "19,537,625.48", "−65,513.19", "−0.34%"),
+        "91404": ("14,383,105.38", "16,888,005.38", "−2,504,900.00", "−14.83%"),
+    }
+    for acct, (cur, prev, diff, pct) in worked.items():
+        html = _render_tab(acct, "2026-12-07", tmp_path)
+        labels = re.findall(r'<div class="kpi-label">([^<]+)</div>', html)
+        assert labels[0] == "Net Worth", acct
+        assert "Net Worth (as printed)" not in html, acct
+        card = _kpi_card(html, "Net Worth")
+        assert f'<div class="kpi-value pos">{cur}</div>' in card, acct
+        assert f"Previous day: {prev}" in card, acct
+        assert f"-{cur}" not in html and f"-{prev}" not in html, acct
+        assert f'<span class="neg">Rs {diff} ({pct})</span>' in card, acct
+        # Daily History Equity Position column: same figure, no minus.
+        hist = _section(html, "Daily History")
+        assert f'<td class="num pos">{cur}</td>' in hist, acct
+        assert f"-{cur}" not in hist, acct
+    # 1 Dec has no previous statement; figure still green, no minus.
+    first = {"91269": "19,513,014.08", "91404": "16,852,028.11"}
+    for acct, cur in first.items():
+        html = _render_tab(acct, "2026-12-01", tmp_path)
+        card = _kpi_card(html, "Net Worth")
+        assert f'<div class="kpi-value pos">{cur}</div>' in card, acct
+        assert "Previous day: —" in card, acct
+        assert "No previous statement" in card, acct
+    # Constructed green-difference case: displayed current above
+    # displayed previous (printed values -11,000,000 vs -10,000,000).
+    data = _load_data_file()
+    dates = data["91269"]["dates"]
+    assert dates[-2]["date"] == "2026-12-04" and dates[-1]["date"] == "2026-12-07"
+    dates[-2]["net_worth"] = -10000000.0
+    dates[-1]["net_worth"] = -11000000.0
+    html = _render_tab_with_data(data, "91269", "2026-12-07", tmp_path)
+    card = _kpi_card(html, "Net Worth")
+    assert '<div class="kpi-value pos">11,000,000.00</div>' in card
+    assert "Previous day: 10,000,000.00" in card
+    assert '<span class="pos">Rs +1,000,000.00 (+10.00%)</span>' in card

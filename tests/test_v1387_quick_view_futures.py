@@ -1,18 +1,24 @@
-"""Quick View Futures card (v1.3.87, rule revised v1.3.88, rows
-reordered v1.3.89).
+"""Quick View Futures cards (v1.3.87; rule revised v1.3.88, rows
+reordered v1.3.89, multi-month v1.3.90).
 
-The Quick View gains a Futures card beside the Ready card, built from the
-chosen contract's futures series and rendered only when the symbol has
-futures. Contract rule (v1.3.88 — Muhammad, 8 Dec 2026): "the" futures
-series is ONLY the contract of the CURRENT calendar month as of the
-global market date — in December the December contract, in January the
-January contract; never the next month's, never the previous month's.
+The Quick View gains Futures cards beside the Ready card, built from
+the chosen contracts' futures series and rendered only when the symbol
+has traded futures. Contract rule (v1.3.90 — Muhammad, 8 Dec 2026
+evening; supersedes the v1.3.88 current-month-only rule): one card per
+month from the CURRENT calendar month forward in which trading has
+happened — December, January, February, … — chronological from the
+market date (in December JAN/FEB are next year and sort after DEC).
+Past months stay excluded (explicit past years, and yearless tokens
+more than six months "forward" such as AUG/NOV seen in December).
 The month is parsed from contract_month ignoring variant letters (DEC
-and DECB are both December) and explicit years (DEC26 is December
-2026); two variants of the current month tie-break on the nearest
-last-Friday rule date, then contract_symbol. A current-month contract
-past its last Friday is STILL shown (the card's `stale` flag marks it);
-the selector never rolls to the next month. WTD/MTD use the SAME global
+and DECB are both December) and honouring explicit years (DEC26 is
+December 2026); two variants of one month tie-break on the nearest
+last-Friday rule date, then contract_symbol. "Trading has happened"
+means the month's selected contract has at least one session with
+volume > 0 inside its trading cycle (from six months before its
+contract month, so last year's same-named contract cannot count). A
+current-month contract past its last Friday is STILL shown (the
+card's `stale` flag marks it). WTD/MTD use the SAME global
 market-date anchor as the Ready card. Volume % is the latest-session
 futures volume divided by the ready volume on that SAME trade date;
 missing or zero on either side shows as missing, never 0%.
@@ -20,10 +26,10 @@ missing or zero on either side shows as missing, never 0%.
 Fixtures are seeded to end on 2026-11-26 (one session before the suite's
 global market date 2026-11-27) so the 27 Nov heat-map counts and top-10
 lists other tests assert are untouched; the file is self-contained and
-also passes alone (market date 2026-11-26 then). November is not the
-contract month of any seeded futures row, so report-level tests assert
-the no-card outcome there; December/January cases call _futures_card /
-_select_futures_contract directly with explicit market dates. All
+also passes alone (market date 2026-11-26 then). December/January are forward months from the November market date,
+so report-level tests assert the December + January cards there;
+December/January market cases call _futures_cards /
+_select_futures_contracts directly with explicit market dates. All
 expected figures below are hand-computed from the seeded bars.
 """
 import json
@@ -37,8 +43,8 @@ from psx_app.database.schema import get_connection
 from psx_app.services.quick_view1343 import (
     QuickView,
     _contract_month_number,
-    _futures_card,
-    _select_futures_contract,
+    _futures_cards,
+    _select_futures_contracts,
     movement_for,
 )
 from psx_app.services.result_cache import CACHE_VERSION_OVERRIDES
@@ -74,10 +80,10 @@ def _seed():
             ('FUT', '2026-11-26', 113, 119, 113, 118, 113, 24000),
         ]:
             _ebar(c, *args)
-        # FUT holds only December (DECB) and January (JAN) contracts, so
-        # under the v1.3.88 current-month rule there is NO card in
-        # November — the nearest-contract rule of v1.3.87 would have
-        # shown FUT-DECB here.
+        # FUT holds December (DECB) and January (JAN) contracts: from
+        # the November market date both are forward months with
+        # trading, so v1.3.90 shows two Futures cards (the v1.3.88
+        # current-month-only rule showed none in November).
         for args in [
             ('FUT', 'DECB', '2026-10-30', 101, 103, 100, 102, 101, 1000),
             ('FUT', 'DECB', '2026-11-20', 108, 114, 107, 112, 108, 2000),
@@ -90,7 +96,7 @@ def _seed():
         ]:
             _fbar(c, *args)
         # EXP has ready bars but only an October contract (OCT26: last
-        # Friday 30 Oct 2026) — not the November market month, so no card.
+        # Friday 30 Oct 2026) — a past month from November, so no card.
         for args in [
             ('EXP', '2026-11-25', 49, 51, 49, 50, 49, 5000),
             ('EXP', '2026-11-26', 50, 52, 50, 51, 50, 6000),
@@ -100,7 +106,7 @@ def _seed():
         _fbar(c, 'EXP', 'OCT26', '2026-11-26', 50, 52, 50, 51, 50, 200)
         # FUTZERO: December contract whose latest futures volume is 0
         # (volume % missing) — exercised directly with a December
-        # market date below, since November has no card for it either.
+        # market date below.
         for args in [
             ('FUTZERO', '2026-11-25', 49, 51, 49, 50, 49, 5000),
             ('FUTZERO', '2026-11-26', 50, 53, 50, 52, 50, 6000),
@@ -126,14 +132,27 @@ def _frow(sym, month, d, o, h, l, cl, pr, vol):
             'avg_price': (h + l) / 2, 'volume': vol}
 
 
-def test_ready_card_unchanged_and_no_futures_card_without_current_month_contract():
+def test_ready_card_unchanged_and_forward_month_cards_in_november():
     r = QuickView(DB_PATH).report('FUT')
     # The market date is 2026-11-27 in the full suite and 2026-11-26 when
-    # this file runs alone; both sit in November, and FUT holds only
-    # December/January contracts, so under the v1.3.88 current-month rule
-    # there is no Futures card in November.
+    # this file runs alone; both sit in November, and FUT holds traded
+    # December and January contracts, so under the v1.3.90 rule there
+    # are two Futures cards, chronological: December, then January.
     assert r['market_date'] in ('2026-11-26', '2026-11-27')
-    assert r['futures_card'] is None
+    assert 'futures_card' not in r
+    assert [c['symbol'] for c in r['futures_cards']] == ['FUT-DECB', 'FUT-JAN']
+    dec, jan = r['futures_cards']
+    assert dec['contract_year'] == 2026 and jan['contract_year'] == 2027
+    # DECB latest 2026-11-26 close 120, volume 2,400 of ready 24,000.
+    assert dec['close'] == 120 and dec['volume'] == 2400
+    assert dec['volume_pct'] == pytest.approx(10.0)
+    assert dec['week'] == {'change': 8, 'pct': pytest.approx(8 / 112 * 100), 'baseline': 112}
+    assert dec['month'] == {'change': 18, 'pct': pytest.approx(18 / 102 * 100), 'baseline': 102}
+    # JAN latest close 122, volume 600 of ready 24,000 = 2.5%; no JAN
+    # bar before Monday 23 Nov or 1 Nov, so both movements are missing.
+    assert jan['close'] == 122 and jan['volume_pct'] == pytest.approx(2.5)
+    assert jan['week'] == {'change': None, 'pct': None, 'baseline': None}
+    assert jan['month'] == {'change': None, 'pct': None, 'baseline': None}
     # Ready card is unchanged by this round: latest 118 vs pr_close 113.
     card = r['card']
     assert card['close'] == 118 and card['change'] == 5
@@ -141,9 +160,9 @@ def test_ready_card_unchanged_and_no_futures_card_without_current_month_contract
     assert card['month'] == {'change': 18, 'pct': pytest.approx(18.0), 'baseline': 100}
 
 
-def test_futures_card_december_contract_chosen_over_january():
-    # Market Monday 7 Dec 2026: DEC is the current month, JAN is next
-    # month and must never be chosen in December.
+def test_futures_cards_december_and_january_both_shown_in_december():
+    # Market Monday 7 Dec 2026: DEC is the current month and JAN (2027)
+    # is a traded forward month — v1.3.90 shows both, DEC first.
     rows = [
         _frow('FUT', 'DEC', '2026-11-30', 101, 103, 100, 102, 101, 1000),
         _frow('FUT', 'DEC', '2026-12-04', 108, 114, 107, 112, 108, 2000),
@@ -152,8 +171,9 @@ def test_futures_card_december_contract_chosen_over_january():
         _frow('FUT', 'JAN', '2026-12-07', 121, 123, 120, 122, 121, 600),
     ]
     ready = {'2026-11-30': 10000, '2026-12-04': 20000, '2026-12-07': 24000}
-    fut = _futures_card('FUT', 'Futures Test Ltd', rows, '2026-12-07', ready)
-    assert fut is not None
+    cards = _futures_cards('FUT', 'Futures Test Ltd', rows, '2026-12-07', ready)
+    assert [c['symbol'] for c in cards] == ['FUT-DEC', 'FUT-JAN']
+    fut, jan = cards
     assert fut['symbol'] == 'FUT-DEC' and fut['contract_symbol'] == 'FUT-DEC'
     assert fut['contract_month'] == 'DEC' and fut['rule_date'] == '2026-12-25'
     assert fut['company'] == 'Futures Test Ltd'
@@ -168,11 +188,17 @@ def test_futures_card_december_contract_chosen_over_january():
     # Volume % by hand: latest futures volume 2,400 / ready volume on the
     # SAME date 24,000 x 100 = 10.0%.
     assert fut['volume_pct'] == pytest.approx(10.0)
+    # The January card is built exactly the same way: latest 122 vs
+    # pr_close 121, volume 600 of ready 24,000 = 2.5%.
+    assert jan['contract_month'] == 'JAN' and jan['contract_year'] == 2027
+    assert jan['rule_date'] == '2027-01-29' and jan['close'] == 122
+    assert jan['change'] == 1 and jan['volume_pct'] == pytest.approx(2.5)
 
 
 def test_futures_card_january_contract_chosen_and_december_excluded():
     # Market Tuesday 5 Jan 2027: JAN is the current month; the DEC
-    # contract (even with a bar on the market date) must be excluded.
+    # contract is now a past month (yearless DEC would resolve to
+    # Dec 2027, eleven months "forward") and must be excluded.
     rows = [
         _frow('FUT', 'JAN', '2026-12-31', 128, 131, 128, 130, 128, 700),
         _frow('FUT', 'JAN', '2027-01-04', 130, 133, 130, 132, 130, 800),
@@ -180,8 +206,9 @@ def test_futures_card_january_contract_chosen_and_december_excluded():
         _frow('FUT', 'DEC', '2027-01-05', 138, 141, 138, 140, 138, 400),
     ]
     ready = {'2026-12-31': 10000, '2027-01-04': 11000, '2027-01-05': 12000}
-    fut = _futures_card('FUT', 'Futures Test Ltd', rows, '2027-01-05', ready)
-    assert fut is not None
+    cards = _futures_cards('FUT', 'Futures Test Ltd', rows, '2027-01-05', ready)
+    assert [c['symbol'] for c in cards] == ['FUT-JAN']
+    fut = cards[0]
     assert fut['symbol'] == 'FUT-JAN' and fut['contract_month'] == 'JAN'
     assert fut['rule_date'] == '2027-01-29'
     assert fut['trade_date'] == '2027-01-05' and fut['stale'] is False
@@ -196,7 +223,8 @@ def test_futures_card_january_contract_chosen_and_december_excluded():
 
 def test_futures_card_current_month_shown_after_last_friday():
     # Market Monday 28 Dec 2026, past the December last Friday (25 Dec):
-    # the DEC card is STILL shown — stale, never rolled to January.
+    # the DEC card is STILL shown (stale), and the traded JAN forward
+    # month is shown beside it.
     # (25 Dec is a PSX holiday, so the latest session is Thu 24 Dec.)
     rows = [
         _frow('FUT', 'DEC', '2026-12-23', 108, 111, 108, 110, 108, 1000),
@@ -204,8 +232,9 @@ def test_futures_card_current_month_shown_after_last_friday():
         _frow('FUT', 'JAN', '2026-12-24', 115, 117, 115, 116, 115, 500),
     ]
     ready = {'2026-12-23': 5000, '2026-12-24': 6000}
-    fut = _futures_card('FUT', 'Futures Test Ltd', rows, '2026-12-28', ready)
-    assert fut is not None
+    cards = _futures_cards('FUT', 'Futures Test Ltd', rows, '2026-12-28', ready)
+    assert [c['symbol'] for c in cards] == ['FUT-DEC', 'FUT-JAN']
+    fut = cards[0]
     assert fut['symbol'] == 'FUT-DEC' and fut['contract_month'] == 'DEC'
     assert fut['rule_date'] == '2026-12-25'
     assert fut['trade_date'] == '2026-12-24' and fut['stale'] is True
@@ -219,8 +248,8 @@ def test_futures_card_current_month_shown_after_last_friday():
     assert fut['month'] == {'change': None, 'pct': None, 'baseline': None}
 
 
-def test_dgkc_futures_card():
-    # Regression (v1.3.88, Item 2): DGKC returned futures_card null live
+def test_dgkc_futures_cards():
+    # Regression (v1.3.88, Item 2): DGKC returned no Futures card live
     # on 8 Dec 2026 although DGKC-DECB rows exist in production (latest
     # 7 Dec 2026 close 199.34). The rows were present; the null came from
     # a stale persisted QuickView cache (see the cache-namespace test
@@ -231,9 +260,10 @@ def test_dgkc_futures_card():
         _frow('DGKC', 'JAN', '2026-12-07', 204, 206, 204, 205.0, 204.0, 900),
     ]
     ready = {'2026-12-04': 2000000, '2026-12-07': 3000000}
-    assert _select_futures_contract(rows, '2026-12-07')['contract_symbol'] == 'DGKC-DECB'
-    fut = _futures_card('DGKC', 'D.G. Khan Cement Company Limited', rows, '2026-12-07', ready)
-    assert fut is not None
+    assert [c['contract_symbol'] for c in _select_futures_contracts(rows, '2026-12-07')] == ['DGKC-DECB', 'DGKC-JAN']
+    cards = _futures_cards('DGKC', 'D.G. Khan Cement Company Limited', rows, '2026-12-07', ready)
+    assert [c['symbol'] for c in cards] == ['DGKC-DECB', 'DGKC-JAN']
+    fut = cards[0]
     assert fut['symbol'] == 'DGKC-DECB' and fut['contract_symbol'] == 'DGKC-DECB'
     assert fut['contract_month'] == 'DECB' and fut['rule_date'] == '2026-12-25'
     assert fut['trade_date'] == '2026-12-07' and fut['stale'] is False
@@ -250,23 +280,28 @@ def test_quick_view_cache_namespace_bumped_for_futures_card_shape():
     # key at all — DGKC, OGDC, UBL, MLCF, NBP, NRL, PPL and TRG all
     # returned null on 8 Dec 2026 despite having December futures rows
     # in production. The namespace must move with the shape, or the
-    # stale payloads survive the deploy.
-    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.88'
+    # stale payloads survive the deploy. v1.3.90 changed the shape
+    # again (single futures_card -> futures_cards list), so the
+    # namespace is '1.3.90' and a report carries the new key, never
+    # the old one.
+    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.90'
+    r = QuickView(DB_PATH).report('READYONLY')
+    assert r['futures_cards'] == [] and 'futures_card' not in r
 
 
-def test_futures_card_absent_without_futures():
+def test_futures_cards_absent_without_futures():
     # READYONLY has ready bars only: no card, no placeholder.
     r = QuickView(DB_PATH).report('READYONLY')
-    assert r['futures_card'] is None
+    assert r['futures_cards'] == []
     assert r['card']['status'] == 'OK'
 
 
-def test_futures_card_absent_when_no_current_month_contract():
-    # EXP has ready bars but only an October contract (OCT26): not the
-    # November market month, so no card.
+def test_futures_cards_absent_when_only_past_month_contract():
+    # EXP has ready bars but only an October contract (OCT26): a past
+    # month from November, so no card.
     r = QuickView(DB_PATH).report('EXP')
     assert r['card']['status'] == 'OK'
-    assert r['futures_card'] is None
+    assert r['futures_cards'] == []
 
 
 def test_futures_volume_pct_missing_when_futures_volume_zero():
@@ -277,8 +312,9 @@ def test_futures_volume_pct_missing_when_futures_volume_zero():
         _frow('FUTZERO', 'DEC', '2026-12-07', 51, 54, 51, 53, 51, 0),
     ]
     ready = {'2026-12-03': 5000, '2026-12-07': 6000}
-    fut = _futures_card('FUTZERO', 'Zero Futures Volume Test Ltd', rows, '2026-12-07', ready)
-    assert fut is not None and fut['symbol'] == 'FUTZERO-DEC'
+    cards = _futures_cards('FUTZERO', 'Zero Futures Volume Test Ltd', rows, '2026-12-07', ready)
+    assert [c['symbol'] for c in cards] == ['FUTZERO-DEC']
+    fut = cards[0]
     assert fut['volume'] == 0 and fut['volume_pct'] is None
     assert fut['close'] == 53 and fut['change'] == 2
     # WTD baseline is the 3 Dec close (51); no bar before 1 Dec, so the
@@ -287,18 +323,18 @@ def test_futures_volume_pct_missing_when_futures_volume_zero():
     assert fut['month'] == {'change': None, 'pct': None, 'baseline': None}
 
 
-def test_no_data_symbol_has_no_futures_card():
+def test_no_data_symbol_has_no_futures_cards():
     r = QuickView(DB_PATH).report('NOFUT')
-    assert r['status'] == 'NO_DATA' and r['futures_card'] is None
+    assert r['status'] == 'NO_DATA' and r['futures_cards'] == []
 
 
 def test_futures_volume_pct_missing_when_ready_volume_zero():
     rows = [{'trade_date': '2026-12-07', 'contract_symbol': 'X-DEC', 'contract_month': 'DEC',
              'open': 10, 'high': 11, 'low': 9, 'close': 10, 'pr_close': 9, 'avg_price': 10, 'volume': 100}]
-    card = _futures_card('X', 'X Ltd', rows, '2026-12-07', {'2026-12-07': 0})
-    assert card is not None and card['volume_pct'] is None
-    card = _futures_card('X', 'X Ltd', rows, '2026-12-07', {})
-    assert card is not None and card['volume_pct'] is None
+    cards = _futures_cards('X', 'X Ltd', rows, '2026-12-07', {'2026-12-07': 0})
+    assert len(cards) == 1 and cards[0]['volume_pct'] is None
+    cards = _futures_cards('X', 'X Ltd', rows, '2026-12-07', {})
+    assert len(cards) == 1 and cards[0]['volume_pct'] is None
 
 
 def test_movement_for_week_month_baselines_and_nulls():
@@ -334,35 +370,51 @@ def test_contract_month_number_ignores_variants_and_years():
     assert _contract_month_number(None) is None
 
 
-def test_select_futures_contract_current_month_only():
+def test_select_futures_contracts_current_month_forward():
     rows = [{'contract_symbol': 'X-JAN', 'contract_month': 'JAN'},
             {'contract_symbol': 'X-DECB', 'contract_month': 'DECB'},
             {'contract_symbol': 'X-OCT26', 'contract_month': 'OCT26'}]
-    # November: no November contract among the rows, so no card — the
-    # v1.3.87 nearest-non-expired rule would have picked X-DECB here.
-    assert _select_futures_contract(rows, '2026-11-27') is None
-    # December: DECB is the current month; JAN (next month) is excluded.
-    chosen = _select_futures_contract(rows, '2026-12-07')
-    assert chosen == {'contract_symbol': 'X-DECB', 'contract_month': 'DECB', 'rule_date': '2026-12-25'}
-    # January: JAN is the current month; DEC is now the previous month
-    # and is excluded.
-    chosen = _select_futures_contract(rows, '2027-01-05')
-    assert chosen == {'contract_symbol': 'X-JAN', 'contract_month': 'JAN', 'rule_date': '2027-01-29'}
-    # DEC and DECB are distinct contracts of the same month; the tie
-    # breaks on contract_symbol, so DEC wins over DECB.
+    # November: December and January are forward months (chronological,
+    # JAN resolving to 2027); October 2026 is past and excluded.
+    chosen = _select_futures_contracts(rows, '2026-11-27')
+    assert [(c['contract_symbol'], c['contract_year']) for c in chosen] == [('X-DECB', 2026), ('X-JAN', 2027)]
+    assert chosen[0]['rule_date'] == '2026-12-25' and chosen[1]['rule_date'] == '2027-01-29'
+    # December: DECB is the current month, JAN the forward month.
+    chosen = _select_futures_contracts(rows, '2026-12-07')
+    assert [c['contract_symbol'] for c in chosen] == ['X-DECB', 'X-JAN']
+    # January: JAN is the current month; DEC is now a past month
+    # (yearless DEC would resolve eleven months "forward") and OCT26
+    # is explicitly past — both excluded.
+    chosen = _select_futures_contracts(rows, '2027-01-05')
+    assert [(c['contract_symbol'], c['contract_year'], c['rule_date']) for c in chosen] == [('X-JAN', 2027, '2027-01-29')]
+    # DEC and DECB are distinct contracts of the same month; one card
+    # per month and the tie breaks on contract_symbol, so DEC wins.
     rows = [{'contract_symbol': 'X-DECB', 'contract_month': 'DECB'},
             {'contract_symbol': 'X-DEC', 'contract_month': 'DEC'}]
-    assert _select_futures_contract(rows, '2026-12-07')['contract_symbol'] == 'X-DEC'
-    # Explicit-year DEC26 is December 2026.
+    assert [c['contract_symbol'] for c in _select_futures_contracts(rows, '2026-12-07')] == ['X-DEC']
+    # Explicit-year DEC26 is December 2026, the current month; in
+    # January 2027 the same token is explicitly past and excluded.
     rows = [{'contract_symbol': 'X-DEC26', 'contract_month': 'DEC26'}]
-    assert _select_futures_contract(rows, '2026-12-07') == {'contract_symbol': 'X-DEC26', 'contract_month': 'DEC26', 'rule_date': '2026-12-25'}
+    assert _select_futures_contracts(rows, '2026-12-07')[0]['contract_symbol'] == 'X-DEC26'
+    assert _select_futures_contracts(rows, '2027-01-05') == []
     # A current-month contract past its last Friday (28 Dec 2026) is
-    # STILL chosen — the selector never rolls to the next month.
+    # STILL chosen — the selector never drops the current month.
     rows = [{'contract_symbol': 'X-DEC', 'contract_month': 'DEC'}]
-    assert _select_futures_contract(rows, '2026-12-28') == {'contract_symbol': 'X-DEC', 'contract_month': 'DEC', 'rule_date': '2026-12-25'}
+    assert _select_futures_contracts(rows, '2026-12-28')[0]['rule_date'] == '2026-12-25'
+    # A past August contract seen in December (AGHA-AUG) is excluded:
+    # yearless AUG would resolve eight months "forward", beyond the
+    # forward-distance cap.
+    rows = [{'contract_symbol': 'AGHA-AUG', 'contract_month': 'AUG'}]
+    assert _select_futures_contracts(rows, '2026-12-07') == []
+    # Non-consecutive forward months keep chronological order across
+    # the year rollover: December, then February (no January).
+    rows = [{'contract_symbol': 'X-FEB', 'contract_month': 'FEB'},
+            {'contract_symbol': 'X-DECB', 'contract_month': 'DECB'}]
+    chosen = _select_futures_contracts(rows, '2026-12-07')
+    assert [(c['contract_symbol'], c['contract_year']) for c in chosen] == [('X-DECB', 2026), ('X-FEB', 2027)]
     # Unknown month and empty rows: no contract.
-    assert _select_futures_contract([{'contract_symbol': 'X-FOO', 'contract_month': 'FOO'}], '2026-12-07') is None
-    assert _select_futures_contract([], '2026-12-07') is None
+    assert _select_futures_contracts([{'contract_symbol': 'X-FOO', 'contract_month': 'FOO'}], '2026-12-07') == []
+    assert _select_futures_contracts([], '2026-12-07') == []
 
 
 def _node_render(expression):
@@ -445,11 +497,14 @@ def test_default_row_order_kept_for_non_quick_view_callers():
     assert 'r.cards.map(c=>smallSymbolCard1321(c,r))' in src
 
 
-def test_quick_view_composition_renders_futures_card_only_when_present():
+def test_quick_view_composition_renders_futures_cards_only_when_present():
     src = (STATIC / 'quickView1343.js').read_text()
     assert 'quick-has-futures1387' in src
-    assert "r.futures_card?smallSymbolCard1321(r.futures_card,{},{hideSelectedSessions:true,futuresCard:true,quickViewRows:true}):''" in src
+    assert 'quickCardsHtml1390(r)' in src
+    assert "const futuresCards=Array.isArray(r.futures_cards)?r.futures_cards:[];" in src
+    assert "futuresCards.map(c=>smallSymbolCard1321(c,{},{hideSelectedSessions:true,futuresCard:true,quickViewRows:true})).join('')" in src
     assert "smallSymbolCard1321(r.card,{},{hideSelectedSessions:true,quickViewRows:true})" in src
+    assert 'r.futures_card' not in src.replace('r.futures_cards', '')
 
 
 def test_futures_layout_grid_and_tightening():
@@ -470,15 +525,15 @@ def test_futures_layout_grid_and_tightening():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.89"') == 6
+    assert main.count('"1.3.90"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.89' in html
-    assert 'Trading workspace · v1.3.89' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.89" />' in html
+    assert 'psx-build-version" content="1.3.90' in html
+    assert 'Trading workspace · v1.3.90' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.90" />' in html
     # market1321.js and quickView1343.js both changed this round (v1.3.89
     # Quick View row order), so their pins move to v1.3.89.
     assert '<script src="/market1321.js?v=1.3.89"></script>' in html
-    assert '<script src="/quickView1343.js?v=1.3.89"></script>' in html
+    assert '<script src="/quickView1343.js?v=1.3.90"></script>' in html
     # app.js is unchanged this round, so its pin stays at v1.3.86.
     assert '<script src="/app.js?v=1.3.86"></script>' in html
