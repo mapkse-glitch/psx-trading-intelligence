@@ -193,10 +193,10 @@ def test_frontend_heading_and_lines():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.87"') == 6
-    assert '"1.3.86"' not in main
+    assert main.count('"1.3.88"') == 6
+    assert '"1.3.87"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.87' in html
-    assert 'Trading workspace · v1.3.87' in html
+    assert 'psx-build-version" content="1.3.88' in html
+    assert 'Trading workspace · v1.3.88' in html
     assert '<script src="/quickView1343.js?v=1.3.87"></script>' in html
     assert '<script src="/app.js?v=1.3.86"></script>' in html
