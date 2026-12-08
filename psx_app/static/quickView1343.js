@@ -166,7 +166,12 @@ async function renderQuickView1343(container,ticket){
  // Preserve edits made to the input during the request.
  quickView1343.report=r;
  html+=`<section class="card quick-title1343"><div class="card-header"><h3>${h(r.symbol)} · ${h(r.company||'Company unavailable')}</h3></div>${typeof previousSymbolLine1339==='function'?previousSymbolLine1339(r.symbol):''}${typeof splitInfoHtml1339==='function'?splitInfoHtml1339(r.symbol):''}<div class="quick-dates1343"><span>First Available Record Date: <b>${quickDate1343(r.first)}</b></span><span>Last Available Record Date: <b>${quickDate1343(r.last)}</b></span></div></section>`;
- html+=`<div class="quick-cards1343">${smallSymbolCard1321(r.card,{}, {hideSelectedSessions:true})}<div class="quick-side1347"><section class="card"><div class="card-header"><h3>Technical Analysis</h3></div><div class="quick-tech1343">${metric1321('Close (PKR)',quickVal1343(r.card?.close))}${quickRsiCell1343(r.technical)}${metric1321('EMA 200',quickVal1343(r.technical?.ema200))}${metric1321('Daily Pivot',quickVal1343(r.technical?.pivots?.P))}${['R1','R2','R3','S1','S2','S3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]))).join('')}</div></section>${quickMovementCard1346(r)}${quickVolume1348(r.volume_comparison)}</div></div>`;
+ // v1.3.87: the Futures card renders only when the report carries one
+ // (r.futures_card); a symbol without futures gets no card, no
+ // placeholder and no empty box. The grid gains its third column only
+ // then, via quick-has-futures1387, so the no-futures layout is
+ // unchanged.
+ html+=`<div class="quick-cards1343${r.futures_card?' quick-has-futures1387':''}">${smallSymbolCard1321(r.card,{}, {hideSelectedSessions:true})}${r.futures_card?smallSymbolCard1321(r.futures_card,{},{hideSelectedSessions:true,futuresCard:true}):''}<div class="quick-side1347"><section class="card"><div class="card-header"><h3>Technical Analysis</h3></div><div class="quick-tech1343">${metric1321('Close (PKR)',quickVal1343(r.card?.close))}${quickRsiCell1343(r.technical)}${metric1321('EMA 200',quickVal1343(r.technical?.ema200))}${metric1321('Daily Pivot',quickVal1343(r.technical?.pivots?.P))}${['R1','R2','R3','S1','S2','S3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]))).join('')}</div></section>${quickMovementCard1346(r)}${quickVolume1348(r.volume_comparison)}</div></div>`;
  html+=quickBreakouts1348(r);
  if(r.top10){html+=`<p class="quick-rank1343"><b>${h(r.symbol)}</b> · Top 10 by imported volume · Rank ${h(String(r.top10.rank))} · ${h(fmtInt(r.top10.volume))} ${plural1339(r.top10.volume,'share')} · ${quickDate1343(r.market_date)}</p>`;}
  if(r.top5_blocks?.length){html+=`<div class="quick-top5-grid1347">${r.top5_blocks.map(renderTop5Block1344).join('')}</div>`;}
