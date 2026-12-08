@@ -1656,3 +1656,18 @@ body{font-size:15px;line-height:1.5}
 .quick-tech1343{gap:12px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
 @media(max-width:1400px){.quick-cards1343.quick-has-futures1387{grid-template-columns:minmax(250px,1fr) minmax(250px,1fr)}.quick-cards1343.quick-has-futures1387 .quick-side1347{grid-column:1/-1}}
 @media(max-width:650px){.quick-cards1343.quick-has-futures1387{grid-template-columns:minmax(0,1fr)}.quick-cards1343.quick-has-futures1387 .quick-side1347{grid-column:auto}}
+
+/* v1.3.88 Quick View card alignment: the Futures card carries one extra
+   volume-% row, so the two cards' last (Week/Month to date) rows ended one
+   row apart and the Ready card showed a longer empty tail below its
+   content — the card borders already align (the grid stretches both
+   cards to the row height), the content bottoms did not. Both cards are
+   flex columns and the last metric row takes margin-top:auto, so the
+   shared rows align at the top and the Week/Month to date rows sit flush
+   at the same bottom in both cards, in the >=1400px three-column layout
+   and in the <1400px two-card top row alike. The Quick View markup ends
+   with the Week/Month to date row (the Selected Sessions section is
+   hidden there), so :last-child is that row. No content, colour or card
+   redesign. */
+.quick-cards1343.quick-has-futures1387 .small-symbol-card1321{display:flex;flex-direction:column}
+.quick-cards1343.quick-has-futures1387 .small-symbol-card1321 .small-metric-row1321:last-child{margin-top:auto}
