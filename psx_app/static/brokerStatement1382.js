@@ -23,7 +23,14 @@
    (Difference × Quantity, using the displayed signed quantity) with a
    totals row (a contract missing on the previous statement date shows
    Not available for those columns). The tab's tables use the compact
-   .broker-stmt1384 styling so they fit the page width. */
+   .broker-stmt1384 styling so they fit the page width.
+   v1.3.86: the KPI row is 6 cards — Ledger Balance (green when the
+   balance is Cr, red when Dr, per the broker's Dr-positive/Cr-negative
+   sign convention), Total Equity Position, Futures Outstanding (Short),
+   Hedge Difference, Profit Withheld (with the previous statement date's
+   withheld and the difference) and Net Worth (with the previous
+   statement date's net worth and the difference). Two KPI cards were
+   removed (the cost card and the day mark-to-market card). */
 const brokerStmtApi1385={data:null,loading:null,lastAccount:null};
 function brokerStmtData1385(accountId){
  const api=brokerStmtApi1385.data;
@@ -57,6 +64,11 @@ function brokerStmtChange1382(cur,prev){
  return 'Rs '+sign+fmtNum(Math.abs(d))+pct;
 }
 function brokerStmtChangeClass1382(cur,prev){if(cur==null||prev==null)return '';return pnlClass(cur-prev);}
+// Ledger balance colour (v1.3.86): the broker's sign convention is Dr
+// positive / Cr negative, so a Cr balance (negative signed value) is
+// green and a Dr balance (positive signed value) is red — the opposite
+// of pnlClass, hence explicit. Zero stays neutral.
+function brokerStmtLedgerClass1382(v){if(v==null)return '';return v<0?'pos':v>0?'neg':'';}
 function renderBrokerStatement1382(accountId){
  brokerStmtApi1385.lastAccount=accountId;
  const data=brokerStmtData1385(accountId);
@@ -108,14 +120,12 @@ function renderBrokerStatement1382(accountId){
     <span class="muted">${escapeHtml(data.name)} · CDC ${escapeHtml(data.cdc)} · ${dates.length} statements on file (${rangeTxt})</span>
   </div>
   <div class="grid-4">
-    <div class="kpi-box"><div class="kpi-label">Ledger balance — ${fmtDate(sel.date)}</div><div class="kpi-value">${brokerStmtSigned1382(sel.ledger_total,sel.ledger_total_side)}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtChangeClass1382(sel.ledger_total,prev?prev.ledger_total:null)}">${brokerStmtChange1382(sel.ledger_total,prev?prev.ledger_total:null)}</span></div><div class="kpi-sub">Statement Total as printed — the actual credit / debit balance</div></div>
+    <div class="kpi-box"><div class="kpi-label">Ledger balance — ${fmtDate(sel.date)}</div><div class="kpi-value ${brokerStmtLedgerClass1382(sel.ledger_total)}">${brokerStmtSigned1382(sel.ledger_total,sel.ledger_total_side)}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtChangeClass1382(sel.ledger_total,prev?prev.ledger_total:null)}">${brokerStmtChange1382(sel.ledger_total,prev?prev.ledger_total:null)}</span></div><div class="kpi-sub">Statement Total as printed — the actual credit / debit balance</div></div>
     <div class="kpi-box"><div class="kpi-label">Total equity position (holdings market value)</div><div class="kpi-value">${fmtNum(sel.holdings_total.mv)}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtChangeClass1382(sel.holdings_total.mv,prev?prev.holdings_total.mv:null)}">${brokerStmtChange1382(sel.holdings_total.mv,prev?prev.holdings_total.mv:null)}</span></div><div class="kpi-sub">${sel.holdings.length} ${plural1339(sel.holdings.length,'symbol')} · ${fmtInt(sel.holdings_total.q)} shares</div></div>
-    <div class="kpi-box"><div class="kpi-label">CDC cost</div><div class="kpi-value">${fmtNum(sel.holdings_total.cost)}</div><div class="kpi-sub">Avg cost ${sel.holdings_total.q?fmtNum(sel.holdings_total.cost/sel.holdings_total.q):'Not available'} per share</div></div>
     <div class="kpi-box"><div class="kpi-label">Futures outstanding (short)</div><div class="kpi-value">${fmtNum(sel.futures_total.out)}</div><div class="kpi-sub">${sel.futures.length} ${plural1339(sel.futures.length,'contract')} · ${fmtInt(sel.futures_total.q)} shares short</div></div>
     <div class="kpi-box"><div class="kpi-label">Hedge difference</div><div class="kpi-value ${hedgeOk?'pos':'neg'}">${hedgeOk?'Fully hedged':fmtInt(hedgeTotal)+' shares'}</div><div class="kpi-sub">Inventory ${fmtInt(sel.holdings_total.q)} shares = futures short ${fmtInt(sel.futures_total.q)} shares · diff ${fmtInt(hedgeTotal)}</div></div>
-    <div class="kpi-box"><div class="kpi-label">Day M2M profit / loss</div><div class="kpi-value ${pnlClass(sel.holdings_total.m2m)}">${fmtNum(sel.holdings_total.m2m)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(prev.holdings_total.m2m):'—'} · Change: <span class="${brokerStmtChangeClass1382(sel.holdings_total.m2m,prev?prev.holdings_total.m2m:null)}">${brokerStmtChange1382(sel.holdings_total.m2m,prev?prev.holdings_total.m2m:null)}</span></div></div>
-    <div class="kpi-box"><div class="kpi-label">Profit withheld</div><div class="kpi-value">${fmtNum(sel.withheld)}</div><div class="kpi-sub">As printed on the statement</div></div>
-    <div class="kpi-box"><div class="kpi-label">Net worth (as printed)</div><div class="kpi-value ${pnlClass(sel.net_worth)}">${fmtNum(sel.net_worth)}</div><div class="kpi-sub">Statement Total − CDC balance − Profit withheld</div></div>
+    <div class="kpi-box"><div class="kpi-label">Profit withheld</div><div class="kpi-value">${fmtNum(sel.withheld)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(prev.withheld):'—'} · Change: <span class="${brokerStmtChangeClass1382(sel.withheld,prev?prev.withheld:null)}">${brokerStmtChange1382(sel.withheld,prev?prev.withheld:null)}</span></div><div class="kpi-sub">As printed on the statement</div></div>
+    <div class="kpi-box"><div class="kpi-label">Net worth (as printed)</div><div class="kpi-value ${pnlClass(sel.net_worth)}">${fmtNum(sel.net_worth)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(prev.net_worth):'—'} · Change: <span class="${brokerStmtChangeClass1382(sel.net_worth,prev?prev.net_worth:null)}">${brokerStmtChange1382(sel.net_worth,prev?prev.net_worth:null)}</span></div><div class="kpi-sub">Statement Total − CDC balance − Profit withheld</div></div>
   </div>
   <div class="grid-2">
     <section class="card"><div class="card-header"><div class="card-title">CDC Holdings — ${fmtDate(sel.date)}</div><span>${sel.holdings.length} symbols · ${fmtInt(sel.holdings_total.q)} shares</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="CDC holdings"><table class="data-table"><thead><tr><th>Symbol</th><th class="num">Quantity</th><th class="num">Closing Ready (Rs)</th><th class="num">Closing Future (Rs)</th><th class="num">Difference (Rs)</th></tr></thead><tbody>${holdRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(sel.holdings_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td></tr></tbody></table></div></section>
