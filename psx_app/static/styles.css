@@ -1672,3 +1672,41 @@ body{font-size:15px;line-height:1.5}
    three-column layout and the <1400px two-card top row alike. No content,
    colour or card redesign. */
 .quick-cards1343.quick-has-futures1387 .small-symbol-card1321{display:flex;flex-direction:column}
+
+/* v1.3.90 Quick View multi-month Futures cards: Ready + one Futures
+   card per traded month (December, January, February, …), all symbol
+   cards the SAME width (equal 1fr tracks, one even 16px gap), shared
+   rows top-aligned and borders equal-height via the existing
+   align-items:stretch + flex-column rules above. With 2 symbol cards
+   (Ready + one futures month) nothing changes: the v1.3.87 grid keeps
+   Technical Analysis + Unusual Movement beside the cards above
+   1400px and below them at/below 1400px. With 3+ symbol cards the
+   right-hand column (Technical Analysis, Unusual Movement, Volume
+   Change) moves BELOW the symbol-cards row at every width, as
+   Muhammad authorised, so the symbol cards keep their full width.
+   Track arithmetic (content width = viewport - 244px sidebar - 56px
+   padding, as measured for v1.3.87):
+     3 cards: 1440px -> (1140-32)/3 = 369px each; 1280px ->
+       (980-32)/3 = 316px each; the 250px track minimum needs
+       3*250+32 = 782px content = 1082px viewport, so at/below
+       1100px the cards wrap 2 + 1 (still equal 1fr widths, side
+       column below) instead of overflowing.
+     4 cards: 1440px -> (1140-48)/4 = 273px each; 1280px ->
+       (980-48)/4 = 233px each (minmax(0,1fr): never overflows);
+       at/below 1250px they wrap 2 x 2 at a comfortable width
+       (1250px -> (950-16)/2 = 467px; 1024px -> (724-16)/2 = 354px).
+     5+ cards: 3-across equal tracks, wrapping, side column below.
+   At/below 650px every count collapses to one column, as before.
+   These rules carry one more class than the v1.3.87 futures grid, so
+   they win over its <=1400px/<=650px media rules for 3+ cards; the
+   2-card and no-futures layouts are untouched. No colours change. */
+.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3{grid-template-columns:repeat(3,minmax(250px,1fr));gap:16px}
+.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many{grid-template-columns:repeat(3,minmax(250px,1fr));gap:16px}
+.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3 .quick-side1347,
+.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4 .quick-side1347,
+.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many .quick-side1347{grid-column:1/-1}
+@media(max-width:1250px){.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4{grid-template-columns:repeat(2,minmax(250px,1fr))}}
+@media(max-width:1100px){.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many{grid-template-columns:repeat(2,minmax(250px,1fr))}}
+@media(max-width:650px){.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many{grid-template-columns:minmax(0,1fr)}.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3 .quick-side1347,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4 .quick-side1347,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many .quick-side1347{grid-column:auto}}
+@media(max-width:900px){.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many{grid-template-columns:minmax(0,1fr)}}
