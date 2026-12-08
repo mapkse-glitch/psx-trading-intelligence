@@ -24,15 +24,20 @@ function smallSymbolCard1321(card,report,options={}){
  // options.futuresCard — same rows, same order, plus a Futures marker in
  // the heading and the volume-% row. It is only rendered when the
  // backend supplies a futures card, so no placeholder exists here.
+ // v1.3.89: Quick View passes options.quickViewRows for BOTH cards —
+ // Week/Month to date move up, directly above Average/Volume, and the
+ // Futures volume-% row goes last. Every other caller (the sector
+ // cards) keeps the original row order untouched.
  const futuresTag=options.futuresCard?' <span class="quick-futures-tag1387">Futures</span>':'';
  let html=`<article class="card small-symbol-card1321" aria-label="${h(card.symbol)} sector card"><header><h3 class="${tone}">${h(card.symbol)}${futuresTag}</h3><p>${h(card.company)}</p><small>${card.trade_date?fmtDate(card.trade_date):'No imported prices'}${card.stale?' · Older than latest market date':''}</small></header>`;
  // A reference member without price records still gets exactly one honest card.
  if(card.status!=='OK')return html+'<p class="small-empty1321">No imported price records for this symbol. Import its authentic data to populate the figures.</p></article>';
- html+=`<div class="small-metric-row1321 three1321">${metric1321('Latest close',number1321(card.close),tone)}${metric1321('DoD change',number1321(card.change),tone)}${metric1321('DoD change (%)',pct1321(card.pct),tone)}</div>`;
- html+=`<div class="small-metric-row1321">${metric1321('Latest high',number1321(card.high),'pos')}${metric1321('Latest low',number1321(card.low),'neg')}</div>`;
- html+=`<div class="small-metric-row1321">${metric1321('Average',number1321(card.avg_price))}${metric1321('Volume',card.volume==null?'Not available':fmtInt(card.volume))}</div>`;
- if(options.futuresCard)html+=`<div class="small-metric-row1321">${metric1321('Futures volume as % of Ready volume (latest day)',card.volume_pct==null?'Not available':pct1321(card.volume_pct),pnlClass(card.volume_pct))}</div>`;
- html+=`<div class="small-metric-row1321">${periodMetric1321('Week to date',card.week)}${periodMetric1321('Month to date',card.month)}</div>`;
+ const rowClose=`<div class="small-metric-row1321 three1321">${metric1321('Latest close',number1321(card.close),tone)}${metric1321('DoD change',number1321(card.change),tone)}${metric1321('DoD change (%)',pct1321(card.pct),tone)}</div>`;
+ const rowHighLow=`<div class="small-metric-row1321">${metric1321('Latest high',number1321(card.high),'pos')}${metric1321('Latest low',number1321(card.low),'neg')}</div>`;
+ const rowAvgVol=`<div class="small-metric-row1321">${metric1321('Average',number1321(card.avg_price))}${metric1321('Volume',card.volume==null?'Not available':fmtInt(card.volume))}</div>`;
+ const rowVolPct=options.futuresCard?`<div class="small-metric-row1321">${metric1321('Futures volume as % of Ready volume (latest day)',card.volume_pct==null?'Not available':pct1321(card.volume_pct),pnlClass(card.volume_pct))}</div>`:'';
+ const rowWeekMonth=`<div class="small-metric-row1321">${periodMetric1321('Week to date',card.week)}${periodMetric1321('Month to date',card.month)}</div>`;
+ html+=options.quickViewRows?rowClose+rowHighLow+rowWeekMonth+rowAvgVol+rowVolPct:rowClose+rowHighLow+rowAvgVol+rowVolPct+rowWeekMonth;
  if(!options.hideSelectedSessions)html+=`<section class="small-window1321"><h4>Based on Selected Sessions (${fmtInt(report.requested)})</h4><div class="small-metric-row1321">${metric1321('Session high',number1321(card.session_high),'pos')}${metric1321('Session low',number1321(card.session_low),'neg')}</div><p class="small-coverage1321">${fmtInt(card.session_count)} of ${fmtInt(report.requested)} ${plural1339(report.requested,'session')} available · ${fmtDate(card.session_first)} – ${fmtDate(card.trade_date)}</p></section>`;
  return html+'</article>';
 }
