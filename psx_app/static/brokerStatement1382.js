@@ -91,7 +91,14 @@ function renderBrokerStatement1382(accountId){
  const sel=dates.find(d=>d.date===selDate)||dates[dates.length-1];
  const idx=dates.findIndex(d=>d.date===sel.date);
  const prev=idx>0?dates[idx-1]:null;
- const allWd=data.dates.flatMap(d=>d.withdrawals||[]);
+ // Each statement's ledger window re-lists the previous day's withdrawal,
+ // so the same cheque can arrive in two statement records; show it once.
+ const wdSeen=new Set();
+ const allWd=data.dates.flatMap(d=>d.withdrawals||[]).filter(w=>{
+   const k=[w.date,w.cheque||'',w.amount].join('|');
+   if(wdSeen.has(k))return false;
+   wdSeen.add(k);return true;
+ });
  const nwDisp=brokerStmtNetWorthDisp1382(sel.net_worth);
  const nwPrevDisp=brokerStmtNetWorthDisp1382(prev?prev.net_worth:null);
  const hedgeOk=sel.futures.every(f=>f.diff===0);
