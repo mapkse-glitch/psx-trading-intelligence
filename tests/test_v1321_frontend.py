@@ -38,7 +38,7 @@ def test_no_price_reference_symbol_still_has_one_card():
 
 def test_assets_scoped_css_and_no_changed_cache_namespace():
  html=(ROOT/'psx_app/static/index.html').read_text();css=(ROOT/'psx_app/static/styles.css').read_text()
- assert '/market1321.js?v=1.3.87' in html
+ assert '/market1321.js?v=1.3.89' in html
  assert '.sector-cards1321{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))' in css
  assert '.sector-cards1321,.index-rail1322{display:flex;flex-wrap:nowrap;overflow-x:auto' not in css
  assert '.index-rail1322{display:flex;flex-wrap:nowrap;overflow-x:auto' in css

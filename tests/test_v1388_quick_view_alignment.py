@@ -1,19 +1,22 @@
-"""Quick View Ready vs Futures card alignment (v1.3.88).
+"""Quick View Ready vs Futures card alignment (v1.3.88, reworked v1.3.89).
 
-Root cause (verified by track arithmetic from the declared CSS values):
-the Futures card carries one extra volume-% row, so its content is one
-metric row (~88px) taller than the Ready card's. The grid already stretches
-both cards to the row height (`.quick-cards1343 {align-items:stretch}`),
-so the card borders aligned — the CONTENT bottoms did not: the Week/Month
-to date rows ended one row apart and the Ready card showed a longer empty
-tail. The fix bottom-anchors the last metric row in both cards (flex
-column + margin-top:auto), so the shared rows align at the top and the
-Week/Month to date rows sit flush at the same bottom, in the >=1400px
+The Futures card carries one extra volume-% row, so its content is one
+metric row (~88px) taller than the Ready card's. The grid stretches both
+cards to the row height (`.quick-cards1343 {align-items:stretch}`), so the
+card borders align. In v1.3.88 the last (Week/Month to date) row was
+bottom-anchored in both cards so those rows sat flush at the same bottom.
+
+In v1.3.89 Muhammad moved Week/Month to date up (directly above
+Average/Volume in BOTH cards) and the Futures volume-% row to the very
+bottom of the Futures card. The shared rows must therefore align from the
+TOP: the bottom-anchor is removed, both cards stay flex columns, the
+shared rows line up row for row, the volume-% row sits at the Futures
+card's bottom, and the Ready card carries the matching blank space below
+its Average/Volume row inside the equal-height border — in the >=1400px
 three-column layout and in the <1400px two-card top row alike.
 
 The "Based on Selected Sessions" section is NOT a contributor: it is hidden
-in Quick View (hideSelectedSessions:true) for both cards, so both cards end
-with the Week/Month to date row and :last-child is that row.
+in Quick View (hideSelectedSessions:true) for both cards.
 
 No content, labels, figures or colours change; the rules are scoped to the
 futures grid (`.quick-has-futures1387`), so the no-futures layout is
@@ -53,38 +56,42 @@ _FUT = {**_READY, 'symbol': 'PSO-DECB', 'close': 354.63, 'change': -1.16, 'pct':
         'high': 357.00, 'low': 353.10, 'avg_price': 355.20, 'volume': 678000, 'volume_pct': 44.20}
 
 
-def test_both_cards_end_with_the_same_last_row_and_differ_by_one_row_only():
-    ready = _node_render('smallSymbolCard1321(' + json.dumps(_READY) + ', {}, {hideSelectedSessions:true})')
-    fut = _node_render('smallSymbolCard1321(' + json.dumps(_FUT) + ', {}, {hideSelectedSessions:true,futuresCard:true})')
+def test_shared_rows_align_from_top_and_futures_has_one_extra_last_row():
+    ready = _node_render('smallSymbolCard1321(' + json.dumps(_READY) + ', {}, {hideSelectedSessions:true,quickViewRows:true})')
+    fut = _node_render('smallSymbolCard1321(' + json.dumps(_FUT) + ', {}, {hideSelectedSessions:true,futuresCard:true,quickViewRows:true})')
     # Four metric rows (Ready) vs five (Futures): the ONLY structural
-    # difference is the extra volume-% row.
+    # difference is the extra volume-% row, now LAST in the Futures card.
     assert ready.count('small-metric-row1321') == 4
     assert fut.count('small-metric-row1321') == 5
-    # Both end with the Week/Month to date row, so the bottom-anchored row
-    # is the same row in both cards; the Selected Sessions section is
-    # hidden in Quick View for both.
-    assert ready.rstrip().endswith('</article>') and 'Week to date' in ready
-    assert fut.rstrip().endswith('</article>') and 'Week to date' in fut
     assert 'Based on Selected Sessions' not in ready and 'Based on Selected Sessions' not in fut
+    # The Ready card ends with Average/Volume; the Futures card ends with
+    # the volume-% row, below its Average/Volume row.
     ready_last = ready.rsplit('<div class="small-metric-row1321">', 1)[1]
     fut_last = fut.rsplit('<div class="small-metric-row1321">', 1)[1]
-    assert 'Week to date' in ready_last and 'Month to date' in ready_last
-    assert 'Week to date' in fut_last and 'Month to date' in fut_last
-    # The shared rows appear in the same order in both cards.
-    for label in ('Latest close', 'DoD change', 'Latest high', 'Latest low', 'Average', 'Volume'):
-        assert ready.index(label) < ready.index('Week to date')
-        assert fut.index(label) < fut.index('Week to date')
+    assert 'Average' in ready_last and 'Volume' in ready_last
+    assert 'Futures volume as % of Ready volume (latest day)' in fut_last
+    # The shared rows appear in the same order in both cards, so they line
+    # up row for row from the top; Week/Month to date sit directly above
+    # Average/Volume in both (v1.3.89).
+    shared = ('Latest close', 'DoD change', 'Latest high', 'Latest low',
+              'Week to date', 'Month to date', 'Average', 'Volume')
+    assert [ready.index(label) for label in shared] == sorted(ready.index(label) for label in shared)
+    assert [fut.index(label) for label in shared] == sorted(fut.index(label) for label in shared)
+    assert fut.index('Volume') < fut.index('Futures volume as % of Ready volume (latest day)')
 
 
-def test_equal_height_grid_and_bottom_anchored_last_row():
+def test_equal_height_grid_and_top_aligned_rows_no_bottom_anchor():
     css = (STATIC / 'styles.css').read_text()
-    # The grid already stretches both cards to the row height (equal outer
-    # heights); the fix aligns the content bottoms inside them.
+    # The grid stretches both cards to the row height (equal outer heights
+    # and even borders); the shared rows then align from the top inside
+    # them, with the Ready card's matching blank space at its bottom.
     assert '.quick-cards1343 {align-items:stretch}' in css
-    # Flex column + margin-top:auto on the last metric row, scoped to the
-    # futures grid only so the no-futures layout is untouched.
+    # Flex column, scoped to the futures grid only so the no-futures layout
+    # is untouched — and NO bottom-anchor: the v1.3.88 margin-top:auto rule
+    # would push the Ready card's Average/Volume row down out of line with
+    # the Futures card's, now that Week/Month to date moved up (v1.3.89).
     assert '.quick-cards1343.quick-has-futures1387 .small-symbol-card1321{display:flex;flex-direction:column}' in css
-    assert '.quick-cards1343.quick-has-futures1387 .small-symbol-card1321 .small-metric-row1321:last-child{margin-top:auto}' in css
+    assert '.quick-cards1343.quick-has-futures1387 .small-symbol-card1321 .small-metric-row1321:last-child{margin-top:auto}' not in css
     # No other card renderer is touched: the flex rule is not applied to
     # the shared .small-symbol-card1321 class or to the sector cards grid.
     assert '\n.small-symbol-card1321{display:flex' not in css
@@ -104,7 +111,7 @@ def test_even_gap_and_both_breakpoint_layouts_unchanged():
     assert '--pos-green: #03D815' in css and '--neg-red: #F63131' in css
 
 
-def test_styles_pin_bumped_to_1388_only():
+def test_styles_pin_bumped_to_1389_only():
     html = (STATIC / 'index.html').read_text()
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.88" />' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.87" />' not in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.89" />' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.88" />' not in html

@@ -1,4 +1,5 @@
-"""Quick View Futures card (v1.3.87, rule revised v1.3.88).
+"""Quick View Futures card (v1.3.87, rule revised v1.3.88, rows
+reordered v1.3.89).
 
 The Quick View gains a Futures card beside the Ready card, built from the
 chosen contract's futures series and rendered only when the symbol has
@@ -387,12 +388,14 @@ _FUT_CARD = {'symbol': 'FUT-DECB', 'company': 'Futures Test Ltd', 'trade_date': 
 
 
 def test_futures_card_renders_mirrored_rows_and_volume_pct():
-    html = _node_render('smallSymbolCard1321(' + json.dumps(_FUT_CARD) + ', {}, {hideSelectedSessions:true,futuresCard:true})')
+    # v1.3.89 Quick View row order: Week/Month to date above Average/Volume,
+    # the Futures volume-% row last.
+    html = _node_render('smallSymbolCard1321(' + json.dumps(_FUT_CARD) + ', {}, {hideSelectedSessions:true,futuresCard:true,quickViewRows:true})')
     assert '<h3 class="pos">FUT-DECB <span class="quick-futures-tag1387">Futures</span></h3>' in html
     assert 'Futures Test Ltd' in html and '2026-11-26' in html
     labels = ['Latest close', 'DoD change', 'DoD change (%)', 'Latest high', 'Latest low',
-              'Average', 'Volume', 'Futures volume as % of Ready volume (latest day)',
-              'Week to date', 'Month to date']
+              'Week to date', 'Month to date', 'Average', 'Volume',
+              'Futures volume as % of Ready volume (latest day)']
     assert [html.index(label) for label in labels] == sorted(html.index(label) for label in labels)
     assert '10.00%' in html and '2400' in html
     assert html.count('small-metric1321') == 10
@@ -401,27 +404,52 @@ def test_futures_card_renders_mirrored_rows_and_volume_pct():
 
 def test_futures_volume_pct_missing_shows_not_available_never_zero():
     card = {**_FUT_CARD, 'volume_pct': None}
-    html = _node_render('smallSymbolCard1321(' + json.dumps(card) + ', {}, {hideSelectedSessions:true,futuresCard:true})')
+    html = _node_render('smallSymbolCard1321(' + json.dumps(card) + ', {}, {hideSelectedSessions:true,futuresCard:true,quickViewRows:true})')
     assert 'Futures volume as % of Ready volume (latest day)' in html
     assert 'Not available' in html and '0.00%' not in html
 
 
-def test_ready_card_unchanged_without_futures_option():
+def test_ready_card_quick_view_row_order_without_futures_option():
     card = {'symbol': 'FUT', 'company': 'Futures Test Ltd', 'trade_date': '2026-11-26', 'stale': True,
             'status': 'OK', 'close': 118, 'change': 5, 'pct': 5 / 113 * 100, 'high': 119, 'low': 113,
             'avg_price': 116, 'volume': 24000, 'week': {'change': 8, 'pct': 8 / 110 * 100},
             'month': {'change': 18, 'pct': 18.0}}
-    html = _node_render('smallSymbolCard1321(' + json.dumps(card) + ', {}, {hideSelectedSessions:true})')
+    html = _node_render('smallSymbolCard1321(' + json.dumps(card) + ', {}, {hideSelectedSessions:true,quickViewRows:true})')
     assert 'quick-futures-tag1387' not in html
     assert 'Futures volume as % of Ready volume' not in html
     assert html.count('small-metric1321') == 9
+    # v1.3.89: the Ready card takes the same Quick View order — Week/Month
+    # to date directly above Average/Volume, which is its last row.
+    labels = ['Latest close', 'DoD change', 'DoD change (%)', 'Latest high', 'Latest low',
+              'Week to date', 'Month to date', 'Average', 'Volume']
+    assert [html.index(label) for label in labels] == sorted(html.index(label) for label in labels)
+
+
+def test_default_row_order_kept_for_non_quick_view_callers():
+    # The reorder is scoped to Quick View (options.quickViewRows): the
+    # sector cards call the renderer with no options and keep the original
+    # order — Average/Volume above Week/Month to date, then the Selected
+    # Sessions section.
+    card = {'symbol': 'FUT', 'company': 'Futures Test Ltd', 'trade_date': '2026-11-26', 'stale': True,
+            'status': 'OK', 'close': 118, 'change': 5, 'pct': 5 / 113 * 100, 'high': 119, 'low': 113,
+            'avg_price': 116, 'volume': 24000, 'session_count': 14,
+            'session_first': '2026-11-06', 'session_high': 121, 'session_low': 109,
+            'week': {'change': 8, 'pct': 8 / 110 * 100}, 'month': {'change': 18, 'pct': 18.0}}
+    html = _node_render('smallSymbolCard1321(' + json.dumps(card) + ', {requested:14})')
+    labels = ['Latest close', 'DoD change', 'DoD change (%)', 'Latest high', 'Latest low',
+              'Average', 'Volume', 'Week to date', 'Month to date', 'Based on Selected Sessions (14)']
+    assert [html.index(label) for label in labels] == sorted(html.index(label) for label in labels)
+    # The sector call site passes no options, so it cannot opt into the
+    # Quick View order.
+    src = (STATIC / 'market1321.js').read_text()
+    assert 'r.cards.map(c=>smallSymbolCard1321(c,r))' in src
 
 
 def test_quick_view_composition_renders_futures_card_only_when_present():
     src = (STATIC / 'quickView1343.js').read_text()
     assert 'quick-has-futures1387' in src
-    assert "r.futures_card?smallSymbolCard1321(r.futures_card,{},{hideSelectedSessions:true,futuresCard:true}):''" in src
-    assert "smallSymbolCard1321(r.card,{}, {hideSelectedSessions:true})" in src
+    assert "r.futures_card?smallSymbolCard1321(r.futures_card,{},{hideSelectedSessions:true,futuresCard:true,quickViewRows:true}):''" in src
+    assert "smallSymbolCard1321(r.card,{},{hideSelectedSessions:true,quickViewRows:true})" in src
 
 
 def test_futures_layout_grid_and_tightening():
@@ -442,15 +470,15 @@ def test_futures_layout_grid_and_tightening():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.88"') == 6
-    assert '"1.3.87"' not in main
+    assert main.count('"1.3.89"') == 6
+    assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.88' in html
-    assert 'Trading workspace · v1.3.88' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.88" />' in html
-    # market1321.js and quickView1343.js are unchanged this round, so
-    # their pins stay at v1.3.87.
-    assert '<script src="/market1321.js?v=1.3.87"></script>' in html
-    assert '<script src="/quickView1343.js?v=1.3.87"></script>' in html
+    assert 'psx-build-version" content="1.3.89' in html
+    assert 'Trading workspace · v1.3.89' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.89" />' in html
+    # market1321.js and quickView1343.js both changed this round (v1.3.89
+    # Quick View row order), so their pins move to v1.3.89.
+    assert '<script src="/market1321.js?v=1.3.89"></script>' in html
+    assert '<script src="/quickView1343.js?v=1.3.89"></script>' in html
     # app.js is unchanged this round, so its pin stays at v1.3.86.
     assert '<script src="/app.js?v=1.3.86"></script>' in html
