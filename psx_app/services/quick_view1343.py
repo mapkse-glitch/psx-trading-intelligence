@@ -5,6 +5,7 @@ import sys
 import json
 import math
 from psx_app.database.schema import get_connection
+from psx_app.services.futures_service import contract_last_friday
 from psx_app.services.market_explorer import delta
 from psx_app.services.result_cache import persisted_result
 from psx_app.services.sector_reference import BUNDLED
@@ -231,6 +232,90 @@ def _breakouts(bars):
         output.append({'range':name,**sides})
     return output
 
+def movement_for(bars, latest, start):
+    """Week/month-to-date movement for one price series.
+
+    The period start (Monday / 1st of the month) comes from the GLOBAL
+    market date, so the Ready and Futures cards cover identical periods.
+    Baseline is the series' last stored close strictly before the period
+    start; current is the series' latest close, but only when dated inside
+    the period — otherwise the whole movement is missing, never zero.
+    """
+    older = next((r for r in reversed(bars) if r['trade_date'] < start), None)
+    current = latest['close'] if latest['trade_date'] >= start else None
+    return delta(current, older['close'] if older and _good(older['close']) else None) if _good(current) else {'change': None, 'pct': None}
+
+
+def _select_futures_contract(rows, as_of):
+    """Pick "the" futures contract for a base symbol.
+
+    NEW RULE (v1.3.87 — for Muhammad to confirm): the contract with the
+    nearest non-expired last-Friday rule date (contract_last_friday) as of
+    the market date. OCT/OCTB are distinct contracts; expired contracts
+    are excluded; ties break on contract_symbol so the choice is stable.
+    Returns {'contract_symbol', 'contract_month', 'rule_date'} or None
+    when no non-expired contract exists for the symbol. The helper's own
+    year rule applies: a yearless month earlier than the market month
+    means its next-year occurrence, so only a current-month contract
+    whose last Friday has passed (or an explicit-year contract that has
+    passed) comes back EXPIRED here.
+    """
+    candidates = []
+    for contract_symbol, contract_month in {(r['contract_symbol'], r['contract_month']) for r in rows}:
+        rule = contract_last_friday(contract_month, as_of)
+        if rule.get('rule_date') is None or rule.get('days_status') == 'EXPIRED':
+            continue
+        candidates.append((rule['rule_date'], contract_symbol, contract_month))
+    if not candidates:
+        return None
+    rule_date, contract_symbol, contract_month = sorted(candidates)[0]
+    return {'contract_symbol': contract_symbol, 'contract_month': contract_month, 'rule_date': rule_date}
+
+
+def _futures_card(symbol, company, rows, market_date, ready_volume_by_date):
+    """Build the Quick View Futures card for one base symbol, or None.
+
+    Mirrors the Ready card row-for-row from the chosen contract's futures
+    series (futures_ohlcv, queried directly — no rolling-window filter).
+    No non-expired contract means no card. WTD/MTD use the SAME global
+    market-date anchor as the Ready card. Volume % is the latest-session
+    futures volume divided by the ready volume on that SAME trade date;
+    it is missing ("—") when either volume is missing or zero, never 0%.
+    """
+    if not rows or not market_date:
+        return None
+    chosen = _select_futures_contract(rows, market_date)
+    if chosen is None:
+        return None
+    bars = [r for r in rows if r['contract_symbol'] == chosen['contract_symbol']]
+    if not bars:
+        return None
+    latest = bars[-1]
+    anchor = date.fromisoformat(market_date)
+    monday = (anchor - timedelta(days=anchor.weekday())).isoformat()
+    month = anchor.replace(day=1).isoformat()
+    change = delta(latest['close'] if _good(latest['close']) else None,
+                   latest['pr_close'] if _good(latest['pr_close']) else None)
+    fut_volume = latest['volume'] if _good(latest.get('volume'), False) else None
+    ready_volume = ready_volume_by_date.get(latest['trade_date'])
+    ready_volume = ready_volume if _good(ready_volume, False) else None
+    volume_pct = None
+    if fut_volume is not None and float(fut_volume) > 0 and ready_volume is not None and float(ready_volume) > 0:
+        volume_pct = float(fut_volume) / float(ready_volume) * 100
+    return {'symbol': chosen['contract_symbol'], 'contract_symbol': chosen['contract_symbol'],
+            'contract_month': chosen['contract_month'], 'rule_date': chosen['rule_date'],
+            'company': company or 'Company unavailable', 'trade_date': latest['trade_date'],
+            'stale': bool(latest['trade_date'] < market_date), 'status': 'OK',
+            'close': latest['close'] if _good(latest['close']) else None,
+            'high': latest['high'] if _good(latest['high']) else None,
+            'low': latest['low'] if _good(latest['low']) else None,
+            'avg_price': latest['avg_price'] if _good(latest['avg_price']) else None,
+            'volume': fut_volume, **change,
+            'week': movement_for(bars, latest, monday),
+            'month': movement_for(bars, latest, month),
+            'volume_pct': volume_pct}
+
+
 def _volume_comparison(bars):
     latest=bars[-1] if bars else None
     previous=bars[-2] if len(bars)>1 else None
@@ -257,6 +342,9 @@ class QuickView:
         if not symbol or len(symbol)>24:raise ValueError('Invalid symbol')
         with get_connection(self.db_path) as c:
             bars=[dict(r) for r in c.execute('SELECT trade_date,open,high,low,close,pr_close,avg_price,volume FROM equity_ohlcv WHERE symbol=? ORDER BY trade_date',(symbol,))]
+            # Futures series, queried directly from futures_ohlcv so the
+            # rolling window that filters Futures views never truncates it.
+            futures_rows=[dict(r) for r in c.execute('SELECT trade_date,contract_symbol,contract_month,open,high,low,close,pr_close,avg_price,volume FROM futures_ohlcv WHERE base_symbol=? ORDER BY trade_date',(symbol,))]
             refs=_refs([dict(r) for r in c.execute('SELECT list_name,symbol,company,sector FROM company_reference WHERE symbol=?',(symbol,))])
             market_date=c.execute('SELECT MAX(trade_date) FROM equity_ohlcv WHERE volume>0').fetchone()[0]
             top=[dict(r) for r in c.execute('SELECT symbol,volume FROM equity_ohlcv WHERE trade_date=? AND volume>0 ORDER BY volume DESC,symbol ASC LIMIT 10',(market_date or '',))]
@@ -277,17 +365,16 @@ class QuickView:
               'closes':[[r['trade_date'],float(r['close']) if _good(r.get('close')) else None] for r in bars],
               'breakouts':_breakouts(bars),'volume_comparison':_volume_comparison(bars),'structure':analyze_structure(bars),
               'lock_analysis':_lock_analysis(bars)}
-        if not bars:return {**base,'status':'NO_DATA','ranges':[],'card':{'symbol':symbol,'company':company or 'Company unavailable','status':'NO_DATA'},'technical':None}
+        if not bars:return {**base,'status':'NO_DATA','ranges':[],'card':{'symbol':symbol,'company':company or 'Company unavailable','status':'NO_DATA'},'futures_card':None,'technical':None}
         anchor=date.fromisoformat(bars[-1]['trade_date'])
         ranges=_summarize_ranges(bars,anchor)
         latest=bars[-1]; market_anchor=date.fromisoformat(market_date) if market_date else anchor
         monday=(market_anchor-timedelta(days=market_anchor.weekday())).isoformat(); month=market_anchor.replace(day=1).isoformat()
-        def movement_for(start):
-            older=next((r for r in reversed(bars) if r['trade_date']<start),None)
-            current=latest['close'] if latest['trade_date']>=start else None
-            return delta(current,older['close'] if older and _good(older['close']) else None) if _good(current) else {'change':None,'pct':None}
         change=delta(latest['close'] if _good(latest['close']) else None,latest['pr_close'] if _good(latest['pr_close']) else None)
-        card={'symbol':symbol,'company':company or 'Company unavailable','trade_date':latest['trade_date'],'stale':bool(market_date and latest['trade_date']<market_date),'status':'OK','close':latest['close'] if _good(latest['close']) else None,'high':latest['high'] if _good(latest['high']) else None,'low':latest['low'] if _good(latest['low']) else None,'avg_price':latest['avg_price'] if _good(latest['avg_price']) else None,'volume':latest['volume'] if _good(latest['volume'],False) else None,**change,'week':movement_for(monday),'month':movement_for(month)}
+        card={'symbol':symbol,'company':company or 'Company unavailable','trade_date':latest['trade_date'],'stale':bool(market_date and latest['trade_date']<market_date),'status':'OK','close':latest['close'] if _good(latest['close']) else None,'high':latest['high'] if _good(latest['high']) else None,'low':latest['low'] if _good(latest['low']) else None,'avg_price':latest['avg_price'] if _good(latest['avg_price']) else None,'volume':latest['volume'] if _good(latest['volume'],False) else None,**change,'week':movement_for(bars,latest,monday),'month':movement_for(bars,latest,month)}
+        # The Futures card mirrors the Ready card from the nearest
+        # non-expired contract; absent when the symbol has no futures.
+        futures_card=_futures_card(symbol,company,futures_rows,market_date,{r['trade_date']:r.get('volume') for r in bars})
         # RSI follows the existing full-history engine. Invalid closes are not
         # silently skipped. Daily classic pivots require genuine high/low/close.
         technical={'rsi':None,'rsi_zone':None,'ema200':None,'pivots':None}
@@ -306,4 +393,4 @@ class QuickView:
                 except (ValueError,TypeError,OverflowError,ZeroDivisionError):pass
         if all(_good(latest.get(k)) for k in ('high','low','close')) and latest['low']<=latest['close']<=latest['high']:
             technical['pivots']=TechnicalService.compute_classic_fib_camarilla_pivots(latest['high'],latest['low'],latest['close'])['classic']
-        return {**base,'status':'OK','ranges':ranges,'card':card,'technical':technical}
+        return {**base,'status':'OK','ranges':ranges,'card':card,'futures_card':futures_card,'technical':technical}
