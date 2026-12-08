@@ -177,8 +177,8 @@ def test_tab_wiring_both_accounts():
     assert "function renderBrokerStatement1382(accountId)" in js
     assert "BROKER_STATEMENTS_1382" in js
     assert "Broker Statement" in js
-    for fragment in ("Ledger balance", "Total equity position", "CDC cost",
-                     "Futures outstanding", "Hedge difference", "Day M2M",
+    for fragment in ("Ledger balance", "Total equity position",
+                     "Futures outstanding", "Hedge difference",
                      "Profit withheld", "Net worth",
                      "CDC Holdings", "Futures (Hedge)", "Withdrawals",
                      "Daily History", "Fully hedged",
@@ -191,20 +191,21 @@ def test_tab_wiring_both_accounts():
         assert fragment in js, fragment
     assert "Margin excess" not in js
     index = (STATIC / "index.html").read_text()
-    assert '<script src="/brokerStatementsData1382.js?v=1.3.85"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.85"></script>' in index
+    assert '<script src="/brokerStatementsData1382.js?v=1.3.86"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.86"></script>' in index
 
 
-def test_version_bump_1385():
+def test_version_bump_1386():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.85"') == 6
+    assert main.count('"1.3.86"') == 6
     assert '"1.3.83"' not in main
     assert '"1.3.84"' not in main
-    assert 'psx-build-version" content="1.3.85' in html
-    assert "Trading workspace · v1.3.85" in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.85" />' in html
-    assert '<script src="/app.js?v=1.3.85"></script>' in html
+    assert '"1.3.85"' not in main
+    assert 'psx-build-version" content="1.3.86' in html
+    assert "Trading workspace · v1.3.86" in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.86" />' in html
+    assert '<script src="/app.js?v=1.3.86"></script>' in html
 
 
 # v1.3.83 verified figures: ledger Total as printed, CDC balance
@@ -283,6 +284,30 @@ FUTURES_1384_7DEC_TOTAL = {"91269": ("-88,000", "280,540.00"),
 # Difference Amount all show Not available — 3 per contract, plus 1 in
 # the totals row for the Difference Amount total.
 FUTURES_1384_1DEC_NA = {"91269": 25, "91404": 22}
+# v1.3.86: Profit Withheld and Net Worth cards show the previous
+# statement date's value and the difference (Rs + %), same convention
+# as the ledger card. Tuples: (previous value, difference, difference %)
+# as rendered — the difference sign is U+2212 for negatives.
+WITHHELD_1386 = {
+    ("91269", "2026-12-02"): ("258,056.51", "+18,835.99", "7.30%"),
+    ("91269", "2026-12-03"): ("276,892.50", "+116,696.17", "42.14%"),
+    ("91269", "2026-12-04"): ("393,588.67", "−119,998.67", "30.49%"),
+    ("91269", "2026-12-07"): ("273,590.00", "+193,970.36", "70.90%"),
+    ("91404", "2026-12-02"): ("198,467.12", "+9,195.38", "4.63%"),
+    ("91404", "2026-12-03"): ("207,662.50", "+44,696.98", "21.52%"),
+    ("91404", "2026-12-04"): ("252,359.48", "−6,049.48", "2.40%"),
+    ("91404", "2026-12-07"): ("246,310.00", "+59,284.61", "24.07%"),
+}
+NETWORTH_1386 = {
+    ("91269", "2026-12-02"): ("-19,513,014.08", "−139.99", "0.00%"),
+    ("91269", "2026-12-03"): ("-19,513,154.07", "+4,360.00", "0.02%"),
+    ("91269", "2026-12-04"): ("-19,508,794.07", "−28,831.41", "0.15%"),
+    ("91269", "2026-12-07"): ("-19,537,625.48", "+65,513.19", "0.34%"),
+    ("91404", "2026-12-02"): ("-16,852,028.11", "+3,139.71", "0.02%"),
+    ("91404", "2026-12-03"): ("-16,848,888.40", "−3,162.08", "0.02%"),
+    ("91404", "2026-12-04"): ("-16,852,050.48", "−35,954.90", "0.21%"),
+    ("91404", "2026-12-07"): ("-16,888,005.38", "+2,504,900.00", "14.83%"),
+}
 
 
 def _extract_fn(src, name):
@@ -427,10 +452,100 @@ def test_margin_excess_card_removed_and_section_order(tmp_path):
         assert "Net worth" in html, acct
         assert "broker-stmt1384" in html, acct
         assert html.index("Daily History") < html.index("Withdrawals — all dates"), acct
-        assert len(re.findall(r"kpi-box", html)) == 8, acct
+        assert len(re.findall(r"kpi-box", html)) == 6, acct
     css = (STATIC / "styles.css").read_text()
     assert ".broker-stmt1384 .data-table th" in css
     assert ".broker-stmt1384 .data-table td" in css
+
+
+def _kpi_card(html, label_start):
+    """The rendered line of the KPI card whose label starts with label_start."""
+    for line in html.splitlines():
+        if f'<div class="kpi-label">{label_start}' in line:
+            return line
+    raise AssertionError(f"no KPI card starting {label_start}")
+
+
+def _render_tab_with_data(data, account, date, tmp_path):
+    """Render the tab in node with a modified copy of the baked data."""
+    app = (STATIC / "app.js").read_text()
+    helpers = "\n".join(_extract_fn(app, n) for n in
+                        ("fmtNum", "fmtInt", "fmtDate", "escapeHtml",
+                         "pnlClass", "plural1339"))
+    data_js = "const BROKER_STATEMENTS_1382=" + json.dumps(data) + ";"
+    renderer_js = (STATIC / "brokerStatement1382.js").read_text()
+    script = tmp_path / "render_broker_statement_modified.js"
+    script.write_text(
+        helpers + "\n" + data_js + "\n" + renderer_js
+        + f"\nbrokerStmt1382['{account}'].date='{date}';\n"
+        + f"console.log(renderBrokerStatement1382('{account}'));\n")
+    proc = subprocess.run(["node", str(script)], cwd=REPO,
+                          capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    return proc.stdout
+
+
+def test_six_kpi_cards_in_order_no_cost_no_m2m(tmp_path):
+    for acct in ("91269", "91404"):
+        html = _render_tab(acct, "2026-12-07", tmp_path)
+        assert len(re.findall(r"kpi-box", html)) == 6, acct
+        labels = re.findall(r'<div class="kpi-label">([^<]+)</div>', html)
+        assert labels == ["Ledger balance — 7 Dec 2026",
+                          "Total equity position (holdings market value)",
+                          "Futures outstanding (short)",
+                          "Hedge difference",
+                          "Profit withheld",
+                          "Net worth (as printed)"], acct
+        assert "CDC cost" not in html, acct
+        assert "Day M2M" not in html, acct
+
+
+def test_ledger_card_green_for_credit_red_for_debit(tmp_path):
+    # Every live date on both accounts is Cr, so every live ledger
+    # card is green (pos).
+    for acct in ("91269", "91404"):
+        for date in ("2026-12-01", "2026-12-02", "2026-12-03",
+                     "2026-12-04", "2026-12-07"):
+            html = _render_tab(acct, date, tmp_path)
+            card = _kpi_card(html, "Ledger balance")
+            assert 'class="kpi-value pos"' in card, (acct, date)
+            assert 'class="kpi-value neg"' not in card, (acct, date)
+    # Synthetic Dr balance: the same data with the 7 Dec 91269
+    # ledger_total flipped to a positive (Dr) value — the card must
+    # go red (neg), and the value must read as a Dr balance.
+    data = _load_data_file()
+    last = data["91269"]["dates"][-1]
+    assert last["date"] == "2026-12-07"
+    last["ledger_total"] = 123456.78
+    last["ledger_total_side"] = "Dr"
+    html = _render_tab_with_data(data, "91269", "2026-12-07", tmp_path)
+    card = _kpi_card(html, "Ledger balance")
+    assert 'class="kpi-value neg"' in card
+    assert 'class="kpi-value pos"' not in card
+    assert "Rs 123,456.78 Dr" in card
+
+
+def test_withheld_and_networth_cards_show_previous_and_difference(tmp_path):
+    for (acct, date), (prev, diff, pct) in WITHHELD_1386.items():
+        html = _render_tab(acct, date, tmp_path)
+        card = _kpi_card(html, "Profit withheld")
+        assert f"Previous day: {prev}" in card, (acct, date)
+        assert f"Rs {diff}" in card, (acct, date)
+        assert pct in card, (acct, date)
+    for (acct, date), (prev, diff, pct) in NETWORTH_1386.items():
+        html = _render_tab(acct, date, tmp_path)
+        card = _kpi_card(html, "Net worth")
+        assert f"Previous day: {prev}" in card, (acct, date)
+        assert f"Rs {diff}" in card, (acct, date)
+        assert pct in card, (acct, date)
+    # 1 Dec has no previous statement: no previous value and no
+    # difference on either card.
+    for acct in ("91269", "91404"):
+        html = _render_tab(acct, "2026-12-01", tmp_path)
+        for label in ("Profit withheld", "Net worth"):
+            card = _kpi_card(html, label)
+            assert "Previous day: —" in card, (acct, label)
+            assert "No previous statement" in card, (acct, label)
 
 
 def test_commission_banner_removed_from_account_page():

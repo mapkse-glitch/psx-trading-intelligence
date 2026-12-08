@@ -358,8 +358,8 @@ def test_frontend_wiring_and_ticket_idiom():
     assert "/market/kse100-contribution" in routes and "Kse100Contribution" in routes
     assert (ROOT / "psx_app/reference/kse100_contribution.json").exists()
     main = (ROOT / "psx_app/main.py").read_text()
-    assert 'version="1.3.85"' in main
-    assert 'content="1.3.85"' in index
+    assert 'version="1.3.86"' in main
+    assert 'content="1.3.86"' in index
 
 
 def test_v1381_no_intro_text_and_aligned_filters():
@@ -379,4 +379,4 @@ def test_v1381_no_intro_text_and_aligned_filters():
     assert ".kse100-filters1381 label>input{height:44px" in css
     assert ".kse100-filters1381 .btn{height:44px}" in css
     index = (STATIC / "index.html").read_text()
-    assert "/styles.css?v=1.3.85" in index
+    assert "/styles.css?v=1.3.86" in index
