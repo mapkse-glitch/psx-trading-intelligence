@@ -16,7 +16,12 @@ from zoneinfo import ZoneInfo
 # Only reports whose response shape changed need a new cache namespace.
 CACHE_VERSION_OVERRIDES = {
     'psx_app.services.account_service.AccountService.get_account_report': 'commission-pkr-v1',
-    'psx_app.services.quick_view1343.QuickView.report': '1.3.70',
+    # v1.3.88: bumped for the Futures card shape — v1.3.87 added the
+    # futures_card key without bumping, so reports cached the same day
+    # under the same revision by pre-1.3.87 code were served live with
+    # no futures_card key at all (DGKC/OGDC/UBL/MLCF/NBP/NRL/PPL/TRG,
+    # 8 Dec 2026). Bump this namespace on every QuickView shape change.
+    'psx_app.services.quick_view1343.QuickView.report': '1.3.88',
     'psx_app.services.heat_map1350.HeatMap.report': '1.3.52',
     'psx_app.services.abnormal1377.Abnormal1377.report': '1.3.77',
     'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.53',

@@ -1,6 +1,7 @@
 """Symbol quick view over imported cash records and estimated lock touches."""
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import re
 import sys
 import json
 import math
@@ -246,24 +247,48 @@ def movement_for(bars, latest, start):
     return delta(current, older['close'] if older and _good(older['close']) else None) if _good(current) else {'change': None, 'pct': None}
 
 
+_CONTRACT_MONTH_NUMBERS = {name: i for i, name in enumerate(
+    ('JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'), 1)}
+
+
+def _contract_month_number(contract_month):
+    """Calendar month (1-12) named by a contract_month token, or None.
+
+    Variant letters and explicit years are ignored: DEC, DECB and DEC26
+    are all December. Same token grammar as contract_last_friday in
+    futures_service (month + variant letters + optional explicit year).
+    """
+    token = re.sub(r'[-_/\s]', '', str(contract_month or '').upper())
+    match = re.fullmatch(r'(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)([A-Z]*)(\d{4}|\d{2})?([A-Z]*)', token)
+    if not match:
+        return None
+    return _CONTRACT_MONTH_NUMBERS[match[1]]
+
+
 def _select_futures_contract(rows, as_of):
     """Pick "the" futures contract for a base symbol.
 
-    NEW RULE (v1.3.87 — for Muhammad to confirm): the contract with the
-    nearest non-expired last-Friday rule date (contract_last_friday) as of
-    the market date. OCT/OCTB are distinct contracts; expired contracts
-    are excluded; ties break on contract_symbol so the choice is stable.
-    Returns {'contract_symbol', 'contract_month', 'rule_date'} or None
-    when no non-expired contract exists for the symbol. The helper's own
-    year rule applies: a yearless month earlier than the market month
-    means its next-year occurrence, so only a current-month contract
-    whose last Friday has passed (or an explicit-year contract that has
-    passed) comes back EXPIRED here.
+    NEW RULE (v1.3.88 — Muhammad, 8 Dec 2026): ONLY the contract of the
+    CURRENT calendar month as of the market date — in December the
+    December contract, in January the January contract; never the next
+    month's, never the previous month's. The month is parsed from
+    contract_month ignoring variant letters (DEC and DECB are both
+    December) and explicit years (DEC26 is December 2026). If the
+    current month has two variants, the existing stable tie-break
+    applies (nearest last-Friday rule date, then contract_symbol). A
+    current-month contract past its last Friday (expired) is STILL
+    shown — the card's `stale` flag marks it; the selector never rolls
+    to the next month. Returns {'contract_symbol', 'contract_month',
+    'rule_date'} or None when no current-month contract exists for
+    the symbol.
     """
+    anchor = date.fromisoformat(as_of)
     candidates = []
     for contract_symbol, contract_month in {(r['contract_symbol'], r['contract_month']) for r in rows}:
+        if _contract_month_number(contract_month) != anchor.month:
+            continue
         rule = contract_last_friday(contract_month, as_of)
-        if rule.get('rule_date') is None or rule.get('days_status') == 'EXPIRED':
+        if rule.get('rule_date') is None:
             continue
         candidates.append((rule['rule_date'], contract_symbol, contract_month))
     if not candidates:
@@ -277,10 +302,13 @@ def _futures_card(symbol, company, rows, market_date, ready_volume_by_date):
 
     Mirrors the Ready card row-for-row from the chosen contract's futures
     series (futures_ohlcv, queried directly — no rolling-window filter).
-    No non-expired contract means no card. WTD/MTD use the SAME global
-    market-date anchor as the Ready card. Volume % is the latest-session
-    futures volume divided by the ready volume on that SAME trade date;
-    it is missing ("—") when either volume is missing or zero, never 0%.
+    Only the CURRENT calendar month's contract is shown (v1.3.88 rule);
+    no current-month contract means no card, and a current-month
+    contract past its last Friday is still shown (the `stale` flag marks
+    it). WTD/MTD use the SAME global market-date anchor as the Ready
+    card. Volume % is the latest-session futures volume divided by the
+    ready volume on that SAME trade date; it is missing ("—") when
+    either volume is missing or zero, never 0%.
     """
     if not rows or not market_date:
         return None
@@ -372,8 +400,9 @@ class QuickView:
         monday=(market_anchor-timedelta(days=market_anchor.weekday())).isoformat(); month=market_anchor.replace(day=1).isoformat()
         change=delta(latest['close'] if _good(latest['close']) else None,latest['pr_close'] if _good(latest['pr_close']) else None)
         card={'symbol':symbol,'company':company or 'Company unavailable','trade_date':latest['trade_date'],'stale':bool(market_date and latest['trade_date']<market_date),'status':'OK','close':latest['close'] if _good(latest['close']) else None,'high':latest['high'] if _good(latest['high']) else None,'low':latest['low'] if _good(latest['low']) else None,'avg_price':latest['avg_price'] if _good(latest['avg_price']) else None,'volume':latest['volume'] if _good(latest['volume'],False) else None,**change,'week':movement_for(bars,latest,monday),'month':movement_for(bars,latest,month)}
-        # The Futures card mirrors the Ready card from the nearest
-        # non-expired contract; absent when the symbol has no futures.
+        # The Futures card mirrors the Ready card from the current
+        # calendar month's contract (v1.3.88 rule); absent when the symbol
+        # has no current-month futures contract.
         futures_card=_futures_card(symbol,company,futures_rows,market_date,{r['trade_date']:r.get('volume') for r in bars})
         # RSI follows the existing full-history engine. Invalid closes are not
         # silently skipped. Daily classic pivots require genuine high/low/close.
