@@ -156,5 +156,5 @@ def test_tab_wired_into_records_and_index():
     assert '<script src="/symbolChanges1339.js?v=1.3.66"></script>' in html
     assert html.index("symbolChangesData1339.js") < html.index("symbolChanges1339.js") < html.index("records1339.js")
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.94"') == 6
+    assert main.count('"1.3.95"') == 6
     assert '"1.3.88"' not in main

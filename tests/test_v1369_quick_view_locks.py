@@ -170,33 +170,35 @@ def test_frontend_heading_and_lines():
     assert "metric1321('Pivot'" not in src
     assert "metric1321('Daily Pivot'" in src
     assert 'quickRsi1343' in src
-    # Screener-style Technical Analysis presentation (v1.3.72): Close (PKR)
-    # first, RSI(14) with the screener's zone badge + gauge bar, then EMA
-    # 200, Daily Pivot, R1-R3 / S1-S3 — in that order.
-    assert "metric1321('Close (PKR)',quickVal1343(r.card?.close))" in src
+    # Technical Analysis presentation: RSI(14) with the screener's zone
+    # badge + gauge bar, then EMA 200, R1-R3, Daily Pivot, S1-S3 — in
+    # that order. Close (PKR) was removed in v1.3.95 (Muhammad).
+    assert "metric1321('Close (PKR)'" not in src
     assert 'quickRsiCell1343' in src and 'quickRsiBadge1343' in src
     assert "z==='STRONG'?'badge-green'" in src
     assert "(z==='OVERSOLD'||z==='OVERBOUGHT')?'badge-red'" in src
     assert "z==='WEAK'?'badge-amber'" in src
-    # Explicit RSI Zone label (v1.3.72): the RSI cell shows the value on the
-    # first line and "RSI Zone: <badge>" on its own labelled line, with the
-    # screener's conditional formatting — the badge is NOT on the value line.
-    assert '<small>RSI Zone:${quickRsiBadge1343(z)' in src
+    # RSI Nature column (v1.3.95): the zone sits in its own column beside
+    # the RSI value under the heading "Nature", with the screener's
+    # conditional formatting — the badge is NOT on the value line.
+    assert '<div><span>Nature</span><strong>${quickRsiBadge1343(z)' in src
+    assert 'RSI Zone:' not in src
     assert '<strong>${quickRsi1343(t)}</strong>' in src
     assert '<strong>${quickRsi1343(t)}${quickRsiBadge1343(z)}</strong>' not in src
     assert 'width:56px;height:6px;background:var(--bg-card-alt)' in src
     assert "title=\"RSI(14) " in src
-    order = ["metric1321('Close (PKR)'", 'quickRsiCell1343(r.technical)',
-             "metric1321('EMA 200'", "metric1321('Daily Pivot'"]
+    order = ['quickRsiCell1343(r.technical)', "metric1321('EMA 200'",
+             "['R1','R2','R3']", "metric1321('Daily Pivot'",
+             "['S1','S2','S3']"]
     assert [src.index(x) for x in order] == sorted(src.index(x) for x in order)
 
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.94"') == 6
+    assert main.count('"1.3.95"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.94' in html
-    assert 'Trading workspace · v1.3.94' in html
-    assert '<script src="/quickView1343.js?v=1.3.90"></script>' in html
+    assert 'psx-build-version" content="1.3.95' in html
+    assert 'Trading workspace · v1.3.95' in html
+    assert '<script src="/quickView1343.js?v=1.3.95"></script>' in html
     assert '<script src="/app.js?v=1.3.92"></script>' in html

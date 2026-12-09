@@ -362,9 +362,9 @@ def test_automatic_refresh_is_silent_and_date_gated():
 
 def test_version_pins_1373():
     main = (ROOT / 'psx_app/main.py').read_text()
-    assert main.count('"1.3.94"') == 6
+    assert main.count('"1.3.95"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.94' in html
-    assert 'Trading workspace · v1.3.94' in html
+    assert 'psx-build-version" content="1.3.95' in html
+    assert 'Trading workspace · v1.3.95' in html
     assert '<script src="/app.js?v=1.3.92"></script>' in html
-    assert '<script src="/quickView1343.js?v=1.3.90"></script>' in html  # changed in v1.3.89 (row order), again in v1.3.90 (multi-month cards)
+    assert '<script src="/quickView1343.js?v=1.3.95"></script>' in html  # changed in v1.3.89 (row order), again in v1.3.90 (multi-month cards)
