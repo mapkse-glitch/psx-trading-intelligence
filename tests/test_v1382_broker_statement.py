@@ -194,18 +194,18 @@ def test_tab_wiring_both_accounts():
     assert "Net worth (as printed)" not in js
     index = (STATIC / "index.html").read_text()
     assert '<script src="/brokerStatementsData1382.js?v=1.3.86"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.94"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.98"></script>' in index
 
 
 def test_version_bump_1386():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.97"') == 6
+    assert main.count('"1.3.98"') == 6
     assert '"1.3.83"' not in main
     assert '"1.3.84"' not in main
     assert '"1.3.85"' not in main
-    assert 'psx-build-version" content="1.3.97' in html
-    assert "Trading workspace · v1.3.97" in html
+    assert 'psx-build-version" content="1.3.98' in html
+    assert "Trading workspace · v1.3.98" in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.97" />' in html
     assert '<script src="/app.js?v=1.3.92"></script>' in html
 
@@ -485,7 +485,7 @@ def test_margin_excess_card_removed_and_section_order(tmp_path):
         assert "Net Worth" in html, acct
         assert "broker-stmt1384" in html, acct
         assert html.index("Daily History") < html.index("Withdrawals — all dates"), acct
-        assert len(re.findall(r"kpi-box", html)) == 7, acct
+        assert len(re.findall(r"kpi-box", html)) == 8, acct
     css = (STATIC / "styles.css").read_text()
     assert ".broker-stmt1384 .data-table th" in css
     assert ".broker-stmt1384 .data-table td" in css
@@ -518,10 +518,10 @@ def _render_tab_with_data(data, account, date, tmp_path):
     return proc.stdout
 
 
-def test_seven_kpi_cards_in_order_no_cost_no_m2m(tmp_path):
+def test_eight_kpi_cards_in_order_no_cost_no_m2m(tmp_path):
     for acct in ("91269", "91404"):
         html = _render_tab(acct, "2026-12-07", tmp_path)
-        assert len(re.findall(r"kpi-box", html)) == 7, acct
+        assert len(re.findall(r"kpi-box", html)) == 8, acct
         labels = re.findall(r'<div class="kpi-label">([^<]+)</div>', html)
         assert labels == ["Net Worth",
                           "Ledger balance — 7 Dec 2026",
@@ -529,7 +529,8 @@ def test_seven_kpi_cards_in_order_no_cost_no_m2m(tmp_path):
                           "Futures outstanding (short)",
                           "Hedge difference",
                           "H Difference Amount",
-                          "Profit withheld"], acct
+                          "Profit withheld",
+                          "DFC Demand"], acct
         assert "CDC cost" not in html, acct
         assert "Day M2M" not in html, acct
 
@@ -738,6 +739,7 @@ def test_h_difference_card_shrink_green_grow_red(tmp_path):
             "Hedge difference",
             "H Difference Amount",
             "Profit withheld",
+            "DFC Demand",
         ], acct
         card = _kpi_card(html, "H Difference Amount")
         assert f'<div class="kpi-value">{cur}</div>' in card, acct
@@ -760,3 +762,26 @@ def test_daily_history_newest_date_first(tmp_path):
     order = re.findall(r"brokerStmtDate1382\('91269','([\d-]+)'\)", hist)
     assert order == ["2026-12-07", "2026-12-04", "2026-12-03",
                      "2026-12-02", "2026-12-01"]
+
+
+def test_dfc_demand_card_previous_day_change(tmp_path):
+    """v1.3.98: eighth KPI card, DFC Demand only — figure, previous day,
+    and increase/decrease in Rs and %."""
+    # 7 Dec baked examples: 91269 demand fell 1,247,720.50 -> 1,203,818.00
+    # (red); 91404 unchanged at 702,612.00 (neutral).
+    html = _render_tab("91269", "2026-12-07", tmp_path)
+    card = _kpi_card(html, "DFC Demand")
+    assert '<div class="kpi-value">1,203,818.00</div>' in card
+    assert "Previous day: 1,247,720.50" in card
+    assert '<span class="neg">Rs −43,902.50 (−3.52%)</span>' in card
+    html = _render_tab("91404", "2026-12-07", tmp_path)
+    card = _kpi_card(html, "DFC Demand")
+    assert '<div class="kpi-value">702,612.00</div>' in card
+    assert "Previous day: 702,612.00" in card
+    assert "Rs 0.00 (0.00%)" in card
+    # First date: no previous statement.
+    html = _render_tab("91269", "2026-12-01", tmp_path)
+    card = _kpi_card(html, "DFC Demand")
+    assert '<div class="kpi-value">1,247,720.50</div>' in card
+    assert "Previous day: —" in card
+    assert "No previous statement" in card
