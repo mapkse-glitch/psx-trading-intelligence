@@ -11,7 +11,7 @@ def frontend(expression):
  return json.loads(subprocess.check_output(['node','-e',code],text=True))
 def test_four_ordered_market_tabs_and_six_heading_preserving_bars():
  html=frontend("marketTabs1321('matching')")
- assert html.index('Market volume')<html.index('Symbol vs Index')<html.index('Matching Rate')<html.index('Small Cards')
+ assert html.index('Quick View')<html.index('Symbol vs Index')<html.index('Symbol Insights')<html.index('Symbol Chart')<html.index('Heat Map')<html.index('Market volume')<html.index('Matching Rate')<html.index('Small Cards')
  assert html.count('aria-pressed="true"')==1
  js=(ROOT/'psx_app/static/upgrade139.js').read_text()
  assert '${rangeBar1321(x)}' in js and '<h3>${h(x.label)}</h3>' in js
@@ -38,7 +38,7 @@ def test_no_price_reference_symbol_still_has_one_card():
 
 def test_assets_scoped_css_and_no_changed_cache_namespace():
  html=(ROOT/'psx_app/static/index.html').read_text();css=(ROOT/'psx_app/static/styles.css').read_text()
- assert '/market1321.js?v=1.3.89' in html
+ assert '/market1321.js?v=1.3.97' in html
  assert '.sector-cards1321{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))' in css
  assert '.sector-cards1321,.index-rail1322{display:flex;flex-wrap:nowrap;overflow-x:auto' not in css
  assert '.index-rail1322{display:flex;flex-wrap:nowrap;overflow-x:auto' in css

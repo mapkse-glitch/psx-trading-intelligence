@@ -284,7 +284,7 @@ def test_quick_view_cache_namespace_bumped_for_futures_card_shape():
     # again (single futures_card -> futures_cards list), so the
     # namespace is '1.3.90' and a report carries the new key, never
     # the old one.
-    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.90'
+    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.97'
     r = QuickView(DB_PATH).report('READYONLY')
     assert r['futures_cards'] == [] and 'futures_card' not in r
 
@@ -503,7 +503,7 @@ def test_quick_view_composition_renders_futures_cards_only_when_present():
     assert 'quickCardsHtml1390(r)' in src
     assert "const futuresCards=Array.isArray(r.futures_cards)?r.futures_cards:[];" in src
     assert "futuresCards.map(c=>smallSymbolCard1321(c,{},{hideSelectedSessions:true,futuresCard:true,quickViewRows:true})).join('')" in src
-    assert "smallSymbolCard1321(r.card,{},{hideSelectedSessions:true,quickViewRows:true})" in src
+    assert "smallSymbolCard1321(r.card,{},{hideSelectedSessions:true,quickViewRows:true,extraHtml:" in src
     assert 'r.futures_card' not in src.replace('r.futures_cards', '')
 
 
@@ -525,15 +525,15 @@ def test_futures_layout_grid_and_tightening():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.96"') == 6
+    assert main.count('"1.3.97"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.96' in html
-    assert 'Trading workspace · v1.3.96' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.96" />' in html
+    assert 'psx-build-version" content="1.3.97' in html
+    assert 'Trading workspace · v1.3.97' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.97" />' in html
     # market1321.js and quickView1343.js both changed this round (v1.3.89
     # Quick View row order), so their pins move to v1.3.89.
-    assert '<script src="/market1321.js?v=1.3.89"></script>' in html
-    assert '<script src="/quickView1343.js?v=1.3.96"></script>' in html
+    assert '<script src="/market1321.js?v=1.3.97"></script>' in html
+    assert '<script src="/quickView1343.js?v=1.3.97"></script>' in html
     # app.js is unchanged this round, so its pin stays at v1.3.86.
     assert '<script src="/app.js?v=1.3.92"></script>' in html
