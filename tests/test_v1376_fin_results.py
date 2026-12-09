@@ -152,10 +152,10 @@ def test_tab_replaces_dividend_history():
 def test_version_bump_1376():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.93"') == 6
+    assert main.count('"1.3.94"') == 6
     assert '"1.3.75"' not in main
-    assert 'psx-build-version" content="1.3.93' in html
-    assert "Trading workspace · v1.3.93" in html
+    assert 'psx-build-version" content="1.3.94' in html
+    assert "Trading workspace · v1.3.94" in html
     assert '<script src="/app.js?v=1.3.92"></script>' in html
     assert '<script src="/finResultsData1339.js?v=1.3.76"></script>' in html
     assert '<script src="/finResults1339.js?v=1.3.79"></script>' in html

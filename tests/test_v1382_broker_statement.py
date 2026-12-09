@@ -194,18 +194,18 @@ def test_tab_wiring_both_accounts():
     assert "Net worth (as printed)" not in js
     index = (STATIC / "index.html").read_text()
     assert '<script src="/brokerStatementsData1382.js?v=1.3.86"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.93"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.94"></script>' in index
 
 
 def test_version_bump_1386():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.93"') == 6
+    assert main.count('"1.3.94"') == 6
     assert '"1.3.83"' not in main
     assert '"1.3.84"' not in main
     assert '"1.3.85"' not in main
-    assert 'psx-build-version" content="1.3.93' in html
-    assert "Trading workspace · v1.3.93" in html
+    assert 'psx-build-version" content="1.3.94' in html
+    assert "Trading workspace · v1.3.94" in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.90" />' in html
     assert '<script src="/app.js?v=1.3.92"></script>' in html
 
@@ -360,18 +360,37 @@ def _section(html, title):
     return html[i:j]
 
 
-def test_ledger_card_shows_statement_total_not_date_close(tmp_path):
-    for (acct, date), (chg, pct) in LEDGER_CHANGE_1383.items():
-        total = HISTORY_1383[(acct, date)][0]
+def test_ledger_card_actual_balance_after_dfc_demand(tmp_path):
+    """v1.3.94: the Ledger Balance card's main figure is the ACTUAL
+    balance — statement Total with the next-day DFC DEMAND narration
+    removed (Muhammad: the Total is not the actual credit balance;
+    91269 on 8 Dec is Rs 490,957.28 Cr after DFC Demand, not
+    Rs 1,698,705.78 Cr). The statement Total as printed and the DFC
+    Demand amount sit below the main figure. Credit green, debit red."""
+    # (actual figure, class, statement total, DFC demand) per baked date
+    cases = {
+        ("91269", "2026-12-01"): ("Rs 71,707.93 Dr", "neg",
+                                  "Rs 1,176,012.57 Cr", "1,247,720.50"),
+        ("91269", "2026-12-04"): ("Rs 86,574.98 Cr", "pos",
+                                  "Rs 1,334,295.48 Cr", "1,247,720.50"),
+        ("91269", "2026-12-07"): ("Rs 859,213.93 Cr", "pos",
+                                  "Rs 2,063,031.93 Cr", "1,203,818.00"),
+        ("91404", "2026-12-01"): ("Rs 83,994.01 Dr", "neg",
+                                  "Rs 945,085.99 Cr", "1,029,080.00"),
+        ("91404", "2026-12-07"): ("Rs 3,454,563.77 Cr", "pos",
+                                  "Rs 4,157,175.77 Cr", "702,612.00"),
+    }
+    for (acct, date), (actual, cls, total, dfc) in cases.items():
         html = _render_tab(acct, date, tmp_path)
-        assert f"Rs {abs(total):,.2f} Cr" in html, (acct, date)
-        assert chg in html and pct in html, (acct, date)
-        for close in DATE_CLOSE_1382[acct]:
-            assert close not in html, (acct, date, close)
+        card = _kpi_card(html, "Ledger balance")
+        assert f'<div class="kpi-value {cls}">{actual}</div>' in card, (acct, date)
+        assert f"Statement Total as printed: {total}" in card, (acct, date)
+        assert f"DFC Demand: Rs {dfc}" in card, (acct, date)
+        # Actual figure comes before the statement Total below it.
+        assert card.index(actual) < card.index(total), (acct, date)
     html = _render_tab("91269", "2026-12-07", tmp_path)
     assert "Ledger balance — close of" not in html
-    assert "T+1 settlement" not in html
-    assert "Statement Total as printed — the actual credit / debit balance" in html
+    assert "the actual credit / debit balance" not in html
 
 
 def test_history_table_seven_columns(tmp_path):
@@ -509,30 +528,34 @@ def test_seven_kpi_cards_in_order_no_cost_no_m2m(tmp_path):
                           "Total equity position (holdings market value)",
                           "Futures outstanding (short)",
                           "Hedge difference",
-                          "H Difference",
+                          "H Difference Amount",
                           "Profit withheld"], acct
         assert "CDC cost" not in html, acct
         assert "Day M2M" not in html, acct
 
 
 def test_ledger_card_green_for_credit_red_for_debit(tmp_path):
-    # Every live date on both accounts is Cr, so every live ledger
-    # card is green (pos).
+    # Colour follows the ACTUAL balance (Total minus DFC Demand):
+    # 1 Dec is a debit on both accounts once DFC Demand is removed,
+    # so those cards are red; the other baked dates are credit, green.
     for acct in ("91269", "91404"):
         for date in ("2026-12-01", "2026-12-02", "2026-12-03",
                      "2026-12-04", "2026-12-07"):
             html = _render_tab(acct, date, tmp_path)
             card = _kpi_card(html, "Ledger balance")
-            assert 'class="kpi-value pos"' in card, (acct, date)
-            assert 'class="kpi-value neg"' not in card, (acct, date)
+            want = "neg" if date == "2026-12-01" else "pos"
+            other = "pos" if want == "neg" else "neg"
+            assert f'class="kpi-value {want}"' in card, (acct, date)
+            assert f'class="kpi-value {other}"' not in card, (acct, date)
     # Synthetic Dr balance: the same data with the 7 Dec 91269
-    # ledger_total flipped to a positive (Dr) value — the card must
-    # go red (neg), and the value must read as a Dr balance.
+    # ledger_total flipped to a positive (Dr) value and no DFC Demand
+    # narration — the card must go red (neg), reading as a Dr balance.
     data = _load_data_file()
     last = data["91269"]["dates"][-1]
     assert last["date"] == "2026-12-07"
     last["ledger_total"] = 123456.78
     last["ledger_total_side"] = "Dr"
+    last["next_day"] = []
     html = _render_tab_with_data(data, "91269", "2026-12-07", tmp_path)
     card = _kpi_card(html, "Ledger balance")
     assert 'class="kpi-value neg"' in card
@@ -713,10 +736,10 @@ def test_h_difference_card_shrink_green_grow_red(tmp_path):
             "Total equity position (holdings market value)",
             "Futures outstanding (short)",
             "Hedge difference",
-            "H Difference",
+            "H Difference Amount",
             "Profit withheld",
         ], acct
-        card = _kpi_card(html, "H Difference")
+        card = _kpi_card(html, "H Difference Amount")
         assert f'<div class="kpi-value">{cur}</div>' in card, acct
         assert f"-{cur}" not in card and f"-{prev}" not in card, acct
         assert f"Previous day: {prev}" in card, acct
@@ -724,7 +747,7 @@ def test_h_difference_card_shrink_green_grow_red(tmp_path):
         assert "CDC balance − Futures outstanding" in card, acct
     # 1 Dec: no previous statement -> neutral figure, no comparison.
     html = _render_tab("91269", "2026-12-01", tmp_path)
-    card = _kpi_card(html, "H Difference")
+    card = _kpi_card(html, "H Difference Amount")
     assert '<div class="kpi-value">142,320.00</div>' in card
     assert "Previous day: —" in card
     assert "No previous statement" in card
