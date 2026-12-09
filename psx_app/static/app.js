@@ -57,7 +57,7 @@ const state = {
     action: "Evaluate Buy / Hold / Sell",
   },
   top5Filter: { ticker: "ATRL", start_date: "2026-10-01", end_date: null, search: "", end_date_manual: false },
-  accTab: { "91404": "dashboard", "91269": "dashboard" },
+  accTab: { "91404": "broker_statement", "91269": "broker_statement" },
   accSelectedDate: { "91404": null, "91269": null },
   accDateManual: { "91404": false, "91269": false },
   commitInFlight: false,
@@ -1274,7 +1274,7 @@ async function renderAccountView(container, accountId) {
   const selDate = state.accDateManual[accountId] ? state.accSelectedDate[accountId] : null;
   const qs = selDate ? `?selected_date=${encodeURIComponent(selDate)}` : "";
   const rep = await apiGet(`/api/accounts/${accountId}${qs}`);
-  const activeTab = state.accTab[accountId] || "dashboard";
+  const activeTab = state.accTab[accountId] || "broker_statement";
   state.accSelectedDate[accountId] = rep.selected_date;
 
   const tDates = TableDisplay.newestFirst(rep.trading_dates || rep.available_dates);
@@ -1284,6 +1284,7 @@ async function renderAccountView(container, accountId) {
     return;
   }
   const tabs = [
+    ["broker_statement", "Broker Statement"],
     ["dashboard", "Dashboard"],
     ["daily_summary", `Daily Summary (${tDates.length}d)`],
     ["daily_detail", `Daily Detail (${fmtDate(rep.selected_date)})`],
@@ -1293,7 +1294,6 @@ async function renderAccountView(container, accountId) {
     ["symbol_perf", `Symbol Performance (${rep.symbol_performance.length})`],
     ["trade_log", `Trade Log (${rep.trade_log.length})`],
     ["data_checks", "Data Checks & Audit"],
-    ["broker_statement", "Broker Statement"],
   ];
 
   let bodyHtml = "";
