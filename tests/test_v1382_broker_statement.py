@@ -194,20 +194,20 @@ def test_tab_wiring_both_accounts():
     assert "Net worth (as printed)" not in js
     index = (STATIC / "index.html").read_text()
     assert '<script src="/brokerStatementsData1382.js?v=1.3.86"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.91"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.92"></script>' in index
 
 
 def test_version_bump_1386():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.91"') == 6
+    assert main.count('"1.3.92"') == 6
     assert '"1.3.83"' not in main
     assert '"1.3.84"' not in main
     assert '"1.3.85"' not in main
-    assert 'psx-build-version" content="1.3.91' in html
-    assert "Trading workspace · v1.3.91" in html
+    assert 'psx-build-version" content="1.3.92' in html
+    assert "Trading workspace · v1.3.92" in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.90" />' in html
-    assert '<script src="/app.js?v=1.3.86"></script>' in html
+    assert '<script src="/app.js?v=1.3.92"></script>' in html
 
 
 # v1.3.83 verified figures: ledger Total as printed, CDC balance
@@ -466,7 +466,7 @@ def test_margin_excess_card_removed_and_section_order(tmp_path):
         assert "Net Worth" in html, acct
         assert "broker-stmt1384" in html, acct
         assert html.index("Daily History") < html.index("Withdrawals — all dates"), acct
-        assert len(re.findall(r"kpi-box", html)) == 6, acct
+        assert len(re.findall(r"kpi-box", html)) == 7, acct
     css = (STATIC / "styles.css").read_text()
     assert ".broker-stmt1384 .data-table th" in css
     assert ".broker-stmt1384 .data-table td" in css
@@ -499,16 +499,17 @@ def _render_tab_with_data(data, account, date, tmp_path):
     return proc.stdout
 
 
-def test_six_kpi_cards_in_order_no_cost_no_m2m(tmp_path):
+def test_seven_kpi_cards_in_order_no_cost_no_m2m(tmp_path):
     for acct in ("91269", "91404"):
         html = _render_tab(acct, "2026-12-07", tmp_path)
-        assert len(re.findall(r"kpi-box", html)) == 6, acct
+        assert len(re.findall(r"kpi-box", html)) == 7, acct
         labels = re.findall(r'<div class="kpi-label">([^<]+)</div>', html)
         assert labels == ["Net Worth",
                           "Ledger balance — 7 Dec 2026",
                           "Total equity position (holdings market value)",
                           "Futures outstanding (short)",
                           "Hedge difference",
+                          "H Difference",
                           "Profit withheld"], acct
         assert "CDC cost" not in html, acct
         assert "Day M2M" not in html, acct
@@ -674,3 +675,60 @@ def test_withdrawals_deduped_across_statement_windows(tmp_path):
         assert sec.count(wd8["cheque"]) == 1, acct
         assert "2 withdrawals" in sec, acct
         assert f"Total Rs {total}" in sec, acct
+
+
+def test_broker_statement_tab_first_and_default():
+    """v1.3.92: Broker Statement is the FIRST tab in both account
+    pages and the tab an account page opens on."""
+    app = (STATIC / "app.js").read_text()
+    i = app.index("const tabs = [")
+    first = app[i:app.index("];", i)]
+    assert first.index('["broker_statement", "Broker Statement"]') < \
+        first.index('["dashboard", "Dashboard"]')
+    assert 'accTab: { "91404": "broker_statement", ' \
+           '"91269": "broker_statement" }' in app
+    assert 'state.accTab[accountId] || "broker_statement"' in app
+
+
+def test_h_difference_card_shrink_green_grow_red(tmp_path):
+    """v1.3.92: new H Difference card = CDC balance - futures
+    outstanding (the Daily History CDC - Futures Difference), after
+    Hedge Difference. Green when the gap shrinks vs the previous
+    statement, red when it grows."""
+    # 7 Dec worked examples: 91269 gap -112,485 vs 4 Dec -116,385
+    # (shrunk -> green); 91404 gap -69,985 vs 4 Dec -65,085 (grew -> red).
+    cases = {
+        "91269": ("-112,485.00", "-116,385.00", "pos"),
+        "91404": ("-69,985.00", "-65,085.00", "neg"),
+    }
+    for acct, (cur, prev, cls) in cases.items():
+        html = _render_tab(acct, "2026-12-07", tmp_path)
+        labels = re.findall(r'<div class="kpi-label">([^<]+)</div>', html)
+        assert labels == [
+            "Net Worth",
+            "Ledger balance — 7 Dec 2026",
+            "Total equity position (holdings market value)",
+            "Futures outstanding (short)",
+            "Hedge difference",
+            "H Difference",
+            "Profit withheld",
+        ], acct
+        card = _kpi_card(html, "H Difference")
+        assert f'<div class="kpi-value {cls}">{cur}</div>' in card, acct
+        assert f"Previous day: {prev}" in card, acct
+        assert "CDC balance − Futures outstanding" in card, acct
+    # 1 Dec: no previous statement -> neutral figure, no comparison.
+    html = _render_tab("91269", "2026-12-01", tmp_path)
+    card = _kpi_card(html, "H Difference")
+    assert '<div class="kpi-value ">-142,320.00</div>' in card
+    assert "Previous day: —" in card
+    assert "No previous statement" in card
+
+
+def test_daily_history_newest_date_first(tmp_path):
+    """v1.3.92: Daily History rows run newest statement date first."""
+    html = _render_tab("91269", "2026-12-07", tmp_path)
+    hist = _section(html, "Daily History")
+    order = re.findall(r"brokerStmtDate1382\('91269','([\d-]+)'\)", hist)
+    assert order == ["2026-12-07", "2026-12-04", "2026-12-03",
+                     "2026-12-02", "2026-12-01"]

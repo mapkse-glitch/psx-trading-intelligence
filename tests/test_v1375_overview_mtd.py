@@ -106,15 +106,15 @@ def test_overview_cards_render_mtd_not_ytd():
 def test_version_bump_1375():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.91"') == 6
+    assert main.count('"1.3.92"') == 6
     assert '"1.3.74"' not in main
-    assert 'psx-build-version" content="1.3.91' in html
-    assert "Trading workspace · v1.3.91" in html
+    assert 'psx-build-version" content="1.3.92' in html
+    assert "Trading workspace · v1.3.92" in html
     # app.js changed this round, so its pin moves to 1.3.76; records1339.js
     # also changed (the dividend-history tab was replaced), so its pin moves
     # to 1.3.76; dividendsData1339.js is unchanged (1.3.74). dividends1339.js
     # changed again in v1.3.79 (the Financials intro paragraph was removed).
-    assert '<script src="/app.js?v=1.3.86"></script>' in html
+    assert '<script src="/app.js?v=1.3.92"></script>' in html
     assert '<script src="/dividendsData1339.js?v=1.3.74"></script>' in html
     assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
     assert '<script src="/records1339.js?v=1.3.76"></script>' in html
