@@ -135,6 +135,7 @@ function renderBrokerStatement1382(accountId){
  const selActual=brokerStmtActualLedger1382(sel);
  const prevActual=prev?brokerStmtActualLedger1382(prev):null;
  const selDfc=brokerStmtDfcDemand1382(sel);
+ const prevDfc=prev?brokerStmtDfcDemand1382(prev):null;
  const hedgeOk=sel.futures.every(f=>f.diff===0);
  const hedgeTotal=sel.futures.reduce((s,f)=>s+(f.diff||0),0);
  const options=[...dates].reverse().map(d=>`<option value="${d.date}"${d.date===sel.date?' selected':''}>${fmtDate(d.date)}</option>`).join('');
@@ -182,6 +183,7 @@ function renderBrokerStatement1382(accountId){
     <div class="kpi-box"><div class="kpi-label">Hedge difference</div><div class="kpi-value ${hedgeOk?'pos':'neg'}">${hedgeOk?'Fully hedged':fmtInt(hedgeTotal)+' shares'}</div><div class="kpi-sub">Inventory ${fmtInt(sel.holdings_total.q)} shares = futures short ${fmtInt(sel.futures_total.q)} shares · diff ${fmtInt(hedgeTotal)}</div></div>
     <div class="kpi-box"><div class="kpi-label">H Difference Amount</div><div class="kpi-value">${fmtNum(Math.abs(hDiff))}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(Math.abs(hDiffPrev)):'—'} · Change: <span class="${brokerStmtHDiffClass1382(hDiff,hDiffPrev)}">${brokerStmtChange1382(hDiff,hDiffPrev)}</span></div><div class="kpi-sub">CDC balance − Futures outstanding</div></div>
     <div class="kpi-box"><div class="kpi-label">Profit withheld</div><div class="kpi-value">${fmtNum(sel.withheld)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(prev.withheld):'—'} · Change: <span class="${brokerStmtChangeClass1382(sel.withheld,prev?prev.withheld:null)}">${brokerStmtChange1382(sel.withheld,prev?prev.withheld:null)}</span></div><div class="kpi-sub">As printed on the statement</div></div>
+    <div class="kpi-box"><div class="kpi-label">DFC Demand</div><div class="kpi-value">${fmtNum(selDfc)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(prevDfc):'—'} · Change: <span class="${brokerStmtChangeClass1382(selDfc,prevDfc)}">${brokerStmtChange1382(selDfc,prevDfc)}</span></div><div class="kpi-sub">Demand narration included in the statement Total</div></div>
   </div>
   <div class="grid-2">
     <section class="card"><div class="card-header"><div class="card-title">CDC Holdings — ${fmtDate(sel.date)}</div><span>${sel.holdings.length} symbols · ${fmtInt(sel.holdings_total.q)} shares</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="CDC holdings"><table class="data-table"><thead><tr><th>Symbol</th><th class="num">Quantity</th><th class="num">Closing Ready (Rs)</th><th class="num">Closing Future (Rs)</th><th class="num">Difference (Rs)</th></tr></thead><tbody>${holdRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(sel.holdings_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td></tr></tbody></table></div></section>
