@@ -471,6 +471,15 @@ class QuickView:
             block['max_volume']=max(block['max_volume'],row['volume'] or 0)
         base={'top5_block':top5_blocks[0] if top5_blocks else None,'top5_blocks':top5_blocks,'symbol':symbol,'company':company,'market_date':market_date,'top5':top[:5],'top10':recognition,'first':bars[0]['trade_date'] if bars else None,'last':bars[-1]['trade_date'] if bars else None,
               'closes':[[r['trade_date'],float(r['close']) if _good(r.get('close')) else None] for r in bars],
+              # v1.3.97: last 500 sessions' high/low/close/average for the
+              # Ready card's Session Related High Low row, driven by the
+              # Number of Sessions filter. None where a value is invalid.
+              'session_bars':[[r['trade_date'],
+                               float(r['high']) if _good(r.get('high')) else None,
+                               float(r['low']) if _good(r.get('low')) else None,
+                               float(r['close']) if _good(r.get('close')) else None,
+                               float(r['avg_price']) if _good(r.get('avg_price')) else None]
+                              for r in bars[-500:]],
               'breakouts':_breakouts(bars),'volume_comparison':_volume_comparison(bars),'structure':analyze_structure(bars),
               'lock_analysis':_lock_analysis(bars)}
         if not bars:return {**base,'status':'NO_DATA','ranges':[],'card':{'symbol':symbol,'company':company or 'Company unavailable','status':'NO_DATA'},'futures_cards':[],'technical':None}
