@@ -9,8 +9,9 @@
    uses whatever data is already loaded, and brokerStmtRefresh1385
    re-renders the account view once the API data arrives.
    Signed ledger balances use the broker's convention: positive = Dr,
-   negative = Cr. The ledger balance shown is the statement Total exactly as
-   printed — the actual credit/debit balance. The Daily History table shows
+   negative = Cr. The Ledger Balance card's main figure is the actual
+   balance: the statement Total with the next-day DFC DEMAND narration
+   removed (the Total as printed is shown below it). The Daily History table shows
    ledger balance, CDC balance, futures outstanding, the CDC − futures
    difference, equity position (Net Worth of Client as printed) and profit
    withheld per date. The holdings table shows symbols only (no company
@@ -92,6 +93,23 @@ function brokerStmtHDiffClass1382(cur,prev){
  const a=Math.abs(cur),b=Math.abs(prev);
  return a<b?'pos':a>b?'neg':'';
 }
+// Actual ledger balance (v1.3.94): the statement Total includes the
+// next-day DFC DEMAND credit, so it is not the actual credit/debit
+// balance. Remove that narration: actual = Total + DFC DEMAND credit
+// - DFC DEMAND debit, signed in the broker's convention (Dr positive,
+// Cr negative). Credit shows green, debit red, as before.
+function brokerStmtDfcDemand1382(rec){
+ return ((rec&&rec.next_day)||[]).filter(v=>/DFC DEMAND/i.test(v.narration||''))
+   .reduce((sum,v)=>sum+(v.credit||0)-(v.debit||0),0);
+}
+function brokerStmtActualLedger1382(rec){
+ if(!rec||rec.ledger_total==null)return null;
+ return rec.ledger_total+brokerStmtDfcDemand1382(rec);
+}
+function brokerStmtActualSigned1382(v){
+ if(v==null)return 'Not available';
+ return 'Rs '+fmtNum(Math.abs(v))+(v<0?' Cr':v>0?' Dr':'');
+}
 function renderBrokerStatement1382(accountId){
  brokerStmtApi1385.lastAccount=accountId;
  const data=brokerStmtData1385(accountId);
@@ -114,6 +132,9 @@ function renderBrokerStatement1382(accountId){
  const nwPrevDisp=brokerStmtNetWorthDisp1382(prev?prev.net_worth:null);
  const hDiff=sel.holdings_total.mv-sel.futures_total.out;
  const hDiffPrev=prev?prev.holdings_total.mv-prev.futures_total.out:null;
+ const selActual=brokerStmtActualLedger1382(sel);
+ const prevActual=prev?brokerStmtActualLedger1382(prev):null;
+ const selDfc=brokerStmtDfcDemand1382(sel);
  const hedgeOk=sel.futures.every(f=>f.diff===0);
  const hedgeTotal=sel.futures.reduce((s,f)=>s+(f.diff||0),0);
  const options=[...dates].reverse().map(d=>`<option value="${d.date}"${d.date===sel.date?' selected':''}>${fmtDate(d.date)}</option>`).join('');
@@ -155,11 +176,11 @@ function renderBrokerStatement1382(accountId){
   </div>
   <div class="grid-4">
     <div class="kpi-box"><div class="kpi-label">Net Worth</div><div class="kpi-value ${nwDisp==null?'':'pos'}">${fmtNum(nwDisp)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(nwPrevDisp):'—'} · Change: <span class="${brokerStmtChangeClass1382(nwDisp,nwPrevDisp)}">${brokerStmtChange1382(nwDisp,nwPrevDisp)}</span></div><div class="kpi-sub">CDC balance + Profit withheld − Statement Total</div></div>
-    <div class="kpi-box"><div class="kpi-label">Ledger balance — ${fmtDate(sel.date)}</div><div class="kpi-value ${brokerStmtLedgerClass1382(sel.ledger_total)}">${brokerStmtSigned1382(sel.ledger_total,sel.ledger_total_side)}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtChangeClass1382(sel.ledger_total,prev?prev.ledger_total:null)}">${brokerStmtChange1382(sel.ledger_total,prev?prev.ledger_total:null)}</span></div><div class="kpi-sub">Statement Total as printed — the actual credit / debit balance</div></div>
+    <div class="kpi-box"><div class="kpi-label">Ledger balance — ${fmtDate(sel.date)}</div><div class="kpi-value ${brokerStmtLedgerClass1382(selActual)}">${brokerStmtActualSigned1382(selActual)}</div><div class="kpi-sub">Statement Total as printed: ${brokerStmtSigned1382(sel.ledger_total,sel.ledger_total_side)}${selDfc?' · DFC Demand: Rs '+fmtNum(selDfc):''}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtChangeClass1382(selActual,prevActual)}">${brokerStmtChange1382(selActual,prevActual)}</span></div></div>
     <div class="kpi-box"><div class="kpi-label">Total equity position (holdings market value)</div><div class="kpi-value">${fmtNum(sel.holdings_total.mv)}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtChangeClass1382(sel.holdings_total.mv,prev?prev.holdings_total.mv:null)}">${brokerStmtChange1382(sel.holdings_total.mv,prev?prev.holdings_total.mv:null)}</span></div><div class="kpi-sub">${sel.holdings.length} ${plural1339(sel.holdings.length,'symbol')} · ${fmtInt(sel.holdings_total.q)} shares</div></div>
     <div class="kpi-box"><div class="kpi-label">Futures outstanding (short)</div><div class="kpi-value">${fmtNum(sel.futures_total.out)}</div><div class="kpi-sub">${sel.futures.length} ${plural1339(sel.futures.length,'contract')} · ${fmtInt(sel.futures_total.q)} shares short</div></div>
     <div class="kpi-box"><div class="kpi-label">Hedge difference</div><div class="kpi-value ${hedgeOk?'pos':'neg'}">${hedgeOk?'Fully hedged':fmtInt(hedgeTotal)+' shares'}</div><div class="kpi-sub">Inventory ${fmtInt(sel.holdings_total.q)} shares = futures short ${fmtInt(sel.futures_total.q)} shares · diff ${fmtInt(hedgeTotal)}</div></div>
-    <div class="kpi-box"><div class="kpi-label">H Difference</div><div class="kpi-value">${fmtNum(Math.abs(hDiff))}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(Math.abs(hDiffPrev)):'—'} · Change: <span class="${brokerStmtHDiffClass1382(hDiff,hDiffPrev)}">${brokerStmtChange1382(hDiff,hDiffPrev)}</span></div><div class="kpi-sub">CDC balance − Futures outstanding</div></div>
+    <div class="kpi-box"><div class="kpi-label">H Difference Amount</div><div class="kpi-value">${fmtNum(Math.abs(hDiff))}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(Math.abs(hDiffPrev)):'—'} · Change: <span class="${brokerStmtHDiffClass1382(hDiff,hDiffPrev)}">${brokerStmtChange1382(hDiff,hDiffPrev)}</span></div><div class="kpi-sub">CDC balance − Futures outstanding</div></div>
     <div class="kpi-box"><div class="kpi-label">Profit withheld</div><div class="kpi-value">${fmtNum(sel.withheld)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(prev.withheld):'—'} · Change: <span class="${brokerStmtChangeClass1382(sel.withheld,prev?prev.withheld:null)}">${brokerStmtChange1382(sel.withheld,prev?prev.withheld:null)}</span></div><div class="kpi-sub">As printed on the statement</div></div>
   </div>
   <div class="grid-2">
