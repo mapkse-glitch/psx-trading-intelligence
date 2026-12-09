@@ -1710,3 +1710,29 @@ body{font-size:15px;line-height:1.5}
 @media(max-width:1100px){.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many{grid-template-columns:repeat(2,minmax(250px,1fr))}}
 @media(max-width:650px){.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many{grid-template-columns:minmax(0,1fr)}.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3 .quick-side1347,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4 .quick-side1347,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many .quick-side1347{grid-column:auto}}
 @media(max-width:900px){.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many{grid-template-columns:minmax(0,1fr)}}
+
+/* v1.3.95: Quick View — Technical Analysis, Unusual Movement and Volume
+   Change always fixed below the Ready/Futures cards, whatever the
+   symbol-card count; the symbol cards share the row equally by count
+   (1 full width, 2 halves, 3 thirds, 4 quarters, many 3-across). */
+.quick-cards1343{grid-template-columns:minmax(0,1fr);gap:16px}
+.quick-cards1343 .quick-side1347{grid-column:1/-1}
+.quick-cards1343.quick-has-futures1387{grid-template-columns:repeat(2,minmax(250px,1fr));gap:16px}
+.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3{grid-template-columns:repeat(3,minmax(250px,1fr))}
+.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many{grid-template-columns:repeat(3,minmax(250px,1fr))}
+@media(max-width:1250px){.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4{grid-template-columns:repeat(2,minmax(250px,1fr))}}
+@media(max-width:1100px){.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many{grid-template-columns:repeat(2,minmax(250px,1fr))}}
+@media(max-width:900px){.quick-cards1343.quick-has-futures1387.quick-cards-count1390-3,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-4,.quick-cards1343.quick-has-futures1387.quick-cards-count1390-many{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){.quick-cards1343.quick-has-futures1387{grid-template-columns:minmax(0,1fr)}}
+/* v1.3.95: RSI value and its Nature (zone) in two columns. */
+.quick-rsi1395{display:grid;grid-template-columns:auto auto;gap:16px;justify-content:start}
+.quick-rsi1395>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.quick-rsi1395 span{font-size:11px;line-height:1.35;min-height:15px;color:var(--text-muted)}
+.quick-rsi1395 strong{font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* v1.3.95: Quick View symbol cards a little more concise — tighter
+   padding and row spacing only; font sizes unchanged. Applies to the
+   Ready and Futures cards alike so their rows stay aligned. */
+.quick-cards1343 .small-symbol-card1321{padding:14px 16px}
+.quick-cards1343 .small-symbol-card1321>header{padding-bottom:6px}
+.quick-cards1343 .small-symbol-card1321 .small-metric-row1321{padding:6px 0}

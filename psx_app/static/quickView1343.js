@@ -6,21 +6,22 @@ function quickRsi1343(t){
  if(!t||t.rsi==null)return '—';
  return quickVal1343(t.rsi);
 }
-// RSI Zone badge + gauge bar, presented the Stock Screener way (app.js
+// RSI badge + gauge bar, presented the Stock Screener way (app.js
 // screenerRow1351): same zone text, same badge classes and the same thin
 // bar. The zone comes from the backend (technical.rsi_zone), whose bands
 // match the screener's screenerRsiZone1351 exactly. NEUTRAL has no coloured
-// badge in the screener either — it renders as plain zone text. The zone is
-// shown explicitly on its own labelled line ("RSI Zone: …") inside the cell.
+// badge in the screener either — it renders as plain zone text. Since
+// v1.3.95 the zone sits in its own column beside the RSI value, under the
+// heading "Nature" (Oversold / Overbought / Strong / Weak / Neutral).
 function quickRsiBadge1343(z){
  const cls=z==='STRONG'?'badge-green':(z==='OVERSOLD'||z==='OVERBOUGHT')?'badge-red':(z==='WEAK'?'badge-amber':'');
  return cls?` <span class="badge ${cls}">${h(z)}</span>`:(z?` ${h(z)}`:'');
 }
 function quickRsiCell1343(t){
- if(!t||t.rsi==null)return metric1321('RSI(14)','—');
+ if(!t||t.rsi==null)return `<div class="small-metric1321 quick-rsi1395"><div><span>RSI(14)</span><strong>—</strong></div><div><span>Nature</span><strong>—</strong></div></div>`;
  const z=t.rsi_zone;
  const bar=`<div title="RSI(14) ${quickVal1343(t.rsi)}" style="width:56px;height:6px;background:var(--bg-card-alt);border-radius:3px;overflow:hidden;margin-top:3px"><div style="width:${Math.max(0,Math.min(100,Number(t.rsi)))}%;height:100%;background:${z==='OVERSOLD'||z==='OVERBOUGHT'?'var(--neg-red)':(z==='WEAK'?'var(--warn-amber)':'var(--pos-green)')}\"></div></div>`;
- return `<div class="small-metric1321"><span>RSI(14)</span><strong>${quickRsi1343(t)}</strong><small>RSI Zone:${quickRsiBadge1343(z)||' —'}</small>${bar}</div>`;
+ return `<div class="small-metric1321 quick-rsi1395"><div><span>RSI(14)</span><strong>${quickRsi1343(t)}</strong>${bar}</div><div><span>Nature</span><strong>${quickRsiBadge1343(z)||'—'}</strong></div></div>`;
 }
 function quickDate1343(value){return value?h(fmtDate(value)):'—';}
 function quickLock1345(coverage,tone){
@@ -160,14 +161,15 @@ function quickStructure1349(st){
 // was; no traded futures month means no Futures card, no placeholder
 // and no empty box. Screen order: Ready first, then the futures
 // months. The grid class carries the symbol-card count
-// (quick-cards-count1390-N) so styles.css can keep every symbol card
-// the same width and bring Technical Analysis + Unusual Movement
-// below the symbol-cards row once there are 3+ symbol cards.
+// (quick-cards-count1390-N) so styles.css can share the row equally
+// between the symbol cards (1, 2, 3 or 4 across). Since v1.3.95 the
+// Technical Analysis, Unusual Movement and Volume Change cards are
+// always fixed below the symbol-cards row, whatever the count.
 function quickCardsHtml1390(r){
  const futuresCards=Array.isArray(r.futures_cards)?r.futures_cards:[];
  const symbolCards=1+futuresCards.length;
  const countClass=futuresCards.length?` quick-has-futures1387 quick-cards-count1390-${symbolCards>=5?'many':symbolCards}`:'';
- return `<div class="quick-cards1343${countClass}">${smallSymbolCard1321(r.card,{},{hideSelectedSessions:true,quickViewRows:true})}${futuresCards.map(c=>smallSymbolCard1321(c,{},{hideSelectedSessions:true,futuresCard:true,quickViewRows:true})).join('')}<div class="quick-side1347"><section class="card"><div class="card-header"><h3>Technical Analysis</h3></div><div class="quick-tech1343">${metric1321('Close (PKR)',quickVal1343(r.card?.close))}${quickRsiCell1343(r.technical)}${metric1321('EMA 200',quickVal1343(r.technical?.ema200))}${metric1321('Daily Pivot',quickVal1343(r.technical?.pivots?.P))}${['R1','R2','R3','S1','S2','S3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]))).join('')}</div></section>${quickMovementCard1346(r)}${quickVolume1348(r.volume_comparison)}</div></div>`;
+ return `<div class="quick-cards1343${countClass}">${smallSymbolCard1321(r.card,{},{hideSelectedSessions:true,quickViewRows:true})}${futuresCards.map(c=>smallSymbolCard1321(c,{},{hideSelectedSessions:true,futuresCard:true,quickViewRows:true})).join('')}<div class="quick-side1347"><section class="card"><div class="card-header"><h3>Technical Analysis</h3></div><div class="quick-tech1343">${quickRsiCell1343(r.technical)}${metric1321('EMA 200',quickVal1343(r.technical?.ema200))}${['R1','R2','R3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]),'pos')).join('')}${metric1321('Daily Pivot',quickVal1343(r.technical?.pivots?.P))}${['S1','S2','S3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]),'neg')).join('')}</div></section>${quickMovementCard1346(r)}${quickVolume1348(r.volume_comparison)}</div></div>`;
 }
 async function renderQuickView1343(container,ticket){
  const current=()=>currentViewRender(container,ticket)&&state.currentView==='market'&&state.market.tab==='quickView';
