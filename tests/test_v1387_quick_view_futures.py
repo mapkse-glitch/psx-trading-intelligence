@@ -525,11 +525,11 @@ def test_futures_layout_grid_and_tightening():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.92"') == 6
+    assert main.count('"1.3.93"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.92' in html
-    assert 'Trading workspace · v1.3.92' in html
+    assert 'psx-build-version" content="1.3.93' in html
+    assert 'Trading workspace · v1.3.93' in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.90" />' in html
     # market1321.js and quickView1343.js both changed this round (v1.3.89
     # Quick View row order), so their pins move to v1.3.89.

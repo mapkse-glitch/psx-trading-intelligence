@@ -194,18 +194,18 @@ def test_tab_wiring_both_accounts():
     assert "Net worth (as printed)" not in js
     index = (STATIC / "index.html").read_text()
     assert '<script src="/brokerStatementsData1382.js?v=1.3.86"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.92"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.93"></script>' in index
 
 
 def test_version_bump_1386():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.92"') == 6
+    assert main.count('"1.3.93"') == 6
     assert '"1.3.83"' not in main
     assert '"1.3.84"' not in main
     assert '"1.3.85"' not in main
-    assert 'psx-build-version" content="1.3.92' in html
-    assert "Trading workspace · v1.3.92" in html
+    assert 'psx-build-version" content="1.3.93' in html
+    assert "Trading workspace · v1.3.93" in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.90" />' in html
     assert '<script src="/app.js?v=1.3.92"></script>' in html
 
@@ -693,13 +693,16 @@ def test_broker_statement_tab_first_and_default():
 def test_h_difference_card_shrink_green_grow_red(tmp_path):
     """v1.3.92: new H Difference card = CDC balance - futures
     outstanding (the Daily History CDC - Futures Difference), after
-    Hedge Difference. Green when the gap shrinks vs the previous
-    statement, red when it grows."""
-    # 7 Dec worked examples: 91269 gap -112,485 vs 4 Dec -116,385
-    # (shrunk -> green); 91404 gap -69,985 vs 4 Dec -65,085 (grew -> red).
+    Hedge Difference. v1.3.93: the figure (and previous day's) shows
+    without the minus sign in the neutral colour — it is not a
+    plus/minus figure; only the change line is coloured, green when
+    the gap shrinks vs the previous statement, red when it grows."""
+    # 7 Dec worked examples: 91269 gap 112,485 vs 4 Dec 116,385
+    # (shrunk -> change green); 91404 gap 69,985 vs 4 Dec 65,085
+    # (grew -> change red).
     cases = {
-        "91269": ("-112,485.00", "-116,385.00", "pos"),
-        "91404": ("-69,985.00", "-65,085.00", "neg"),
+        "91269": ("112,485.00", "116,385.00", "pos"),
+        "91404": ("69,985.00", "65,085.00", "neg"),
     }
     for acct, (cur, prev, cls) in cases.items():
         html = _render_tab(acct, "2026-12-07", tmp_path)
@@ -714,13 +717,15 @@ def test_h_difference_card_shrink_green_grow_red(tmp_path):
             "Profit withheld",
         ], acct
         card = _kpi_card(html, "H Difference")
-        assert f'<div class="kpi-value {cls}">{cur}</div>' in card, acct
+        assert f'<div class="kpi-value">{cur}</div>' in card, acct
+        assert f"-{cur}" not in card and f"-{prev}" not in card, acct
         assert f"Previous day: {prev}" in card, acct
+        assert f'<span class="{cls}">Rs ' in card, acct
         assert "CDC balance − Futures outstanding" in card, acct
     # 1 Dec: no previous statement -> neutral figure, no comparison.
     html = _render_tab("91269", "2026-12-01", tmp_path)
     card = _kpi_card(html, "H Difference")
-    assert '<div class="kpi-value ">-142,320.00</div>' in card
+    assert '<div class="kpi-value">142,320.00</div>' in card
     assert "Previous day: —" in card
     assert "No previous statement" in card
 

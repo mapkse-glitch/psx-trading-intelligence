@@ -358,8 +358,8 @@ def test_frontend_wiring_and_ticket_idiom():
     assert "/market/kse100-contribution" in routes and "Kse100Contribution" in routes
     assert (ROOT / "psx_app/reference/kse100_contribution.json").exists()
     main = (ROOT / "psx_app/main.py").read_text()
-    assert 'version="1.3.92"' in main
-    assert 'content="1.3.92"' in index
+    assert 'version="1.3.93"' in main
+    assert 'content="1.3.93"' in index
 
 
 def test_v1381_no_intro_text_and_aligned_filters():
