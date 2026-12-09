@@ -67,12 +67,36 @@ function quickMovement1346(closes){
 }
 function quickSessionUpdate1346(input){
  quickView1343.sessions=input.value;
+ const hl=document.getElementById('quickSessionHighLow1397');
+ if(hl&&quickView1343.report)hl.innerHTML=quickSessionHighLowHtml1397(quickView1343.report);
  const out=document.getElementById('quickSessionResult1346');if(!out)return;
  if(!quickView1343.report){out.textContent='Loading symbol data…';return;}
  const result=quickSession1346(quickView1343.report.closes||[],input.value);
  if(result.error){out.textContent=result.error;return;}
  const sign=result.change>0?'+':'',tone=pnlClass(result.change);
  out.innerHTML=`<strong>${h(fmtInt(result.n))} ${result.n===1?'session':'sessions'}</strong> · ${quickDate1343(result.start)} – ${quickDate1343(result.end)} · Previous close: ${quickDate1343(result.baseline)}<br><span class="${tone}">Net change: <b>${sign}${h(fmtNum(result.change))}</b> · <b>${sign}${h(fmtNum(result.pct))}%</b></span>`;
+}
+// v1.3.97 (Muhammad): Session Related High Low at the bottom of the
+// Ready card only, below Average/Volume, driven by the Number of
+// Sessions filter — that many sessions' high and low in one row.
+// Pure calculation, DOM-free for tests.
+function quickSessionHighLow1397(bars,raw){
+ if(!/^[0-9]+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)<1)return {error:'Enter a positive whole number of sessions.'};
+ const n=Number(raw),all=Array.isArray(bars)?bars:[];
+ const rows=all.slice(-n);
+ if(!rows.length)return {error:'No session data available.'};
+ const highs=rows.map(r=>r[1]).filter(v=>Number.isFinite(v));
+ const lows=rows.map(r=>r[2]).filter(v=>Number.isFinite(v));
+ return {n,available:rows.length,
+  high:highs.length?Math.max(...highs):null,
+  low:lows.length?Math.min(...lows):null};
+}
+function quickSessionHighLowHtml1397(r){
+ const result=quickSessionHighLow1397(r?.session_bars,quickView1343.sessions);
+ const heading=`<h4>Session Related High Low${result.error?'':` (${fmtInt(result.n)} ${result.n===1?'Session':'Sessions'})`}</h4>`;
+ if(result.error)return heading+`<p class="small-coverage1321">${h(result.error)}</p>`;
+ const note=result.available<result.n?`<p class="small-coverage1321">Based on ${fmtInt(result.available)} available ${result.available===1?'session':'sessions'}</p>`:'';
+ return heading+`<div class="small-metric-row1321">${metric1321('Session High',number1321(result.high))}${metric1321('Session Low',number1321(result.low))}</div>`+note;
 }
 function quickUnusualText1346(u){
  const side=u.side==='upper'?'Upper':'Lower';
@@ -170,7 +194,7 @@ function quickCardsHtml1390(r){
  const futuresCards=Array.isArray(r.futures_cards)?r.futures_cards:[];
  const symbolCards=1+futuresCards.length;
  const countClass=futuresCards.length?` quick-has-futures1387 quick-cards-count1390-${symbolCards>=5?'many':symbolCards}`:'';
- return `<div class="quick-cards1343${countClass}">${smallSymbolCard1321(r.card,{},{hideSelectedSessions:true,quickViewRows:true})}${futuresCards.map(c=>smallSymbolCard1321(c,{},{hideSelectedSessions:true,futuresCard:true,quickViewRows:true})).join('')}<div class="quick-side1347"><section class="card"><div class="card-header"><h3>Technical Analysis</h3></div><div class="quick-tech1343">${quickRsiCell1343(r.technical)}${metric1321('EMA 200',quickVal1343(r.technical?.ema200))}${['R1','R2','R3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]),'pos')).join('')}${metric1321('Daily Pivot',quickVal1343(r.technical?.pivots?.P))}${['S1','S2','S3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]),'neg')).join('')}</div></section>${quickMovementCard1346(r)}${quickVolume1348(r.volume_comparison)}</div></div>`;
+ return `<div class="quick-cards1343${countClass}">${smallSymbolCard1321(r.card,{},{hideSelectedSessions:true,quickViewRows:true,extraHtml:`<section class="small-window1321 quick-session-hl1397" id="quickSessionHighLow1397">${quickSessionHighLowHtml1397(r)}</section>`})}${futuresCards.map(c=>smallSymbolCard1321(c,{},{hideSelectedSessions:true,futuresCard:true,quickViewRows:true})).join('')}<div class="quick-side1347"><section class="card"><div class="card-header"><h3>Technical Analysis</h3></div><div class="quick-tech1343">${quickRsiCell1343(r.technical)}${metric1321('EMA 200',quickVal1343(r.technical?.ema200))}${['R1','R2','R3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]),'pos')).join('')}${metric1321('Daily Pivot',quickVal1343(r.technical?.pivots?.P))}${['S1','S2','S3'].map(k=>metric1321(k,quickVal1343(r.technical?.pivots?.[k]),'neg')).join('')}</div></section>${quickMovementCard1346(r)}${quickVolume1348(r.volume_comparison)}</div></div>`;
 }
 async function renderQuickView1343(container,ticket){
  const current=()=>currentViewRender(container,ticket)&&state.currentView==='market'&&state.market.tab==='quickView';

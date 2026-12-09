@@ -1742,3 +1742,5 @@ body{font-size:15px;line-height:1.5}
 .quick-rsi1395 .quick-rsi-nature1396{flex-direction:row;align-items:center;gap:6px;white-space:nowrap;padding-top:19px}
 .quick-rsi1395 .quick-rsi-nature1396 strong{overflow-wrap:normal;white-space:nowrap}
 @media(max-width:480px){.quick-rsi1395{grid-column:auto}}
+/* v1.3.97: Session Related High Low heading in the Ready card. */
+.quick-session-hl1397>h4{text-align:left}
