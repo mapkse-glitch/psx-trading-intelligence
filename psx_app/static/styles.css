@@ -1736,3 +1736,9 @@ body{font-size:15px;line-height:1.5}
 .quick-cards1343 .small-symbol-card1321{padding:14px 16px}
 .quick-cards1343 .small-symbol-card1321>header{padding-bottom:6px}
 .quick-cards1343 .small-symbol-card1321 .small-metric-row1321{padding:6px 0}
+/* v1.3.96: RSI Nature on one line ("Nature: Oversold"), never wrapped;
+   the RSI cell spans two Technical-card columns to give it room. */
+.quick-rsi1395{grid-column:span 2}
+.quick-rsi1395 .quick-rsi-nature1396{flex-direction:row;align-items:center;gap:6px;white-space:nowrap;padding-top:19px}
+.quick-rsi1395 .quick-rsi-nature1396 strong{overflow-wrap:normal;white-space:nowrap}
+@media(max-width:480px){.quick-rsi1395{grid-column:auto}}
