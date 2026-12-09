@@ -50,8 +50,13 @@ def test_rsi_nature_column():
     src = (STATIC / 'quickView1343.js').read_text()
     css = (STATIC / 'styles.css').read_text()
     assert 'quick-rsi1395' in src and '.quick-rsi1395{' in css
-    assert '<div><span>Nature</span><strong>${quickRsiBadge1343(z)' in src
+    assert '<div class="quick-rsi-nature1396"><span>Nature:</span><strong>${quickRsiBadge1343(z)' in src
     assert 'RSI Zone:' not in src
+    # v1.3.96: Nature reads on one line, never wrapped; the RSI cell
+    # spans two Technical-card columns to give it room.
+    assert '.quick-rsi-nature1396{flex-direction:row' in css
+    assert 'white-space:nowrap' in css[css.index('.quick-rsi-nature1396'):]
+    assert '.quick-rsi1395{grid-column:span 2}' in css
     # Zone badge colours unchanged (dashboard green/red/amber).
     assert "z==='STRONG'?'badge-green'" in src
     assert "(z==='OVERSOLD'||z==='OVERBOUGHT')?'badge-red'" in src
@@ -69,12 +74,12 @@ def test_symbol_cards_more_concise_fonts_unchanged():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.95"') == 6
+    assert main.count('"1.3.96"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.95' in html
-    assert 'Trading workspace · v1.3.95' in html
-    assert '<script src="/quickView1343.js?v=1.3.95"></script>' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.95" />' in html
+    assert 'psx-build-version" content="1.3.96' in html
+    assert 'Trading workspace · v1.3.96' in html
+    assert '<script src="/quickView1343.js?v=1.3.96"></script>' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.96" />' in html
     # Unchanged files keep their pins.
     assert '<script src="/app.js?v=1.3.92"></script>' in html
     assert '<script src="/brokerStatement1382.js?v=1.3.94"></script>' in html

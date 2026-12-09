@@ -181,7 +181,7 @@ def test_frontend_heading_and_lines():
     # RSI Nature column (v1.3.95): the zone sits in its own column beside
     # the RSI value under the heading "Nature", with the screener's
     # conditional formatting — the badge is NOT on the value line.
-    assert '<div><span>Nature</span><strong>${quickRsiBadge1343(z)' in src
+    assert '<div class="quick-rsi-nature1396"><span>Nature:</span><strong>${quickRsiBadge1343(z)' in src
     assert 'RSI Zone:' not in src
     assert '<strong>${quickRsi1343(t)}</strong>' in src
     assert '<strong>${quickRsi1343(t)}${quickRsiBadge1343(z)}</strong>' not in src
@@ -195,10 +195,10 @@ def test_frontend_heading_and_lines():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.95"') == 6
+    assert main.count('"1.3.96"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.95' in html
-    assert 'Trading workspace · v1.3.95' in html
-    assert '<script src="/quickView1343.js?v=1.3.95"></script>' in html
+    assert 'psx-build-version" content="1.3.96' in html
+    assert 'Trading workspace · v1.3.96' in html
+    assert '<script src="/quickView1343.js?v=1.3.96"></script>' in html
     assert '<script src="/app.js?v=1.3.92"></script>' in html
