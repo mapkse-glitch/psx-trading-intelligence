@@ -65,7 +65,7 @@ async function renderMarketWrap1399(container,ticket){
 ${snapNote?`<p class="muted">${snapNote}</p>`:''}
 ${filters}
 <div class="wrap-row1399 wrap-row5-1399">
-${wrapKpi1399('Open',idx.open==null?'Not available':fmtNum(idx.open),'','','open')}
+${wrapKpi1399('Open',idx.open==null?'Not available':fmtNum(idx.open),'',idx.open!=null&&idx.prev_close!=null?`<span class="${pnlClass(idx.open-idx.prev_close)}">${wrapSigned1399(idx.open-idx.prev_close)} points</span> vs previous close`:'','open')}
 ${wrapKpi1399('High',idx.high==null?'Not available':fmtNum(idx.high),'pos',idx.high!=null&&idx.prev_close!=null?`<span class="pos">${wrapSigned1399(idx.high-idx.prev_close)} points</span> vs previous close`:'','high')}
 ${wrapKpi1399('Low',idx.low==null?'Not available':fmtNum(idx.low),'neg',idx.low!=null&&idx.prev_close!=null?`<span class="neg">${wrapSigned1399(idx.low-idx.prev_close)} points</span> vs previous close`:'','low')}
 ${wrapKpi1399('Close',idx.close==null?'Not available':fmtNum(idx.close),'',idx.prev_date?`Previous close ${fmtNum(idx.prev_close)} · ${h(fmtDate(idx.prev_date))}`:'','close')}

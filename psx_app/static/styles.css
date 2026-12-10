@@ -1777,3 +1777,9 @@ body{font-size:15px;line-height:1.5}
 .wrap-filters1399 label{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--text-muted)}
 .wrap-filters1399 label>input{height:44px;font-size:14px;border:1px solid var(--border-color);border-radius:6px;padding:10px 12px;background:var(--bg-card);color:var(--text-main);font:inherit;min-width:200px;max-width:100%}
 .wrap-filters1399 .btn{height:44px;display:inline-flex;align-items:center}
+
+/* v1.3.103: Market Wrap tile headers larger and more readable;
+   icon trimmed so card width/height stay the same. */
+.wrap-kpi1399 .kpi-label{font-size:15px;font-weight:700;margin-bottom:2px;color:var(--text-main)}
+.wrap-icon1399{width:40px;height:40px;margin:2px auto 6px}
+.wrap-icon1399 svg{width:20px;height:20px}
