@@ -73,7 +73,7 @@ ${wrapKpi1399('Change in Points',wrapSigned1399(idx.change),pnlClass(idx.change)
 </div>
 <div class="wrap-row1399 wrap-row4-1399">
 ${wrapKpi1399('% Change',wrapPct1399(idx.change_pct),pnlClass(idx.change_pct),'','pct')}
-${wrapKpi1399('Index Constituent Volume (Mn)',r.constituent_volume_mn==null?'Not available':fmtNum(r.constituent_volume_mn),'','','volume')}
+${wrapKpi1399('Index Constituent Volume (Mn)',r.constituent_volume_mn==null?'Not available':fmtNum(r.constituent_volume_mn),'',r.prev_constituent_volume_mn==null?'':`Previous day: ${fmtNum(r.prev_constituent_volume_mn)} Mn · <span class="${pnlClass(r.constituent_volume_change_pct)}">${wrapPct1399(r.constituent_volume_change_pct)}</span>`,'volume')}
 ${wrapKpi1399('FYTD',wrapPct1399(r.fytd_pct),pnlClass(r.fytd_pct),r.fytd_base?`<span class="${pnlClass(r.fytd_points)}">${wrapSigned1399(r.fytd_points)} points</span> · Since ${h(fmtDate(r.fytd_base.trade_date))} close ${fmtNum(r.fytd_base.close)}`:'','calendar')}
 ${wrapKpi1399('CYTD',wrapPct1399(r.cytd_pct),pnlClass(r.cytd_pct),r.cytd_base?`<span class="${pnlClass(r.cytd_points)}">${wrapSigned1399(r.cytd_points)} points</span> · Since ${h(fmtDate(r.cytd_base.trade_date))} close ${fmtNum(r.cytd_base.close)}`:'','calendar')}
 </div>
