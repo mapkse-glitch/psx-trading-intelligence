@@ -25,8 +25,9 @@ CACHE_VERSION_OVERRIDES = {
     # futures_cards list (one card per traded month, current month
     # forward), so a payload cached under '1.3.88' has the wrong key.
     'psx_app.services.quick_view1343.QuickView.report': '1.3.97',
-    # v1.3.100: Market Wrap payload gained fytd_points/cytd_points.
-    'psx_app.services.market_wrap1399.MarketWrap1399.report': '1.3.100',
+    # v1.3.101: Market Wrap payload gained FYTD/CYTD points and
+    # previous-day constituent volume with its % change.
+    'psx_app.services.market_wrap1399.MarketWrap1399.report': '1.3.101',
     'psx_app.services.heat_map1350.HeatMap.report': '1.3.52',
     'psx_app.services.abnormal1377.Abnormal1377.report': '1.3.77',
     'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.53',

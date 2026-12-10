@@ -55,15 +55,17 @@ class MarketWrap1399:
                 return dict(row) if row else None
             fy_base = close_on_or_before(fy_baseline)
             cy_base = close_on_or_before(cy_baseline)
-            volume = None
-            if symbols:
+            def constituent_volume(day):
+                if not day or not symbols:
+                    return None
                 marks = ",".join("?" for _ in symbols)
                 row = c.execute(
-                    f"SELECT SUM(volume) AS v, COUNT(*) AS n FROM equity_ohlcv "
+                    f"SELECT SUM(volume) AS v FROM equity_ohlcv "
                     f"WHERE trade_date=? AND symbol IN ({marks})",
-                    (as_of, *symbols)).fetchone()
-                if row and row["v"] is not None:
-                    volume = float(row["v"])
+                    (day, *symbols)).fetchone()
+                return float(row["v"]) if row and row["v"] is not None else None
+            volume = constituent_volume(as_of)
+            prev_volume = constituent_volume((contrib.get("index") or {}).get("prev_date"))
         close = bar.get("close") if _good(bar.get("close")) else None
         idx = contrib.get("index") or {}
         prev_close = idx.get("prev_close")
@@ -97,6 +99,9 @@ class MarketWrap1399:
             },
             "constituent_volume": volume,
             "constituent_volume_mn": volume / 1e6 if volume is not None else None,
+            "prev_constituent_volume_mn": prev_volume / 1e6 if prev_volume is not None else None,
+            "constituent_volume_change_pct": ((volume - prev_volume) / prev_volume * 100)
+                if volume is not None and prev_volume else None,
             "fytd_points": (close - fy_base["close"])
                            if _good(close) and fy_base and _good(fy_base.get("close")) else None,
             "fytd_pct": pct(fy_base),
