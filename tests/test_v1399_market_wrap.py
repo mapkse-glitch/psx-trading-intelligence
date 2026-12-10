@@ -20,7 +20,7 @@ def test_market_wrap_tab_wired():
     upgrade = (STATIC / 'upgrade139.js').read_text()
     assert "if(m.tab==='marketWrap'){await renderMarketWrap1399(container,ticket);return;}" in upgrade
     html = (STATIC / 'index.html').read_text()
-    assert '<script src="/marketWrap1399.js?v=1.3.102"></script>' in html
+    assert '<script src="/marketWrap1399.js?v=1.3.103"></script>' in html
     routes = (ROOT / 'psx_app' / 'upgrade_routes.py').read_text()
     assert "@router.get('/market/market-wrap')" in routes
 
@@ -48,13 +48,13 @@ def test_market_wrap_backend_shape():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.102"') == 6
+    assert main.count('"1.3.103"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.102' in html
-    assert 'Trading workspace · v1.3.102' in html
+    assert 'psx-build-version" content="1.3.103' in html
+    assert 'Trading workspace · v1.3.103' in html
     assert '<script src="/market1321.js?v=1.3.99"></script>' in html
     assert '<script src="/upgrade139.js?v=1.3.99"></script>' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.100" />' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.103" />' in html
     assert '<script src="/brokerStatement1382.js?v=1.3.98"></script>' in html
 
 
@@ -93,3 +93,11 @@ def test_high_low_points_vs_previous_close():
     assert 'wrapSigned1399(idx.high-idx.prev_close)' in src
     assert 'wrapSigned1399(idx.low-idx.prev_close)' in src
     assert 'points</span> vs previous close' in src
+
+
+def test_open_points_and_bigger_headers():
+    src = (STATIC / 'marketWrap1399.js').read_text()
+    assert 'wrapSigned1399(idx.open-idx.prev_close)' in src
+    css = (STATIC / 'styles.css').read_text()
+    assert '.wrap-kpi1399 .kpi-label{font-size:15px' in css
+    assert '.wrap-icon1399{width:40px;height:40px' in css
