@@ -18,6 +18,9 @@ STATIC = ROOT / 'psx_app' / 'static'
 def test_side_cards_always_below_symbol_cards():
     css = (STATIC / 'styles.css').read_text()
     block = css[css.index('/* v1.3.95: Quick View — Technical Analysis'):]
+    # Later rounds append their own blocks; the font-size rule is about
+    # the v1.3.95 block only.
+    block = block.split('/* v1.3.99:', 1)[0]
     # 1 symbol card: full-width row, side cards below spanning the row.
     assert '.quick-cards1343{grid-template-columns:minmax(0,1fr);gap:16px}' in block
     assert '.quick-cards1343 .quick-side1347{grid-column:1/-1}' in block
@@ -65,6 +68,7 @@ def test_rsi_nature_column():
 def test_symbol_cards_more_concise_fonts_unchanged():
     css = (STATIC / 'styles.css').read_text()
     block = css[css.index('/* v1.3.95: Quick View symbol cards'):]
+    block = block.split('/* v1.3.99:', 1)[0]
     assert '.quick-cards1343 .small-symbol-card1321{padding:14px 16px}' in block
     assert '.quick-cards1343 .small-symbol-card1321>header{padding-bottom:6px}' in block
     assert '.quick-cards1343 .small-symbol-card1321 .small-metric-row1321{padding:6px 0}' in block
@@ -74,10 +78,10 @@ def test_symbol_cards_more_concise_fonts_unchanged():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.100"') == 6
+    assert main.count('"1.3.101"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.100' in html
-    assert 'Trading workspace · v1.3.100' in html
+    assert 'psx-build-version" content="1.3.101' in html
+    assert 'Trading workspace · v1.3.101' in html
     assert '<script src="/quickView1343.js?v=1.3.97"></script>' in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.100" />' in html
     # Unchanged files keep their pins.

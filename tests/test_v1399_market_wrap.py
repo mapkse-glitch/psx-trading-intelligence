@@ -20,7 +20,7 @@ def test_market_wrap_tab_wired():
     upgrade = (STATIC / 'upgrade139.js').read_text()
     assert "if(m.tab==='marketWrap'){await renderMarketWrap1399(container,ticket);return;}" in upgrade
     html = (STATIC / 'index.html').read_text()
-    assert '<script src="/marketWrap1399.js?v=1.3.100"></script>' in html
+    assert '<script src="/marketWrap1399.js?v=1.3.101"></script>' in html
     routes = (ROOT / 'psx_app' / 'upgrade_routes.py').read_text()
     assert "@router.get('/market/market-wrap')" in routes
 
@@ -48,10 +48,10 @@ def test_market_wrap_backend_shape():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.100"') == 6
+    assert main.count('"1.3.101"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.100' in html
-    assert 'Trading workspace · v1.3.100' in html
+    assert 'psx-build-version" content="1.3.101' in html
+    assert 'Trading workspace · v1.3.101' in html
     assert '<script src="/market1321.js?v=1.3.99"></script>' in html
     assert '<script src="/upgrade139.js?v=1.3.99"></script>' in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.100" />' in html
@@ -69,7 +69,7 @@ def test_market_wrap_icons_and_fytd_points():
     backend = (ROOT / 'psx_app' / 'services' / 'market_wrap1399.py').read_text()
     assert '"fytd_points"' in backend and '"cytd_points"' in backend
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
-    assert "'psx_app.services.market_wrap1399.MarketWrap1399.report': '1.3.100'" in cache
+    assert "'psx_app.services.market_wrap1399.MarketWrap1399.report': '1.3.101'" in cache
 
 
 def test_market_wrap_filter_aligned():
@@ -77,3 +77,12 @@ def test_market_wrap_filter_aligned():
     assert 'class="wrap-filters1399"' in src
     css = (STATIC / 'styles.css').read_text()
     assert '.wrap-filters1399{display:flex;align-items:center;justify-content:center' in css
+
+
+def test_constituent_volume_previous_day():
+    src = (STATIC / 'marketWrap1399.js').read_text()
+    assert 'prev_constituent_volume_mn' in src
+    assert 'constituent_volume_change_pct' in src
+    backend = (ROOT / 'psx_app' / 'services' / 'market_wrap1399.py').read_text()
+    assert '"prev_constituent_volume_mn"' in backend
+    assert '"constituent_volume_change_pct"' in backend
