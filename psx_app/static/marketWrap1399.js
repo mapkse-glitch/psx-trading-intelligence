@@ -16,8 +16,21 @@ function wrapPct1399(v){
  if(v==null||!Number.isFinite(Number(v)))return 'Not available';
  return wrapSigned1399(v)+'%';
 }
-function wrapKpi1399(label,value,tone='',sub=''){
- return `<div class="kpi-box wrap-kpi1399"><div class="kpi-label">${h(label)}</div><div class="kpi-value ${tone}">${value}</div>${sub?`<div class="kpi-sub">${sub}</div>`:''}</div>`;
+const WRAP_ICONS1399={
+ open:'<path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V9"/><path d="M17 20v-9"/>',
+ high:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+ low:'<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',
+ close:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/>',
+ points:'<path d="M4 8h13"/><path d="M13 4l4 4-4 4"/><path d="M20 16H7"/><path d="M11 12l-4 4 4 4"/>',
+ pct:'<circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="17" r="2.6"/><path d="M18.5 5.5L5.5 18.5"/>',
+ volume:'<path d="M5 20v-7"/><path d="M10 20V5"/><path d="M15 20v-10"/><path d="M20 20V8"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M7 14h.01"/><path d="M12 14h.01"/><path d="M17 14h.01"/><path d="M7 17.5h.01"/><path d="M12 17.5h.01"/>'
+};
+function wrapIcon1399(name,tone=''){
+ return `<div class="wrap-icon1399 ${tone}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${WRAP_ICONS1399[name]||''}</svg></div>`;
+}
+function wrapKpi1399(label,value,tone='',sub='',icon=''){
+ return `<div class="kpi-box wrap-kpi1399"><div class="kpi-label">${h(label)}</div>${icon?wrapIcon1399(icon,tone):''}<div class="kpi-value ${tone}">${value}</div>${sub?`<div class="kpi-sub">${sub}</div>`:''}</div>`;
 }
 function wrapMovers1399(title,rows,tone){
  const list=Array.isArray(rows)?rows:[];
@@ -39,7 +52,7 @@ async function renderMarketWrap1399(container,ticket){
   s.report=await panelGet1322(url);
   if(!current())return;
   const r=s.report;
-  const filters=`<div class="kse100-filters1381"><label>Trading date <input type="date" min="2026-04-01" max="${h(r?.last||'')}" value="${h(s.date||r?.as_of||'')}" onchange="marketWrapDate1399(this)"></label><button class="btn btn-secondary" onclick="marketWrapLatest1399()">Latest trading day</button></div>`;
+  const filters=`<div class="wrap-filters1399"><label>Trading date <input type="date" min="2026-04-01" max="${h(r?.last||'')}" value="${h(s.date||r?.as_of||'')}" onchange="marketWrapDate1399(this)"></label><button class="btn btn-secondary" onclick="marketWrapLatest1399()">Latest trading day</button></div>`;
   if(!r||r.status!=='OK'){
    const reason=r&&r.reason?r.reason:'No imported index prices are available.';
    html+=`<section class="card"><div class="card-header"><h3>Market Wrap: KSE-100 Daily Performance Update</h3></div>${filters}<p>${h(reason)}</p></section>`;
@@ -52,17 +65,17 @@ async function renderMarketWrap1399(container,ticket){
 ${snapNote?`<p class="muted">${snapNote}</p>`:''}
 ${filters}
 <div class="wrap-row1399 wrap-row5-1399">
-${wrapKpi1399('Open',idx.open==null?'Not available':fmtNum(idx.open))}
-${wrapKpi1399('High',idx.high==null?'Not available':fmtNum(idx.high),'pos')}
-${wrapKpi1399('Low',idx.low==null?'Not available':fmtNum(idx.low),'neg')}
-${wrapKpi1399('Close',idx.close==null?'Not available':fmtNum(idx.close),'',idx.prev_date?`Previous close ${fmtNum(idx.prev_close)} · ${h(fmtDate(idx.prev_date))}`:'')}
-${wrapKpi1399('Change in Points',wrapSigned1399(idx.change),pnlClass(idx.change))}
+${wrapKpi1399('Open',idx.open==null?'Not available':fmtNum(idx.open),'','','open')}
+${wrapKpi1399('High',idx.high==null?'Not available':fmtNum(idx.high),'pos','','high')}
+${wrapKpi1399('Low',idx.low==null?'Not available':fmtNum(idx.low),'neg','','low')}
+${wrapKpi1399('Close',idx.close==null?'Not available':fmtNum(idx.close),'',idx.prev_date?`Previous close ${fmtNum(idx.prev_close)} · ${h(fmtDate(idx.prev_date))}`:'','close')}
+${wrapKpi1399('Change in Points',wrapSigned1399(idx.change),pnlClass(idx.change),'','points')}
 </div>
 <div class="wrap-row1399 wrap-row4-1399">
-${wrapKpi1399('% Change',wrapPct1399(idx.change_pct),pnlClass(idx.change_pct))}
-${wrapKpi1399('Index Constituent Volume (Mn)',r.constituent_volume_mn==null?'Not available':fmtNum(r.constituent_volume_mn))}
-${wrapKpi1399('FYTD',wrapPct1399(r.fytd_pct),pnlClass(r.fytd_pct),r.fytd_base?`Since ${h(fmtDate(r.fytd_base.trade_date))} close ${fmtNum(r.fytd_base.close)}`:'')}
-${wrapKpi1399('CYTD',wrapPct1399(r.cytd_pct),pnlClass(r.cytd_pct),r.cytd_base?`Since ${h(fmtDate(r.cytd_base.trade_date))} close ${fmtNum(r.cytd_base.close)}`:'')}
+${wrapKpi1399('% Change',wrapPct1399(idx.change_pct),pnlClass(idx.change_pct),'','pct')}
+${wrapKpi1399('Index Constituent Volume (Mn)',r.constituent_volume_mn==null?'Not available':fmtNum(r.constituent_volume_mn),'','','volume')}
+${wrapKpi1399('FYTD',wrapPct1399(r.fytd_pct),pnlClass(r.fytd_pct),r.fytd_base?`<span class="${pnlClass(r.fytd_points)}">${wrapSigned1399(r.fytd_points)} points</span> · Since ${h(fmtDate(r.fytd_base.trade_date))} close ${fmtNum(r.fytd_base.close)}`:'','calendar')}
+${wrapKpi1399('CYTD',wrapPct1399(r.cytd_pct),pnlClass(r.cytd_pct),r.cytd_base?`<span class="${pnlClass(r.cytd_points)}">${wrapSigned1399(r.cytd_points)} points</span> · Since ${h(fmtDate(r.cytd_base.trade_date))} close ${fmtNum(r.cytd_base.close)}`:'','calendar')}
 </div>
 <p class="wrap-breadth1399"><span class="pos">${fmtInt(c.gainers||0)} gainers</span> · <span class="neg">${fmtInt(c.draggers||0)} draggers</span> · ${fmtInt(c.flat||0)} flat · of ${fmtInt(c.total||0)} KSE-100 constituents</p>
 </section>

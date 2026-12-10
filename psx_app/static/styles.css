@@ -1766,3 +1766,14 @@ body{font-size:15px;line-height:1.5}
 .wrap-mover-pct1399{text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums}
 @media(max-width:1100px){.wrap-row5-1399{grid-template-columns:repeat(3,minmax(0,1fr))}.wrap-row4-1399{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.wrap-row5-1399,.wrap-row4-1399{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap-mover1399{grid-template-columns:56px minmax(0,1fr) 76px}.wrap-mover-pct1399{display:none}}
+
+/* v1.3.100: Market Wrap tile icons. */
+.wrap-icon1399{width:46px;height:46px;margin:4px auto 9px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--pos-green-bg);color:var(--pos-green)}
+.wrap-icon1399.neg{background:var(--neg-red-bg);color:var(--neg-red)}
+.wrap-icon1399 svg{width:23px;height:23px}
+
+/* v1.3.100: Market Wrap date filter alignment. */
+.wrap-filters1399{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:14px 0 4px}
+.wrap-filters1399 label{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--text-muted)}
+.wrap-filters1399 label>input{height:44px;font-size:14px;border:1px solid var(--border-color);border-radius:6px;padding:10px 12px;background:var(--bg-card);color:var(--text-main);font:inherit;min-width:200px;max-width:100%}
+.wrap-filters1399 .btn{height:44px;display:inline-flex;align-items:center}
