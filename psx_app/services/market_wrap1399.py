@@ -97,8 +97,12 @@ class MarketWrap1399:
             },
             "constituent_volume": volume,
             "constituent_volume_mn": volume / 1e6 if volume is not None else None,
+            "fytd_points": (close - fy_base["close"])
+                           if _good(close) and fy_base and _good(fy_base.get("close")) else None,
             "fytd_pct": pct(fy_base),
             "fytd_base": fy_base,
+            "cytd_points": (close - cy_base["close"])
+                           if _good(close) and cy_base and _good(cy_base.get("close")) else None,
             "cytd_pct": pct(cy_base),
             "cytd_base": cy_base,
             "pullers": slim(contrib.get("top_gainers")),
