@@ -400,6 +400,16 @@ def _futures_cards(symbol, company, rows, market_date, ready_volume_by_date):
         if not any(_good(r.get('volume'), False) and float(r['volume']) > 0 for r in bars):
             continue
         latest = bars[-1]
+        # v1.3.104 (Muhammad, 11 Dec 2026): only show a futures card
+        # when the contract actually traded on the LATEST market date.
+        # A contract whose latest session is older (e.g. PRL-JAN last
+        # traded 9 Dec while the market date is 10 Dec) gets no card
+        # at all — no stale card. Volume 0 on the latest date is also
+        # no trade.
+        if latest['trade_date'] != market_date:
+            continue
+        if not _good(latest.get('volume'), False) or float(latest['volume']) <= 0:
+            continue
         change = delta(latest['close'] if _good(latest['close']) else None,
                        latest['pr_close'] if _good(latest['pr_close']) else None)
         fut_volume = latest['volume'] if _good(latest.get('volume'), False) else None
