@@ -53,11 +53,12 @@ def test_rsi_nature_column():
     src = (STATIC / 'quickView1343.js').read_text()
     css = (STATIC / 'styles.css').read_text()
     assert 'quick-rsi1395' in src and '.quick-rsi1395{' in css
-    assert '<div class="quick-rsi-nature1396"><span>Nature:</span><strong>${quickRsiBadge1343(z)' in src
+    # v1.3.104: "Nature" is the heading above the zone; the zone sits
+    # beneath it — no "Nature:" on one line any more.
+    assert '<div class="quick-rsi-nature1396"><span>Nature</span><strong>${quickRsiBadge1343(z)' in src
+    assert '<span>Nature:</span>' not in src
     assert 'RSI Zone:' not in src
-    # v1.3.96: Nature reads on one line, never wrapped; the RSI cell
-    # spans two Technical-card columns to give it room.
-    assert '.quick-rsi-nature1396{flex-direction:row' in css
+    assert '.quick-rsi1395 .quick-rsi-nature1396{flex-direction:column' in css
     assert 'white-space:nowrap' in css[css.index('.quick-rsi-nature1396'):]
     assert '.quick-rsi1395{grid-column:span 2}' in css
     # Zone badge colours unchanged (dashboard green/red/amber).
@@ -78,12 +79,28 @@ def test_symbol_cards_more_concise_fonts_unchanged():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.103"') == 6
+    assert main.count('"1.3.104"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.103' in html
-    assert 'Trading workspace · v1.3.103' in html
-    assert '<script src="/quickView1343.js?v=1.3.97"></script>' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.103" />' in html
+    assert 'psx-build-version" content="1.3.104' in html
+    assert 'Trading workspace · v1.3.104' in html
+    assert '<script src="/quickView1343.js?v=1.3.104"></script>' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.104" />' in html
     # Unchanged files keep their pins.
     assert '<script src="/app.js?v=1.3.92"></script>' in html
     assert '<script src="/brokerStatement1382.js?v=1.3.98"></script>' in html
+
+
+def test_futures_cards_only_when_traded_latest_date():
+    src = (ROOT / 'psx_app' / 'services' / 'quick_view1343.py').read_text()
+    assert "if latest['trade_date'] != market_date:" in src
+    assert "float(latest['volume']) <= 0" in src
+    cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
+    assert "'psx_app.services.quick_view1343.QuickView.report': '1.3.104'" in cache
+
+
+def test_rsi_nature_heading_above_zone():
+    src = (STATIC / 'quickView1343.js').read_text()
+    assert '<span>Nature</span><strong>' in src
+    assert '<span>Nature:</span>' not in src
+    css = (STATIC / 'styles.css').read_text()
+    assert '.quick-rsi1395 .quick-rsi-nature1396{flex-direction:column' in css

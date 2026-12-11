@@ -220,7 +220,7 @@ def test_payload_key_and_cache_namespace_together():
     # carries futures_cards (a list) and never futures_card, and the
     # persisted-result namespace is '1.3.90' so no pre-change payload
     # can be served under the new code (v1.3.88 stale-cache lesson).
-    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.97'
+    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.104'
     r = QuickView(DB_PATH).report('MM1390NONE')
     assert r['status'] == 'NO_DATA'
     assert r['futures_cards'] == [] and 'futures_card' not in r
@@ -232,12 +232,14 @@ def test_report_level_multi_month_cards():
     # January are forward months from November.
     with get_connection(DB_PATH) as c:
         c.execute("INSERT OR IGNORE INTO company_reference(list_name,symbol,company,sector) VALUES ('SEL_COMP_LIST','MM1390','Multi Month Test Ltd','Futures Test')")
-        for d, cl, pr, vol in [('2026-11-25', 49, 48, 5000), ('2026-11-26', 50, 49, 6000)]:
+        for d, cl, pr, vol in [('2026-11-25', 49, 48, 5000), ('2026-11-26', 50, 49, 6000), ('2026-11-27', 51, 50, 7000)]:
             c.execute('INSERT OR IGNORE INTO equity_ohlcv(trade_date,symbol,open,high,low,close,pr_close,avg_price,volume) VALUES (?,?,?,?,?,?,?,?,?)',
                       (d, 'MM1390', pr, cl + 1, cl - 1, cl, pr, cl, vol))
-        for month, cl, vol in [('DEC', 51, 600), ('JAN', 52, 300), ('FEB', 53, 0)]:
+        # v1.3.104: cards show only when traded on the latest market
+        # date (27 Nov in the full suite), so DEC/JAN trade on the 27th.
+        for month, cl, vol in [('DEC', 52, 700), ('JAN', 53, 400), ('FEB', 54, 0)]:
             c.execute('INSERT OR IGNORE INTO futures_ohlcv(trade_date,contract_symbol,base_symbol,contract_month,volume,pr_close,high,low,open,close,avg_price) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                      ('2026-11-26', f'MM1390-{month}', 'MM1390', month, vol, cl - 1, cl + 1, cl - 1, cl - 1, cl, cl))
+                      ('2026-11-27', f'MM1390-{month}', 'MM1390', month, vol, cl - 1, cl + 1, cl - 1, cl - 1, cl, cl))
         c.commit()
     r = QuickView(DB_PATH).report('MM1390')
     # February is listed but untraded (volume 0): no February card.

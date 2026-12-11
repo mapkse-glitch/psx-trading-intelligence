@@ -43,7 +43,7 @@ def test_session_high_low_wiring():
     backend = (ROOT / 'psx_app' / 'services' / 'quick_view1343.py').read_text()
     assert "'session_bars'" in backend and 'bars[-500:]' in backend
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
-    assert "'psx_app.services.quick_view1343.QuickView.report': '1.3.97'" in cache
+    assert "'psx_app.services.quick_view1343.QuickView.report': '1.3.104'" in cache
 
 
 def test_session_high_low_calculation():
@@ -77,11 +77,11 @@ def test_session_high_low_calculation():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.103"') == 6
+    assert main.count('"1.3.104"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.103' in html
-    assert 'Trading workspace · v1.3.103' in html
-    assert '<script src="/quickView1343.js?v=1.3.97"></script>' in html
+    assert 'psx-build-version" content="1.3.104' in html
+    assert 'Trading workspace · v1.3.104' in html
+    assert '<script src="/quickView1343.js?v=1.3.104"></script>' in html
     assert '<script src="/market1321.js?v=1.3.99"></script>' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.103" />' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.104" />' in html
     assert '<script src="/brokerStatement1382.js?v=1.3.98"></script>' in html

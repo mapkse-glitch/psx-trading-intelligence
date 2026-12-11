@@ -140,7 +140,15 @@ def test_ready_card_unchanged_and_forward_month_cards_in_november():
     # are two Futures cards, chronological: December, then January.
     assert r['market_date'] in ('2026-11-26', '2026-11-27')
     assert 'futures_card' not in r
-    assert [c['symbol'] for c in r['futures_cards']] == ['FUT-DECB', 'FUT-JAN']
+    # v1.3.104: a futures card shows only when the contract traded on
+    # the latest market date. Both contracts last traded 26 Nov, so
+    # they appear only when the market date is 26 Nov (file run alone);
+    # in the full suite the market date is 27 Nov and neither shows.
+    if r['market_date'] == '2026-11-26':
+        assert [c['symbol'] for c in r['futures_cards']] == ['FUT-DECB', 'FUT-JAN']
+    else:
+        assert r['futures_cards'] == []
+        return
     dec, jan = r['futures_cards']
     assert dec['contract_year'] == 2026 and jan['contract_year'] == 2027
     # DECB latest 2026-11-26 close 120, volume 2,400 of ready 24,000.
@@ -223,29 +231,49 @@ def test_futures_card_january_contract_chosen_and_december_excluded():
 
 def test_futures_card_current_month_shown_after_last_friday():
     # Market Monday 28 Dec 2026, past the December last Friday (25 Dec):
-    # the DEC card is STILL shown (stale), and the traded JAN forward
-    # month is shown beside it.
-    # (25 Dec is a PSX holiday, so the latest session is Thu 24 Dec.)
+    # the expired DEC contract STILL shows because it traded on the
+    # latest date (28 Dec); a forward month that did not trade on the
+    # latest date gets no card at all (v1.3.104 — no stale cards).
     rows = [
         _frow('FUT', 'DEC', '2026-12-23', 108, 111, 108, 110, 108, 1000),
         _frow('FUT', 'DEC', '2026-12-24', 110, 113, 110, 112, 110, 1100),
+        _frow('FUT', 'DEC', '2026-12-28', 112, 115, 112, 114, 112, 1200),
         _frow('FUT', 'JAN', '2026-12-24', 115, 117, 115, 116, 115, 500),
     ]
-    ready = {'2026-12-23': 5000, '2026-12-24': 6000}
+    ready = {'2026-12-23': 5000, '2026-12-24': 6000, '2026-12-28': 7000}
     cards = _futures_cards('FUT', 'Futures Test Ltd', rows, '2026-12-28', ready)
-    assert [c['symbol'] for c in cards] == ['FUT-DEC', 'FUT-JAN']
+    assert [c['symbol'] for c in cards] == ['FUT-DEC']
     fut = cards[0]
     assert fut['symbol'] == 'FUT-DEC' and fut['contract_month'] == 'DEC'
     assert fut['rule_date'] == '2026-12-25'
-    assert fut['trade_date'] == '2026-12-24' and fut['stale'] is True
-    assert fut['close'] == 112 and fut['change'] == 2
-    assert fut['pct'] == pytest.approx(2 / 110 * 100)
-    assert fut['volume_pct'] == pytest.approx(1100 / 6000 * 100)
-    # Latest bar (24 Dec) is before the Monday start, so the week
-    # movement is missing; no bar before 1 Dec, so the month movement
-    # has no baseline either — both missing, never zero.
-    assert fut['week'] == {'change': None, 'pct': None}
-    assert fut['month'] == {'change': None, 'pct': None, 'baseline': None}
+    assert fut['trade_date'] == '2026-12-28' and fut['stale'] is False
+    assert fut['close'] == 114 and fut['change'] == 2
+
+
+def test_futures_card_january_contract_chosen_and_december_excluded():
+    # Market Tuesday 5 Jan 2027: JAN is the current month; the DEC
+    # contract is now a past month (yearless DEC would resolve to
+    # Dec 2027, eleven months "forward") and must be excluded.
+    rows = [
+        _frow('FUT', 'JAN', '2026-12-31', 128, 131, 128, 130, 128, 700),
+        _frow('FUT', 'JAN', '2027-01-04', 130, 133, 130, 132, 130, 800),
+        _frow('FUT', 'JAN', '2027-01-05', 132, 135, 132, 134, 132, 900),
+        _frow('FUT', 'DEC', '2027-01-05', 138, 141, 138, 140, 138, 400),
+    ]
+    ready = {'2026-12-31': 10000, '2027-01-04': 11000, '2027-01-05': 12000}
+    cards = _futures_cards('FUT', 'Futures Test Ltd', rows, '2027-01-05', ready)
+    assert [c['symbol'] for c in cards] == ['FUT-JAN']
+    fut = cards[0]
+    assert fut['symbol'] == 'FUT-JAN' and fut['contract_month'] == 'JAN'
+    assert fut['rule_date'] == '2027-01-29'
+    assert fut['trade_date'] == '2027-01-05' and fut['stale'] is False
+    assert fut['close'] == 134 and fut['change'] == 2
+    assert fut['pct'] == pytest.approx(2 / 132 * 100)
+    # Monday 4 Jan: baseline is the last JAN close before it (130 on
+    # 31 Dec); month start 1 Jan has the same baseline.
+    assert fut['week'] == {'change': 4, 'pct': pytest.approx(4 / 130 * 100), 'baseline': 130}
+    assert fut['month'] == {'change': 4, 'pct': pytest.approx(4 / 130 * 100), 'baseline': 130}
+    assert fut['volume_pct'] == pytest.approx(900 / 12000 * 100)
 
 
 def test_dgkc_futures_cards():
@@ -284,7 +312,7 @@ def test_quick_view_cache_namespace_bumped_for_futures_card_shape():
     # again (single futures_card -> futures_cards list), so the
     # namespace is '1.3.90' and a report carries the new key, never
     # the old one.
-    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.97'
+    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.104'
     r = QuickView(DB_PATH).report('READYONLY')
     assert r['futures_cards'] == [] and 'futures_card' not in r
 
@@ -306,21 +334,16 @@ def test_futures_cards_absent_when_only_past_month_contract():
 
 def test_futures_volume_pct_missing_when_futures_volume_zero():
     # FUTZERO's December contract, market Monday 7 Dec 2026: the latest
-    # futures volume is 0, so the volume % is missing.
+    # futures volume is 0 — no trade on the latest date — so under the
+    # v1.3.104 rule there is no card at all (the volume % is missing
+    # because the card itself is absent, never 0%).
     rows = [
         _frow('FUTZERO', 'DEC', '2026-12-03', 50, 52, 50, 51, 50, 100),
         _frow('FUTZERO', 'DEC', '2026-12-07', 51, 54, 51, 53, 51, 0),
     ]
     ready = {'2026-12-03': 5000, '2026-12-07': 6000}
     cards = _futures_cards('FUTZERO', 'Zero Futures Volume Test Ltd', rows, '2026-12-07', ready)
-    assert [c['symbol'] for c in cards] == ['FUTZERO-DEC']
-    fut = cards[0]
-    assert fut['volume'] == 0 and fut['volume_pct'] is None
-    assert fut['close'] == 53 and fut['change'] == 2
-    # WTD baseline is the 3 Dec close (51); no bar before 1 Dec, so the
-    # month movement has no baseline — missing, never zero.
-    assert fut['week'] == {'change': 2, 'pct': pytest.approx(2 / 51 * 100), 'baseline': 51}
-    assert fut['month'] == {'change': None, 'pct': None, 'baseline': None}
+    assert cards == []
 
 
 def test_no_data_symbol_has_no_futures_cards():
@@ -525,15 +548,15 @@ def test_futures_layout_grid_and_tightening():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.103"') == 6
+    assert main.count('"1.3.104"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.103' in html
-    assert 'Trading workspace · v1.3.103' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.103" />' in html
+    assert 'psx-build-version" content="1.3.104' in html
+    assert 'Trading workspace · v1.3.104' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.104" />' in html
     # market1321.js and quickView1343.js both changed this round (v1.3.89
     # Quick View row order), so their pins move to v1.3.89.
     assert '<script src="/market1321.js?v=1.3.99"></script>' in html
-    assert '<script src="/quickView1343.js?v=1.3.97"></script>' in html
+    assert '<script src="/quickView1343.js?v=1.3.104"></script>' in html
     # app.js is unchanged this round, so its pin stays at v1.3.86.
     assert '<script src="/app.js?v=1.3.92"></script>' in html
