@@ -324,9 +324,17 @@ def _select_futures_contracts(rows, as_of):
     far-forward one. Months need not be consecutive (December +
     February with no January is two cards). One contract per month:
     variant letters/explicit years name the same month (DEC, DECB and
-    DEC26 are all December 2026) and the existing stable tie-break
-    picks within the month — nearest last-Friday rule date, then
-    contract_symbol. A current-month contract past its last Friday
+    DEC26 are all December 2026). Within a month the variant that
+    traded MOST RECENTLY wins (v1.3.105 — Muhammad, 11 Dec 2026):
+    HUBC-DEC has a single 29 Oct 2026 session while HUBC-DECB trades
+    every day, and the old alphabetical tie-break picked the stale DEC
+    variant, so under the v1.3.104 latest-day rule the card vanished
+    entirely; FFC-DEC (one 28 Oct session) did the same to FFC-DECB.
+    Recency is the latest trade date with volume > 0 inside the
+    contract's cycle, falling back to the latest session at all, then
+    nearest last-Friday rule date, then contract_symbol (rows without
+    a trade date carry no activity and keep the old tie-break). A
+    current-month contract past its last Friday
     (expired) is STILL selected — the card's `stale` flag marks it.
     Returns a list of {'contract_symbol', 'contract_month',
     'contract_year', 'contract_month_number', 'rule_date'} dicts,
@@ -347,11 +355,24 @@ def _select_futures_contracts(rows, as_of):
         rule = contract_last_friday(contract_month, as_of)
         if rule.get('rule_date') is None:
             continue
+        cycle_start = _cycle_start1390(year, month)
+        variant_rows = [r for r in rows
+                        if r['contract_symbol'] == contract_symbol
+                        and r.get('trade_date') and r['trade_date'] >= cycle_start]
+        traded = [r['trade_date'] for r in variant_rows
+                  if _good(r.get('volume'), False) and float(r['volume']) > 0]
+        latest = max(traded) if traded else max(
+            (r['trade_date'] for r in variant_rows), default='')
         groups.setdefault((year, month), []).append(
-            (rule['rule_date'], contract_symbol, contract_month))
+            (latest, rule['rule_date'], contract_symbol, contract_month))
     selected = []
     for year, month in sorted(groups):
-        rule_date, contract_symbol, contract_month = sorted(groups[(year, month)])[0]
+        # Most recent trading first; rule date, then symbol, break ties.
+        variants = sorted(
+            groups[(year, month)],
+            key=lambda v: (-(date.fromisoformat(v[0]).toordinal() if v[0] else 0),
+                           v[1], v[2]))
+        latest, rule_date, contract_symbol, contract_month = variants[0]
         selected.append({'contract_symbol': contract_symbol, 'contract_month': contract_month,
                          'contract_year': year, 'contract_month_number': month,
                          'rule_date': rule_date})
