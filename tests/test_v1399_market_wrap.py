@@ -48,10 +48,10 @@ def test_market_wrap_backend_shape():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.104"') == 6
+    assert main.count('"1.3.105"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.104' in html
-    assert 'Trading workspace · v1.3.104' in html
+    assert 'psx-build-version" content="1.3.105' in html
+    assert 'Trading workspace · v1.3.105' in html
     assert '<script src="/market1321.js?v=1.3.99"></script>' in html
     assert '<script src="/upgrade139.js?v=1.3.99"></script>' in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.104" />' in html

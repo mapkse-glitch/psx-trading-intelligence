@@ -288,11 +288,11 @@ def test_tab_is_wired():
     assert '<script src="/shareSplits1339.js?v=1.3.66"></script>' in html
     # Data file loads before the renderer, both before records1339.js.
     assert html.index("shareSplitsData1339.js") < html.index("shareSplits1339.js") < html.index("records1339.js")
-    assert "Trading workspace · v1.3.104" in html
+    assert "Trading workspace · v1.3.105" in html
     assert '<script src="/app.js?v=1.3.92"></script>' in html
     assert '<script src="/heatMap1350.js?v=1.3.54"></script>' in html
     # Renderer files changed in this round carry the new version too, so
     # browsers fetch the changed code instead of a cached copy.
-    assert '<script src="/quickView1343.js?v=1.3.104"></script>' in html
+    assert '<script src="/quickView1343.js?v=1.3.105"></script>' in html
     assert '<script src="/insights1328.js?v=1.3.65"></script>' in html
     assert '<script src="/compare1333.js?v=1.3.60"></script>' in html

@@ -220,7 +220,7 @@ def test_payload_key_and_cache_namespace_together():
     # carries futures_cards (a list) and never futures_card, and the
     # persisted-result namespace is '1.3.90' so no pre-change payload
     # can be served under the new code (v1.3.88 stale-cache lesson).
-    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.104'
+    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.105'
     r = QuickView(DB_PATH).report('MM1390NONE')
     assert r['status'] == 'NO_DATA'
     assert r['futures_cards'] == [] and 'futures_card' not in r

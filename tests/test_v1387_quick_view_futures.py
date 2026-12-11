@@ -312,7 +312,7 @@ def test_quick_view_cache_namespace_bumped_for_futures_card_shape():
     # again (single futures_card -> futures_cards list), so the
     # namespace is '1.3.90' and a report carries the new key, never
     # the old one.
-    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.104'
+    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.105'
     r = QuickView(DB_PATH).report('READYONLY')
     assert r['futures_cards'] == [] and 'futures_card' not in r
 
@@ -548,15 +548,35 @@ def test_futures_layout_grid_and_tightening():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.104"') == 6
+    assert main.count('"1.3.105"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.104' in html
-    assert 'Trading workspace · v1.3.104' in html
+    assert 'psx-build-version" content="1.3.105' in html
+    assert 'Trading workspace · v1.3.105' in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.104" />' in html
     # market1321.js and quickView1343.js both changed this round (v1.3.89
     # Quick View row order), so their pins move to v1.3.89.
     assert '<script src="/market1321.js?v=1.3.99"></script>' in html
-    assert '<script src="/quickView1343.js?v=1.3.104"></script>' in html
+    assert '<script src="/quickView1343.js?v=1.3.105"></script>' in html
     # app.js is unchanged this round, so its pin stays at v1.3.86.
     assert '<script src="/app.js?v=1.3.92"></script>' in html
+
+
+def test_stale_variant_does_not_shadow_live_variant():
+    # Regression (v1.3.105, Muhammad 11 Dec 2026): HUBC-DEC has a
+    # single 29 Oct 2026 session while HUBC-DECB trades daily; the old
+    # alphabetical tie-break picked DEC, so under the v1.3.104
+    # latest-day rule the HUBC card vanished entirely (FFC-DEC, one
+    # 28 Oct session, did the same to FFC-DECB). The most recently
+    # traded variant must win, and the card must appear.
+    rows = [
+        _frow('HUBC', 'DEC', '2026-10-29', 100, 101, 99, 100, 99, 5000),
+        _frow('HUBC', 'DECB', '2026-12-08', 100, 101, 99, 100, 99, 288500),
+        _frow('HUBC', 'DECB', '2026-12-09', 100, 101, 99, 100, 99, 74000),
+        _frow('HUBC', 'DECB', '2026-12-10', 100, 101, 99, 100, 99, 105500),
+    ]
+    ready = {'2026-12-10': 1000000}
+    assert [c['contract_symbol'] for c in _select_futures_contracts(rows, '2026-12-10')] == ['HUBC-DECB']
+    cards = _futures_cards('HUBC', 'Hub Power', rows, '2026-12-10', ready)
+    assert [c['symbol'] for c in cards] == ['HUBC-DECB']
+    assert cards[0]['trade_date'] == '2026-12-10' and cards[0]['volume'] == 105500
