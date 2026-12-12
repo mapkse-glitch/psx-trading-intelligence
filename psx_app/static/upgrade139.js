@@ -193,6 +193,7 @@ async function renderMarketView(container){
  if(m.tab==='kse100contrib'){await renderKse100Contrib1380(container,ticket);return;}
  if(m.tab==='marketWrap'){await renderMarketWrap1399(container,ticket);return;}
  if(m.tab==='positioning'){await renderPositioning13106(container,ticket);return;}
+ if(m.tab==='signals'){await renderSignals13107(container,ticket);return;}
  if(m.tab==='dailyVolumeIndex'){await renderDailyVolumeIndex1339(container,ticket);return;}
  if(m.tab==='sectorIntelligence'){await renderSectorIntelligence1336(container,ticket);return;}
  if(m.tab==='highLow'){await renderAnalytics1335(container,'high',ticket);return;}

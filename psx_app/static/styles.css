@@ -1800,3 +1800,15 @@ body{font-size:15px;line-height:1.5}
 .pos-rs13106{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .pos-rs13106 h4{margin:4px 0 8px}
 @media (max-width:900px){.pos-rs13106{grid-template-columns:1fr}}
+
+/* v1.3.107: Market Signals tab (ideas 6, 7, 8). */
+.sig-grid13107{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 10px}
+.sig-tile13107{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--border-color);border-radius:12px}
+.sig-tile13107 span{color:var(--text-muted);font-size:12px;font-weight:600}
+.sig-tile13107 strong{font-size:22px}
+.sig-tile13107 small{color:var(--text-muted)}
+.sig-spark13107{max-width:100%;height:auto}
+.sig-vol13107{display:grid;grid-template-columns:1fr;gap:16px}
+.sig-vol13107 h4{margin:4px 0 8px}
+@media (max-width:1100px){.sig-grid13107{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:650px){.sig-grid13107{grid-template-columns:1fr}}
