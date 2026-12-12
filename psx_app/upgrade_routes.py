@@ -93,6 +93,11 @@ def positioning_route():
     from psx_app.services.positioning13106 import Positioning13106
     return Positioning13106(DB_PATH).report()
 
+@router.get('/market/signals')
+def signals_route():
+    from psx_app.services.signals13107 import Signals13107
+    return Signals13107(DB_PATH).report()
+
 @router.get('/market/symbol/{symbol}')
 def symbol(symbol:str,n:int=Query(50,ge=1,le=6000),end:str|None=None):return MarketExplorer(DB_PATH).symbol(symbol,n,end)
 from psx_app.services.market_panels import MarketPanels
