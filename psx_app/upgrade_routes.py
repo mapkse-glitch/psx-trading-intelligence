@@ -88,6 +88,11 @@ def market_wrap_route(date:str|None=Query(None,max_length=10)):
     try:return MarketWrap1399(DB_PATH).report(date)
     except ValueError as error:raise HTTPException(422,str(error))
 
+@router.get('/market/positioning')
+def positioning_route():
+    from psx_app.services.positioning13106 import Positioning13106
+    return Positioning13106(DB_PATH).report()
+
 @router.get('/market/symbol/{symbol}')
 def symbol(symbol:str,n:int=Query(50,ge=1,le=6000),end:str|None=None):return MarketExplorer(DB_PATH).symbol(symbol,n,end)
 from psx_app.services.market_panels import MarketPanels
