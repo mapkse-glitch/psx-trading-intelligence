@@ -1788,3 +1788,15 @@ body{font-size:15px;line-height:1.5}
    on one line (Muhammad, 11 Dec 2026). */
 .quick-rsi1395 .quick-rsi-nature1396{flex-direction:column;align-items:flex-start;gap:2px;white-space:normal;padding-top:0}
 .quick-rsi1395 .quick-rsi-nature1396>strong{overflow-wrap:normal;white-space:nowrap}
+
+/* v1.3.106: Basis & Positioning tab (ideas 1, 2, 3, 5). */
+.pos-filters13106{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+.pos-filters13106 label{display:flex;gap:8px;align-items:center;font-weight:600}
+.pos-table13106{width:100%;border-collapse:collapse;font-size:13px}
+.pos-table13106 th,.pos-table13106 td{padding:6px 8px;border-bottom:1px solid var(--border-color);text-align:left;white-space:nowrap}
+.pos-table13106 th{color:var(--text-muted);font-size:12px}
+.pos-table13106 .num{text-align:right;font-variant-numeric:tabular-nums}
+.pos-spark13106{display:block}
+.pos-rs13106{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pos-rs13106 h4{margin:4px 0 8px}
+@media (max-width:900px){.pos-rs13106{grid-template-columns:1fr}}

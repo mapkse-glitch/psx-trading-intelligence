@@ -2289,6 +2289,7 @@ async function renderTechnicalLegacy(container) {
                 <th class="num" data-sort="daysToLevel" onclick="forecastSort1355('daysToLevel')" style="cursor:pointer" title="Distance to the next level divided by the average daily move of the last 20 sessions — roughly how many normal days the level is away">Days to level <span class="screener-sort-ind">${sortInd1355("daysToLevel")}</span></th>
                 <th data-sort="odds" onclick="forecastSort1355('odds')" style="cursor:pointer" title="How often past sessions that fired this same 9-factor signal moved in the signal's direction 10 sessions later. Hover for 5 and 20 sessions. Samples overlap; not independent trades.">Backtested odds (10 sessions) <span class="screener-sort-ind">${sortInd1355("odds")}</span></th>
                 <th data-sort="bias" onclick="forecastSort1355('bias')" style="cursor:pointer" title="Short-term bias from the RSI slope and MACD histogram slope over the last 5 sessions vs the 5 before">Bias <span class="screener-sort-ind">${sortInd1355("bias")}</span></th>
+                <th title="Front-contract futures basis (futures minus ready, % of ready) and its 30-session z-score; bucket and backtested ready returns after past sessions in the same bucket">Basis (z-score)</th>
                 <th data-sort="action" onclick="forecastSort1355('action')" style="cursor:pointer;position:sticky;right:0;background:#152544;z-index:4;box-shadow:-1px 0 0 var(--separator-color)" title="Combined signal">Action / Combined Signal <span class="screener-sort-ind">${sortInd1355("action")}</span></th>
               </tr>
             </thead>
@@ -2297,7 +2298,7 @@ async function renderTechnicalLegacy(container) {
             </tbody>
           </table>
         </div>
-        <p class="panels-note1321" style="margin:10px 4px 2px">How to read this: Next level is the nearest daily pivot in the signal's direction. Days to level divides that distance by the average daily move of the last 20 sessions. Backtested odds count past sessions where this stock fired the same 9-factor signal, then how often the close moved in the signal's direction 10 sessions later (5 and 20 sessions on hover); the samples overlap and are not independent trades, and futures eligibility uses today's status for all past bars. Bias compares the last 5 sessions with the 5 before on RSI and MACD histogram. No price is predicted — past signals do not guarantee future moves. Save logs today's forecast in Saved predictions &amp; results, where it is scored after the next trading records.</p>
+        <p class="panels-note1321" style="margin:10px 4px 2px">How to read this: Next level is the nearest daily pivot in the signal's direction. Days to level divides that distance by the average daily move of the last 20 sessions. Backtested odds count past sessions where this stock fired the same 9-factor signal, then how often the close moved in the signal's direction 10 sessions later (5 and 20 sessions on hover); the samples overlap and are not independent trades, and futures eligibility uses today's status for all past bars. Bias compares the last 5 sessions with the 5 before on RSI and MACD histogram. Basis is the front-contract futures premium over ready with its 30-session z-score; the small line counts how often the ready close was higher 10 sessions after past days in the same basis bucket (extreme premium, extreme discount or normal). No price is predicted — past signals do not guarantee future moves. Save logs today's forecast in Saved predictions &amp; results, where it is scored after the next trading records.</p>
       </div>
     `;
   } else if (t.subtab === "core36" || t.subtab === "all531") {
@@ -2752,6 +2753,10 @@ function forecastRow1355(item) {
   const bias = f.bias || {};
   const biasCls = bias.label === "Strengthening" ? "badge-green" : (bias.label === "Weakening" ? "badge-red" : "badge-amber");
   const biasCell = bias.label ? `<span class="badge ${biasCls}">${bias.label}</span>${bias.evidence ? `<br><small style="color:var(--text-muted)" title="${escapeHtml(bias.evidence)}">${escapeHtml(bias.evidence)}</small>` : ""}` : "—";
+  const basis = f.basis || null;
+  const basisCls = basis && basis.bucket === "extreme premium" ? "badge-green" : (basis && basis.bucket === "extreme discount" ? "badge-red" : "badge-amber");
+  const basisOdds = basis && basis.odds && basis.odds["10"] ? basis.odds["10"] : null;
+  const basisCell = basis ? `<span class="badge ${basisCls}" title="${escapeHtml(basis.method || "")}">${basis.basis_pct > 0 ? "+" : ""}${fmtNum(basis.basis_pct, 2)}% · z ${basis.basis_z > 0 ? "+" : ""}${fmtNum(basis.basis_z, 2)}</span><br><small style="color:var(--text-muted)">${escapeHtml(basis.bucket)}${basisOdds && basisOdds.pct_up != null ? ` · up ${fmtNum(basisOdds.pct_up, 1)}% after 10 sessions (n=${basisOdds.n}, avg ${basisOdds.avg_pct > 0 ? "+" : ""}${fmtNum(basisOdds.avg_pct, 2)}%)` : basisOdds ? ` · too few past cases (n=${basisOdds.n})` : ""}</small>` : "—";
   return `
                   <tr style="cursor:pointer" data-symbol="${item.symbol}" data-label="${item.display_label}" title="${escapeHtml(histTitle)}" onclick="openTickerDeepDive('${item.symbol}')">
                     <td style="${stickyL}"><b>${item.symbol}</b>${item.bars_count < 1000 ? ` <span class="badge badge-amber" title="Only ${fmtInt(item.bars_count)} sessions of history — indicators use less data than the 2,600+ session majority.">short history</span>` : ""}${item.company ? `<br><small style="color:var(--text-muted)">${escapeHtml(item.company)}</small>` : ""}</td>
@@ -2764,6 +2769,7 @@ function forecastRow1355(item) {
                     <td class="num">${daysCell}</td>
                     <td>${forecastOddsCell1355(f)}</td>
                     <td>${biasCell}</td>
+                    <td>${basisCell}</td>
                     <td style="${stickyR}"><span class="badge ${bCls}">${item.signal.combined_signal}</span>${why ? `<br><small style="color:var(--text-muted)">${escapeHtml(why)}</small>` : ""}${planHtml ? `<br>${planHtml}` : ""}<br><button class="btn btn-secondary" style="margin-top:4px;padding:2px 8px;font-size:11px" onclick="event.stopPropagation();saveMuseForecast1355('${item.symbol}', this)">Save forecast</button></td>
                   </tr>
                 `;
