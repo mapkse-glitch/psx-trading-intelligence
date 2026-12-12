@@ -113,7 +113,7 @@ def test_even_gap_and_both_breakpoint_layouts_unchanged():
 
 def test_styles_pin_bumped_to_1389_only():
     html = (STATIC / 'index.html').read_text()
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.106" />' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.107" />' in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.88" />' not in html
 
 
