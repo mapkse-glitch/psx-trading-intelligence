@@ -1067,6 +1067,16 @@ class TechnicalService:
         if nxt["pct"] is not None and avg_move:
             days_to_level = round(abs(nxt["pct"]) / avg_move, 1)
         fut_eligible = bool(item.get("is_futures_eligible"))
+        # Idea 9 (v1.3.106): basis input — current front-contract basis
+        # bucket with backtested ready returns after past sessions in
+        # the same bucket. None when no usable futures basis history.
+        basis = None
+        if fut_eligible:
+            try:
+                from psx_app.services.positioning13106 import basis_odds
+                basis = basis_odds(self.db_path, item.get("symbol"))
+            except Exception:
+                basis = None
         buy_th = int(cfg.get("signal_buy_threshold", 3))
         sell_th = int(cfg.get("signal_sell_threshold", -2))
         short_th = int(cfg.get("signal_short_threshold", -5))
@@ -1084,6 +1094,7 @@ class TechnicalService:
             "days_to_level": days_to_level,
             "odds": odds,
             "odds_note": odds_note,
+            "basis": basis,
             "bias": self._bias_label(series),
             "method": "Counts past sessions where the same 9-factor signal fired, then the close change 5/10/20 sessions later. Futures eligibility uses today's status for all past bars. Overlapping daily samples, not independent trades; past signals do not guarantee future moves.",
         }
