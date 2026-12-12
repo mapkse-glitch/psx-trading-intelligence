@@ -34,6 +34,7 @@ CACHE_VERSION_OVERRIDES = {
     # v1.3.106: Muse Forecast payload gained the basis block (idea 9).
     'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.106',
     'psx_app.services.positioning13106.Positioning13106.report': '1.3.106',
+    'psx_app.services.signals13107.Signals13107.report': '1.3.107',
     'psx_app.services.performance_comparison.PerformanceComparison.report': '1.3.39-ath',
     'psx_app.services.market_panels.MarketPanels.matching': '1.3.39-ath',
     'psx_app.services.futures_service.FuturesService.get_last_data': '1.3.39',
