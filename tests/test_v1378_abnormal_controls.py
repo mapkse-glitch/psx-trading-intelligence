@@ -179,16 +179,16 @@ def test_fix_is_the_one_line_ticket_mint():
 
 def test_version_bump_1378():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.105"') == 6
+    assert main.count('"1.3.106"') == 6
     assert '"1.3.77"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.105' in html
-    assert 'Trading workspace · v1.3.105' in html
+    assert 'psx-build-version" content="1.3.106' in html
+    assert 'Trading workspace · v1.3.106' in html
     # upgrade139.js changed in v1.3.80 (KSE-100 contribution tab), so its
     # pin moves to 1.3.80; market1321.js changed again in v1.3.89
     # (Quick View row order), so its pin moves to 1.3.89; app.js and
     # abnormal1377.js changed in v1.3.84, so their pins move to 1.3.86.
-    assert '<script src="/app.js?v=1.3.92"></script>' in html
-    assert '<script src="/upgrade139.js?v=1.3.99"></script>' in html
-    assert '<script src="/market1321.js?v=1.3.99"></script>' in html
+    assert '<script src="/app.js?v=1.3.106"></script>' in html
+    assert '<script src="/upgrade139.js?v=1.3.106"></script>' in html
+    assert '<script src="/market1321.js?v=1.3.106"></script>' in html
     assert '<script src="/abnormal1377.js?v=1.3.86"></script>' in html
