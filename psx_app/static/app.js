@@ -1130,6 +1130,7 @@ async function renderTop5View(container) {
 
   const trendTicker = f.ticker && f.ticker !== "ALL" ? f.ticker : "ATRL";
   const trendData = await apiGet(`/api/top5/trend/${trendTicker}`);
+  const accumulated = await apiGet(`/api/top5/accumulated/${trendTicker}?start_date=2026-08-12`);
 
   if (!currentViewRender(container, ticket)) return;
   container.innerHTML = `
@@ -1171,6 +1172,27 @@ async function renderTop5View(container) {
         </div>
       </div>
       ${renderTop5SvgChart(trendData.trend)}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">${trendData.ticker} — Top 5 Volumes &amp; Accumulated Rates (12 Aug 2026 to date)</div>
+          <div class="card-subtitle">Left: the five largest single top-5 volumes. Right: the same rate on different dates accumulated together — top 5 rates by total shares traded at that rate.</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;">
+        <div>
+          <h4 style="margin:4px 0 8px;">Top 5 Single Volumes</h4>
+          <table class="data-table"><thead><tr><th class="num">Rank</th><th class="num">Rate</th><th class="num">Volume</th><th>Date</th></tr></thead>
+          <tbody>${(accumulated.top_singles||[]).map((r,i)=>`<tr><td class="num"><b>${i+1}</b></td><td class="num">${fmtNum(r.rate)}</td><td class="num">${fmtInt(r.volume)}</td><td>${fmtDate(r.trade_date)}</td></tr>`).join("") || '<tr><td colspan="4">No records from 12 Aug 2026.</td></tr>'}</tbody></table>
+        </div>
+        <div>
+          <h4 style="margin:4px 0 8px;">Top 5 Accumulated Rates</h4>
+          <table class="data-table"><thead><tr><th class="num">Rank</th><th class="num">Rate</th><th class="num">Accumulated Volume</th><th class="num">Days</th></tr></thead>
+          <tbody>${(accumulated.top_accumulated||[]).map((r,i)=>`<tr><td class="num"><b>${i+1}</b></td><td class="num">${fmtNum(r.rate)}</td><td class="num">${fmtInt(r.total_volume)}</td><td class="num">${fmtInt(r.days)}</td></tr>`).join("") || '<tr><td colspan="4">No records from 12 Aug 2026.</td></tr>'}</tbody></table>
+        </div>
+      </div>
     </div>
 
     <div class="card">
