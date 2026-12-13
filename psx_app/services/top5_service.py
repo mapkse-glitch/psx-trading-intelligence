@@ -133,3 +133,32 @@ class Top5Service:
             "trading_days": len(rows),
             "trend": rows,
         }
+
+    @persisted_result
+    def get_accumulated(self, ticker: str, start_date: str = "2026-08-12") -> Dict[str, Any]:
+        """v1.3.109 (Muhammad, 13 Dec 2026): below the volume chart,
+        two tables from 12 August to date for the selected ticker —
+        the five largest single top-5 volumes (rank, rate, volume,
+        date), and the five rates with the largest accumulated
+        volume when the same rate appearing on different dates is
+        summed together (his Maple Leaf at Rs 102 example)."""
+        norm = normalize_ticker(ticker)
+        with get_connection(self.db_path) as c:
+            singles = [dict(r) for r in c.execute(
+                "SELECT trade_date, rank, rate, volume, trades "
+                "FROM top5_volume_records WHERE ticker=? AND trade_date>=? "
+                "ORDER BY volume DESC LIMIT 5", (norm, start_date))]
+            accumulated = [dict(r) for r in c.execute(
+                "SELECT rate, SUM(volume) AS total_volume, "
+                "COUNT(DISTINCT trade_date) AS days, SUM(trades) AS total_trades, "
+                "MIN(trade_date) AS first_date, MAX(trade_date) AS last_date "
+                "FROM top5_volume_records WHERE ticker=? AND trade_date>=? "
+                "GROUP BY rate ORDER BY total_volume DESC LIMIT 5",
+                (norm, start_date))]
+            latest = c.execute(
+                "SELECT MAX(trade_date) FROM top5_volume_records WHERE ticker=?",
+                (norm,)).fetchone()[0]
+        return {"ticker": norm, "start_date": start_date,
+                "latest_date": latest,
+                "top_singles": singles,
+                "top_accumulated": accumulated}

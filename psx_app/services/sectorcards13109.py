@@ -1,0 +1,85 @@
+"""Sector Cards (v1.3.109).
+
+Muhammad asked on 13 Dec 2026, with a KPI-card reference image:
+a Market Explorer tab with a sector filter and one card per company
+in the sector, maximum four cards per row wrapping below (no
+scrollbar). Each card: company icon and symbol on top, close rate,
+last-day change in rupees with the percentage in brackets (green
+with a light green shade when up, red with a light red shade when
+down), and a small two-year (2025-2026) line chart.
+
+Icons are designed monogram badges (symbol initials on a
+sector-coloured tile) rather than hotlinked company logos, which
+break, expire and would need hundreds of third-party URLs.
+"""
+import math
+from collections import defaultdict
+
+from psx_app.database.schema import get_connection
+from psx_app.services.market_panels import reference_name
+from psx_app.services.result_cache import persisted_result
+
+
+def _good(x):
+    return isinstance(x, (int, float)) and math.isfinite(x)
+
+
+class SectorCards13109:
+    def __init__(self, db_path):
+        self.db_path = db_path
+
+    @persisted_result
+    def report(self, sector=None):
+        with get_connection(self.db_path) as c:
+            try:
+                name = reference_name(c)
+            except Exception:
+                name = None
+            if not name:
+                return {"status": "NO_REFERENCE", "sectors": [], "cards": []}
+            sectors = [dict(r) for r in c.execute(
+                "SELECT sector, COUNT(*) AS symbols FROM company_reference "
+                "WHERE list_name=? GROUP BY sector ORDER BY sector", (name,))]
+            if sector is None and sectors:
+                sector = sectors[0]["sector"]
+            members = [dict(r) for r in c.execute(
+                "SELECT symbol, company, sector FROM company_reference "
+                "WHERE list_name=? AND sector=? ORDER BY symbol", (name, sector))]
+            as_of = c.execute(
+                "SELECT MAX(trade_date) FROM equity_ohlcv WHERE volume>0").fetchone()[0]
+            cards = []
+            for member in members:
+                symbol = member["symbol"]
+                latest = c.execute(
+                    "SELECT trade_date, close, pr_close FROM equity_ohlcv "
+                    "WHERE symbol=? AND close>0 ORDER BY trade_date DESC LIMIT 1",
+                    (symbol,)).fetchone()
+                history = [dict(r) for r in c.execute(
+                    "SELECT trade_date, close FROM equity_ohlcv "
+                    "WHERE symbol=? AND close>0 AND trade_date>='2025-01-01' "
+                    "ORDER BY trade_date", (symbol,))]
+                # Weekly downsample for the small chart: last close of
+                # each ISO week, keeping the final point.
+                weekly = {}
+                for row in history:
+                    weekly[row["trade_date"][:4] + "-" + row["trade_date"][5:7]
+                           + "-" + str(int(row["trade_date"][8:10]) // 7)] = row
+                points = [weekly[k] for k in sorted(weekly)]
+                if history and (not points or points[-1]["trade_date"] != history[-1]["trade_date"]):
+                    points.append(history[-1])
+                card = {"symbol": symbol, "company": member["company"],
+                        "sector": member["sector"],
+                        "close": None, "change": None, "change_pct": None,
+                        "trade_date": None,
+                        "history": [[p["trade_date"], p["close"]] for p in points]}
+                if latest:
+                    latest = dict(latest)
+                    card["close"] = latest["close"]
+                    card["trade_date"] = latest["trade_date"]
+                    if _good(latest.get("pr_close")) and latest["pr_close"] > 0:
+                        card["change"] = round(latest["close"] - latest["pr_close"], 2)
+                        card["change_pct"] = round(
+                            (latest["close"] - latest["pr_close"]) / latest["pr_close"] * 100, 2)
+                cards.append(card)
+            return {"status": "OK", "as_of": as_of, "sector": sector,
+                    "sectors": sectors, "cards": cards}
