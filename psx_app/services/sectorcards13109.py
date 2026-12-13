@@ -14,6 +14,7 @@ break, expire and would need hundreds of third-party URLs.
 """
 import math
 from collections import defaultdict
+from datetime import date
 
 from psx_app.database.schema import get_connection
 from psx_app.services.market_panels import reference_name
@@ -80,6 +81,42 @@ class SectorCards13109:
                         card["change"] = round(latest["close"] - latest["pr_close"], 2)
                         card["change_pct"] = round(
                             (latest["close"] - latest["pr_close"]) / latest["pr_close"] * 100, 2)
+                # v1.3.110 period changes (Muhammad, 13 Dec 2026): Daily /
+                # Month to Month / Quarter to Quarter / Year over Year.
+                # Base = last close on or before the same date that many
+                # months earlier.
+                periods = {}
+                if card["close"] is not None and card["trade_date"]:
+                    y, m, d = (int(x) for x in card["trade_date"].split("-"))
+                    for key, months in (("month", 1), ("quarter", 3), ("year", 12)):
+                        total = y * 12 + (m - 1) - months
+                        ty, tm = total // 12, total % 12 + 1
+                        try:
+                            target = date(ty, tm, d).isoformat()
+                        except ValueError:
+                            target = date(ty, tm, 28).isoformat()
+                        base = None
+                        for row in history:
+                            if row["trade_date"] <= target:
+                                base = row
+                            else:
+                                break
+                        if base and base["close"] > 0:
+                            chg = round(card["close"] - base["close"], 2)
+                            periods[key] = {
+                                "change": chg,
+                                "change_pct": round(chg / base["close"] * 100, 2),
+                                "base_date": base["trade_date"],
+                                "base_close": base["close"]}
+                        else:
+                            periods[key] = None
+                periods["daily"] = ({"change": card["change"],
+                                     "change_pct": card["change_pct"],
+                                     "base_date": None,
+                                     "base_close": (round(card["close"] - card["change"], 2)
+                                                    if card["change"] is not None else None)}
+                                    if card["change"] is not None else None)
+                card["periods"] = periods
                 cards.append(card)
             return {"status": "OK", "as_of": as_of, "sector": sector,
                     "sectors": sectors, "cards": cards}
