@@ -103,6 +103,11 @@ def trade_plan_route():
     from psx_app.services.tradeplan13108 import TradePlan13108
     return TradePlan13108(DB_PATH).report()
 
+@router.get('/market/sector-cards')
+def sector_cards_route(sector:str|None=Query(None,max_length=120)):
+    from psx_app.services.sectorcards13109 import SectorCards13109
+    return SectorCards13109(DB_PATH).report(sector)
+
 @router.get('/market/symbol/{symbol}')
 def symbol(symbol:str,n:int=Query(50,ge=1,le=6000),end:str|None=None):return MarketExplorer(DB_PATH).symbol(symbol,n,end)
 from psx_app.services.market_panels import MarketPanels
