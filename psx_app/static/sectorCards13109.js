@@ -6,7 +6,19 @@
    a small two-year (2025-2026) line chart. Icons are designed
    monogram badges, not hotlinked logos. Data via
    /api/v139/market/sector-cards. */
-const sectorCards13109={sector:'',report:null};
+const sectorCards13109={sector:'',report:null,period:'daily'};
+const SC_PERIODS13110=[['daily','Daily'],['month','Month to Month'],['quarter','Quarter to Quarter'],['year','Year over Year']];
+function sectorCardsPeriod13110(period){
+ sectorCards13109.period=period;
+ document.querySelectorAll('.sc-period-btn13110').forEach(b=>b.classList.toggle('active',b.dataset.period===period));
+ const grid=document.querySelector('.sc-grid13109');
+ if(!grid||!sectorCards13109.report)return;
+ grid.innerHTML=sectorCards13109.report.cards.map(scCard13109).join('');
+ grid.querySelectorAll('.sc-card13109').forEach((card,i)=>{
+  card.style.animationDelay=(i%8)*45+'ms';
+  card.classList.remove('sc-flip13110');void card.offsetWidth;card.classList.add('sc-flip13110');
+ });
+}
 function sectorCardsSelect13109(select){sectorCards13109.sector=select.value;renderSectorCards13109(document.getElementById('viewContainer'));}
 function scIcon13109(symbol){
  let hash=0;
@@ -25,15 +37,18 @@ function scChart13109(history,tone){
 <div class="sc-chart-labels13109"><span>${h(first.slice(0,7))}</span><span>Historical Prices</span><span>${h(last.slice(0,7))}</span></div>`;
 }
 function scCard13109(card){
- const up=card.change!=null&&card.change>0,down=card.change!=null&&card.change<0;
+ const period=(card.periods&&card.periods[sectorCards13109.period])||null;
+ const chg=period?period.change:null,pct=period?period.change_pct:null;
+ const up=chg!=null&&chg>0,down=chg!=null&&chg<0;
  const tone=up?'var(--pos-green)':down?'var(--neg-red)':'var(--text-muted)';
  const shade=up?'sc-up13109':down?'sc-down13109':'';
- const change=card.change==null?'Not available'
-  :`${card.change>0?'+':card.change<0?'\u2212':''}Rs ${fmtNum(Math.abs(card.change))} (${card.change_pct>0?'+':card.change_pct<0?'\u2212':''}${fmtNum(Math.abs(card.change_pct))}%) ${up?'\u2197':down?'\u2198':''}`;
+ const change=chg==null?'Not available'
+  :`${chg>0?'+':chg<0?'\u2212':''}Rs ${fmtNum(Math.abs(chg))} (${pct>0?'+':pct<0?'\u2212':''}${fmtNum(Math.abs(pct))}%) ${up?'\u2197':down?'\u2198':''}`;
+ const base=period&&period.base_date?`<div class="sc-base13110">vs Rs ${fmtNum(period.base_close)} on ${h(fmtDate(period.base_date))}</div>`:'';
  return `<article class="sc-card13109 ${shade}">
 <div class="sc-head13109">${scIcon13109(card.symbol)}<div><strong>${h(card.symbol)}</strong><small>${h(card.company||card.sector||'')}</small></div></div>
 <div class="sc-close13109">${card.close==null?'Not available':'Rs '+fmtNum(card.close)}</div>
-<div class="sc-change13109" style="color:${tone}">${change}</div>
+<div class="sc-change13109" style="color:${tone}">${change}</div>${base}
 ${scChart13109(card.history,tone)}
 </article>`;
 }
@@ -55,7 +70,9 @@ async function renderSectorCards13109(container,ticket){
   html+=`<section class="card"><div class="card-header"><h3>Sector Cards</h3><span>${h(fmtDate(r.as_of))} · ${fmtInt(r.cards.length)} companies</span></div>
 <div class="pos-filters13106"><label>Sector <select onchange="sectorCardsSelect13109(this)">
 ${(r.sectors||[]).map(s=>`<option value="${h(s.sector)}" ${s.sector===r.sector?'selected':''}>${h(s.sector)} (${fmtInt(s.symbols)})</option>`).join('')}
-</select></label></div>
+</select></label>
+<span class="sc-periods13110">${SC_PERIODS13110.map(([key,label])=>`<button type="button" class="sc-period-btn13110 ${sectorCards13109.period===key?'active':''}" data-period="${key}" onclick="sectorCardsPeriod13110('${key}')">${label}</button>`).join('')}</span>
+</div>
 <div class="sc-grid13109">${r.cards.map(scCard13109).join('')}</div>
 </section>`;
   if(current()){container.innerHTML=html;enhanceWorkspace();}
