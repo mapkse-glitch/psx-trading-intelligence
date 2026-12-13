@@ -7,7 +7,7 @@
    monogram badges, not hotlinked logos. Data via
    /api/v139/market/sector-cards. */
 const sectorCards13109={sector:'',report:null,period:'daily'};
-const SC_PERIODS13110=[['daily','Daily'],['month','Month to Month'],['quarter','Quarter to Quarter'],['year','Year over Year']];
+const SC_PERIODS13110=[['daily','DoD','Day over Day'],['week','WoW','Week over Week'],['month','MoM','Month over Month'],['quarter','QoQ','Quarter over Quarter'],['year','YoY','Year over Year']];
 function sectorCardsPeriod13110(period){
  sectorCards13109.period=period;
  document.querySelectorAll('.sc-period-btn13110').forEach(b=>b.classList.toggle('active',b.dataset.period===period));
@@ -71,7 +71,7 @@ async function renderSectorCards13109(container,ticket){
 <div class="pos-filters13106"><label>Sector <select onchange="sectorCardsSelect13109(this)">
 ${(r.sectors||[]).map(s=>`<option value="${h(s.sector)}" ${s.sector===r.sector?'selected':''}>${h(s.sector)} (${fmtInt(s.symbols)})</option>`).join('')}
 </select></label>
-<span class="sc-periods13110">${SC_PERIODS13110.map(([key,label])=>`<button type="button" class="sc-period-btn13110 ${sectorCards13109.period===key?'active':''}" data-period="${key}" onclick="sectorCardsPeriod13110('${key}')">${label}</button>`).join('')}</span>
+<span class="sc-periods13110">${SC_PERIODS13110.map(([key,label,full])=>`<button type="button" title="${full}" class="sc-period-btn13110 ${sectorCards13109.period===key?'active':''}" data-period="${key}" onclick="sectorCardsPeriod13110('${key}')">${label}</button>`).join('')}</span>
 </div>
 <div class="sc-grid13109">${r.cards.map(scCard13109).join('')}</div>
 </section>`;
