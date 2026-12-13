@@ -14,7 +14,7 @@ break, expire and would need hundreds of third-party URLs.
 """
 import math
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 
 from psx_app.database.schema import get_connection
 from psx_app.services.market_panels import reference_name
@@ -88,6 +88,24 @@ class SectorCards13109:
                 periods = {}
                 if card["close"] is not None and card["trade_date"]:
                     y, m, d = (int(x) for x in card["trade_date"].split("-"))
+                    # Week over Week (v1.3.111): base = last close on or
+                    # before seven days earlier.
+                    target = (date(y, m, d) - timedelta(days=7)).isoformat()
+                    base = None
+                    for row in history:
+                        if row["trade_date"] <= target:
+                            base = row
+                        else:
+                            break
+                    if base and base["close"] > 0:
+                        chg = round(card["close"] - base["close"], 2)
+                        periods["week"] = {
+                            "change": chg,
+                            "change_pct": round(chg / base["close"] * 100, 2),
+                            "base_date": base["trade_date"],
+                            "base_close": base["close"]}
+                    else:
+                        periods["week"] = None
                     for key, months in (("month", 1), ("quarter", 3), ("year", 12)):
                         total = y * 12 + (m - 1) - months
                         ty, tm = total // 12, total % 12 + 1
