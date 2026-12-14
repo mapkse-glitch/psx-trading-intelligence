@@ -312,7 +312,7 @@ def test_quick_view_cache_namespace_bumped_for_futures_card_shape():
     # again (single futures_card -> futures_cards list), so the
     # namespace is '1.3.90' and a report carries the new key, never
     # the old one.
-    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.105'
+    assert CACHE_VERSION_OVERRIDES['psx_app.services.quick_view1343.QuickView.report'] == '1.3.116'
     r = QuickView(DB_PATH).report('READYONLY')
     assert r['futures_cards'] == [] and 'futures_card' not in r
 
@@ -548,11 +548,11 @@ def test_futures_layout_grid_and_tightening():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.115"') == 6
+    assert main.count('"1.3.116"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.115' in html
-    assert 'Trading workspace · v1.3.115' in html
+    assert 'psx-build-version" content="1.3.116' in html
+    assert 'Trading workspace · v1.3.116' in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.111" />' in html
     # market1321.js and quickView1343.js both changed this round (v1.3.89
     # Quick View row order), so their pins move to v1.3.89.

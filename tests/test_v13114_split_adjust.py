@@ -29,3 +29,15 @@ def test_sector_cards_and_signals_use_adjustment():
     signals = open("psx_app/services/signals13107.py").read()
     assert "adjust_price" in sector
     assert "adjust_volume" in signals
+
+
+def test_lsevl_dec2026_event_present():
+    assert adjust_price("LSEVL", 12.72, "2026-12-11", "2026-12-14") == 12.72 / 5
+
+
+def test_technicals_rs_50dma_use_adjustment():
+    for path in ("psx_app/services/technical_service.py",
+                 "psx_app/services/quick_view1343.py",
+                 "psx_app/services/positioning13106.py",
+                 "psx_app/services/signals13107.py"):
+        assert "split_adjust" in open(path).read(), path

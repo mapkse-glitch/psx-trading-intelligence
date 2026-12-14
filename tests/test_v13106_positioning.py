@@ -30,9 +30,9 @@ def test_positioning_route_and_tab():
     assert "m.tab==='positioning'" in upgrade
     index = (STATIC / 'index.html').read_text()
     assert '/positioning13106.js?v=1.3.106' in index
-    assert 'psx-build-version" content="1.3.115' in index
+    assert 'psx-build-version" content="1.3.116' in index
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.115"') == 6
+    assert main.count('"1.3.116"') == 6
 
 
 def test_basis_odds_and_forecast_wiring():
@@ -42,8 +42,8 @@ def test_basis_odds_and_forecast_wiring():
     tech = (ROOT / 'psx_app' / 'services' / 'technical_service.py').read_text()
     assert 'basis_odds' in tech and '"basis": basis' in tech
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
-    assert "'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.106'" in cache
-    assert "'psx_app.services.positioning13106.Positioning13106.report': '1.3.106'" in cache
+    assert "'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.116'" in cache
+    assert "'psx_app.services.positioning13106.Positioning13106.report': '1.3.116'" in cache
     app = (STATIC / 'app.js').read_text()
     assert 'Basis (z-score)' in app and 'basisCell' in app
 
