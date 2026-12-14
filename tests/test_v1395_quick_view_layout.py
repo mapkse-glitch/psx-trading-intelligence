@@ -79,10 +79,10 @@ def test_symbol_cards_more_concise_fonts_unchanged():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.113"') == 6
+    assert main.count('"1.3.114"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.113' in html
-    assert 'Trading workspace · v1.3.113' in html
+    assert 'psx-build-version" content="1.3.114' in html
+    assert 'Trading workspace · v1.3.114' in html
     assert '<script src="/quickView1343.js?v=1.3.105"></script>' in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.111" />' in html
     # Unchanged files keep their pins.
