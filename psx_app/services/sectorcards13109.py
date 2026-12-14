@@ -38,16 +38,30 @@ class SectorCards13109:
                 name = None
             if not name:
                 return {"status": "NO_REFERENCE", "sectors": [], "cards": []}
+            as_of_row = c.execute(
+                "SELECT MAX(trade_date) FROM equity_ohlcv WHERE volume>0").fetchone()
+            as_of = as_of_row[0] if as_of_row else None
+            # v1.3.112 (Muhammad, 14 Dec 2026): do not show cards for
+            # symbols that have not traded for a long time, are
+            # suspended/delisted, or are old names after a rename
+            # (e.g. SHEL -> WAFI, DHPL last traded Mar 2026). A card
+            # shows only if the symbol traded within the last 30
+            # calendar days of the latest market date.
+            from datetime import date as _date, timedelta as _td
+            cutoff = None
+            if as_of:
+                y, m, d = (int(x) for x in as_of.split("-"))
+                cutoff = (_date(y, m, d) - _td(days=30)).isoformat()
             sectors = [dict(r) for r in c.execute(
-                "SELECT sector, COUNT(*) AS symbols FROM company_reference "
-                "WHERE list_name=? GROUP BY sector ORDER BY sector", (name,))]
+                "SELECT sector, COUNT(*) AS symbols FROM company_reference cr "
+                "WHERE list_name=? AND EXISTS (SELECT 1 FROM equity_ohlcv e "
+                "WHERE e.symbol=cr.symbol AND e.close>0 AND e.trade_date>=?) "
+                "GROUP BY sector ORDER BY sector", (name, cutoff or "0000-01-01"))]
             if sector is None and sectors:
                 sector = sectors[0]["sector"]
             members = [dict(r) for r in c.execute(
                 "SELECT symbol, company, sector FROM company_reference "
                 "WHERE list_name=? AND sector=? ORDER BY symbol", (name, sector))]
-            as_of = c.execute(
-                "SELECT MAX(trade_date) FROM equity_ohlcv WHERE volume>0").fetchone()[0]
             cards = []
             for member in members:
                 symbol = member["symbol"]
@@ -135,6 +149,8 @@ class SectorCards13109:
                                                     if card["change"] is not None else None)}
                                     if card["change"] is not None else None)
                 card["periods"] = periods
+                if cutoff and (not card["trade_date"] or card["trade_date"] < cutoff):
+                    continue
                 cards.append(card)
             return {"status": "OK", "as_of": as_of, "sector": sector,
                     "sectors": sectors, "cards": cards}

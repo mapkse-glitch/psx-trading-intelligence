@@ -36,7 +36,7 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.positioning13106.Positioning13106.report': '1.3.106',
     'psx_app.services.signals13107.Signals13107.report': '1.3.107',
     'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.108',
-    'psx_app.services.sectorcards13109.SectorCards13109.report': '1.3.111',
+    'psx_app.services.sectorcards13109.SectorCards13109.report': '1.3.112',
     'psx_app.services.performance_comparison.PerformanceComparison.report': '1.3.39-ath',
     'psx_app.services.market_panels.MarketPanels.matching': '1.3.39-ath',
     'psx_app.services.futures_service.FuturesService.get_last_data': '1.3.39',
