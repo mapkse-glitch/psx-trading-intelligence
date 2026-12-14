@@ -42,16 +42,14 @@ class SectorCards13109:
                 "SELECT MAX(trade_date) FROM equity_ohlcv WHERE volume>0").fetchone()
             as_of = as_of_row[0] if as_of_row else None
             # v1.3.112 (Muhammad, 14 Dec 2026): do not show cards for
-            # symbols that have not traded for a long time, are
-            # suspended/delisted, or are old names after a rename
-            # (e.g. SHEL -> WAFI, DHPL last traded Mar 2026). A card
-            # shows only if the symbol traded within the last 30
-            # calendar days of the latest market date.
-            from datetime import date as _date, timedelta as _td
-            cutoff = None
-            if as_of:
-                y, m, d = (int(x) for x in as_of.split("-"))
-                cutoff = (_date(y, m, d) - _td(days=30)).isoformat()
+            # symbols that have not traded, are suspended/delisted, or
+            # are old names after a rename (e.g. SHEL -> WAFI, DHPL
+            # last traded Mar 2026). v1.3.113: a card shows only if
+            # the symbol traded within the last 3 market sessions.
+            sessions = [r[0] for r in c.execute(
+                "SELECT DISTINCT trade_date FROM equity_ohlcv "
+                "WHERE volume>0 ORDER BY trade_date DESC LIMIT 3")]
+            cutoff = sessions[-1] if sessions else None
             sectors = [dict(r) for r in c.execute(
                 "SELECT sector, COUNT(*) AS symbols FROM company_reference cr "
                 "WHERE list_name=? AND EXISTS (SELECT 1 FROM equity_ohlcv e "
