@@ -67,7 +67,7 @@ async function renderSectorCards13109(container,ticket){
    return;
   }
   sectorCards13109.sector=r.sector;
-  html+=`<section class="card"><div class="card-header"><h3>Sector Cards</h3><span>${h(fmtDate(r.as_of))} · ${fmtInt(r.cards.length)} companies</span></div>
+  html+=`<section class="card"><div class="card-header"><h3>Sector Cards - ${h(r.sector||'')}</h3><span>${h(fmtDate(r.as_of))} · ${fmtInt(r.cards.length)} companies</span></div>
 <div class="pos-filters13106"><label>Sector <select onchange="sectorCardsSelect13109(this)">
 ${(r.sectors||[]).map(s=>`<option value="${h(s.sector)}" ${s.sector===r.sector?'selected':''}>${h(s.sector)} (${fmtInt(s.symbols)})</option>`).join('')}
 </select></label>
