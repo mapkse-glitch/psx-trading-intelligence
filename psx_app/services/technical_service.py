@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 from psx_app.config import CORE_36_TICKERS, TICKER_ALIASES
 from psx_app.database.repository import Repository
 from psx_app.database.schema import get_connection
+from psx_app.services.split_adjust import adjust_price, adjust_volume
 
 
 def _plural(n, singular, plural=None):
@@ -201,12 +202,17 @@ class TechnicalService:
         opens: List[float] = []
         vols: List[int] = []
 
+        # v1.3.116: split-adjust OHLCV to the latest bar's share
+        # basis so RSI/EMA/MACD/Bollinger read continuously across
+        # a split (NATF/LSEVL 5:1 on 14 Dec 2026).
+        _ref_date = str(bars[-1].get("trade_date") or "")
         for b in bars:
-            c = float(b["close"])
-            h = float(b["high"]) if (b.get("high") is not None and float(b["high"]) > 0) else c
-            l = float(b["low"]) if (b.get("low") is not None and float(b["low"]) > 0) else c
-            o = float(b["open"]) if (b.get("open") is not None and float(b["open"]) > 0) else c
-            v = int(b.get("volume") or 0)
+            _d = str(b.get("trade_date") or _ref_date)
+            c = adjust_price(symbol, float(b["close"]), _d, _ref_date)
+            h = adjust_price(symbol, float(b["high"]), _d, _ref_date) if (b.get("high") is not None and float(b["high"]) > 0) else c
+            l = adjust_price(symbol, float(b["low"]), _d, _ref_date) if (b.get("low") is not None and float(b["low"]) > 0) else c
+            o = adjust_price(symbol, float(b["open"]), _d, _ref_date) if (b.get("open") is not None and float(b["open"]) > 0) else c
+            v = int(adjust_volume(symbol, int(b.get("volume") or 0), _d, _ref_date))
             closes.append(c)
             highs.append(h)
             lows.append(l)

@@ -34,6 +34,7 @@ from psx_app.database.schema import get_connection
 from psx_app.services.futures_service import contract_last_friday
 from psx_app.services.quick_view1343 import _contract_month_year
 from psx_app.services.result_cache import persisted_result
+from psx_app.services.split_adjust import adjust_price
 
 REFERENCE_RATE_PCT = 12.0
 
@@ -189,7 +190,7 @@ class Positioning13106:
                 (base_date, market_date))]
             ranked = []
             for r in rows:
-                ret = (r["close"] / r["base_close"] - 1) * 100.0
+                ret = (r["close"] / adjust_price(r["symbol"], r["base_close"], base_date, market_date) - 1) * 100.0
                 ranked.append({"symbol": r["symbol"],
                                "return_pct": round(ret, 2),
                                "rs_pct": round(ret - index_return, 2)})

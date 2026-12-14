@@ -9,6 +9,7 @@ from psx_app.database.schema import get_connection
 from psx_app.services.futures_service import contract_last_friday
 from psx_app.services.market_explorer import delta
 from psx_app.services.result_cache import persisted_result
+from psx_app.services.split_adjust import adjust_price
 from psx_app.services.sector_reference import BUNDLED
 from psx_app.services.technical_service import TechnicalService, wilder_rsi_series, ema_series
 from psx_app.services.quick_structure1349 import analyze_structure
@@ -528,7 +529,7 @@ class QuickView:
         # silently skipped. Daily classic pivots require genuine high/low/close.
         technical={'rsi':None,'rsi_zone':None,'ema200':None,'pivots':None}
         if all(_good(b.get('close')) for b in bars):
-            closes=[float(b['close']) for b in bars]
+            closes=[adjust_price(symbol,float(b['close']),str(b.get('trade_date') or ''),str(bars[-1].get('trade_date') or '')) for b in bars]
             try:
                 technical_service=TechnicalService(self.db_path)
                 period=int(technical_service.repo.get_settings().get('rsi_period',14))

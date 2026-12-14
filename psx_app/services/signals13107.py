@@ -106,12 +106,15 @@ class Signals13107:
                 f"SELECT symbol, trade_date, close FROM equity_ohlcv "
                 f"WHERE volume>0 AND close>0 AND trade_date IN ({marks90}) "
                 f"ORDER BY symbol, trade_date", dates):
-            history[r["symbol"]].append(r["close"])
+            history[r["symbol"]].append((r["trade_date"], r["close"]))
         for r in rows:
             closes = history.get(r["symbol"]) or []
             if len(closes) >= 50 and _good(r["close"]):
                 total += 1
-                if r["close"] > statistics.fmean(closes[-50:]):
+                avg50 = statistics.fmean(
+                    adjust_price(r["symbol"], cl, dt, dates[-1])
+                    for dt, cl in closes[-50:])
+                if r["close"] > avg50:
                     above += 1
         return {
             "series": series,
