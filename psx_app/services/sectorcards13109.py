@@ -19,6 +19,7 @@ from datetime import date, timedelta
 from psx_app.database.schema import get_connection
 from psx_app.services.market_panels import reference_name
 from psx_app.services.result_cache import persisted_result
+from psx_app.services.split_adjust import adjust_price
 
 
 def _good(x):
@@ -71,6 +72,14 @@ class SectorCards13109:
                     "SELECT trade_date, close FROM equity_ohlcv "
                     "WHERE symbol=? AND close>0 AND trade_date>='2025-01-01' "
                     "ORDER BY trade_date", (symbol,))]
+                # v1.3.114: split-adjust history to the latest share
+                # basis (NATF 5:1 on 14 Dec 2026 would otherwise show
+                # about -80% on WoW/MoM/QoQ/YoY and a chart cliff).
+                if latest:
+                    ref = dict(latest)["trade_date"]
+                    for row in history:
+                        row["close"] = round(adjust_price(
+                            symbol, row["close"], row["trade_date"], ref), 4)
                 # Weekly downsample for the small chart: last close of
                 # each ISO week, keeping the final point.
                 weekly = {}

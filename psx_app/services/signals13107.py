@@ -26,6 +26,7 @@ from collections import defaultdict
 
 from psx_app.database.schema import get_connection
 from psx_app.services.result_cache import persisted_result
+from psx_app.services.split_adjust import adjust_price, adjust_volume
 
 
 def _good(x):
@@ -135,7 +136,9 @@ class Signals13107:
                 (row["symbol"], market_date))]
             if len(hist) < 15:
                 continue
-            avg_vol = statistics.fmean(h["volume"] for h in hist)
+            avg_vol = statistics.fmean(
+                adjust_volume(row["symbol"], h["volume"], h["trade_date"], market_date)
+                for h in hist)
             if not avg_vol:
                 continue
             ratio = row["volume"] / avg_vol
@@ -150,7 +153,9 @@ class Signals13107:
             elif ratio >= 3 and change < 0:
                 out["climax_down"].append(item)
             elif ratio <= 0.2:
-                older = hist[9]["close"] if len(hist) >= 10 else None
+                older = (adjust_price(row["symbol"], hist[9]["close"],
+                                  hist[9]["trade_date"], market_date)
+                         if len(hist) >= 10 else None)
                 fall = ((row["close"] - older) / older * 100.0) if older else None
                 if fall is not None and fall < 0:
                     item["fall_10_pct"] = round(fall, 2)
