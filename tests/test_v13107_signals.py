@@ -25,9 +25,9 @@ def test_signals_route_and_tab():
     assert "m.tab==='signals'" in upgrade
     index = (STATIC / 'index.html').read_text()
     assert '/signals13107.js?v=1.3.107' in index
-    assert 'psx-build-version" content="1.3.112' in index
+    assert 'psx-build-version" content="1.3.113' in index
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.112"') == 6
+    assert main.count('"1.3.113"') == 6
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
     assert "'psx_app.services.signals13107.Signals13107.report': '1.3.107'" in cache
 

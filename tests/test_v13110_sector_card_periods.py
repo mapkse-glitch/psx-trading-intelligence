@@ -16,12 +16,12 @@ def test_period_buttons_and_flip():
     svc = (ROOT / 'psx_app' / 'services' / 'sectorcards13109.py').read_text()
     assert '("month", 1), ("quarter", 3), ("year", 12)' in svc
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
-    assert "SectorCards13109.report': '1.3.112'" in cache
+    assert "SectorCards13109.report': '1.3.113'" in cache
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.112"') == 6
+    assert main.count('"1.3.113"') == 6
 
 
 def test_stale_symbols_hidden():
     svc = (ROOT / 'psx_app' / 'services' / 'sectorcards13109.py').read_text()
-    assert 'timedelta as _td' in svc or '_td(days=30)' in svc
+    assert 'LIMIT 3' in svc  # last 3 sessions
     assert 'card["trade_date"] < cutoff' in svc
