@@ -86,9 +86,10 @@ function rcFilter13119(changed){
  raceChart13119.years=Number(document.getElementById('rcYears13119').value);
  raceChart13119.top=Number(document.getElementById('rcTop13119').value);
  rcStop13119();raceChart13119.frame=0;raceChart13119.rows=new Map();
- renderRaceChart13119(document.getElementById('viewContainer'));
+ renderRaceChart13119(document.getElementById('viewContainer'),raceChart13119.ticket);
 }
 async function renderRaceChart13119(container,ticket){
+ if(ticket!==undefined)raceChart13119.ticket=ticket;
  const current=()=>currentViewRender(container,ticket)&&state.market.tab==='raceChart';
  let html=marketTabs1321('raceChart');
  try{
