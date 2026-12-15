@@ -251,9 +251,10 @@ class RaceChart13119:
                 # Base: last close on/before 31 Dec of previous year
                 # (within the 45-day lookback), else first month-end.
                 prev = f"{year - 1}-12"
+                base_floor = (date(year, 1, 1) - timedelta(days=45)).isoformat()
                 for sym, by_month in monthly.items():
                     earlier = [mo for mo in by_month if mo <= prev]
-                    if earlier:
+                    if earlier and by_month[max(earlier)][0] >= base_floor:
                         dt, close = by_month[max(earlier)]
                         adj = adjust_price(sym, close, dt, as_of)
                         base[sym] = adj
