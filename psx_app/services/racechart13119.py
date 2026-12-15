@@ -163,3 +163,121 @@ class RaceChart13119:
                     "years": years, "as_of": as_of, "start": start_s,
                     "sectors": sectors, "symbols": members,
                     "frames": frames}
+
+    @persisted_result
+    def report_years(self, universe="kse100", sector=None, years_csv="2023,2024,2025,2026"):
+        """Race Chart by Years (Muhammad, 15 Dec 2026): one smaller
+        animated race per selected calendar year, % growth within
+        that year, same universes/filters as the Race Chart."""
+        universe = universe if universe in UNIVERSES else "kse100"
+        try:
+            years = sorted({int(y) for y in str(years_csv).split(",")
+                            if 2016 <= int(y) <= 2100})
+        except ValueError:
+            years = []
+        if not years:
+            years = [2023, 2024, 2025, 2026]
+        years = years[:8]
+        with get_connection(self.db_path) as c:
+            as_of = c.execute(
+                "SELECT MAX(trade_date) FROM equity_ohlcv WHERE volume>0"
+            ).fetchone()[0]
+            if not as_of:
+                return {"status": "NO_DATA", "years_data": []}
+            # Membership: same rules as report() — index lists for
+            # KSE-100/KSE-30, FULL company list for All/Sector-wise.
+            sel = None
+            try:
+                names = [r[0] for r in c.execute(
+                    "SELECT DISTINCT list_name FROM company_reference")]
+                def _rank(n):
+                    k = "".join(ch for ch in n.lower() if ch.isalnum())
+                    return (0 if "sectorwise" in k else
+                            1 if k == "complist" else 2, n)
+                full = [n for n in names if _rank(n)[0] < 2]
+                sel = min(full, key=_rank) if full else reference_name(c)
+            except Exception:
+                sel = None
+            sectors = []
+            if sel:
+                sectors = [r[0] for r in c.execute(
+                    "SELECT DISTINCT sector FROM company_reference "
+                    "WHERE list_name=? AND sector IS NOT NULL "
+                    "AND TRIM(sector)<>'' ORDER BY sector", (sel,))]
+            list_name = {"kse100": "KSE100", "kse30": "KSE30"}.get(universe)
+            if list_name:
+                rows = c.execute(
+                    "SELECT symbol, company, sector FROM company_reference "
+                    "WHERE list_name=?", (list_name,)).fetchall()
+                if not rows and sel:
+                    rows = c.execute(
+                        "SELECT symbol, company, sector FROM company_reference "
+                        "WHERE list_name=?", (sel,)).fetchall()
+            elif sel:
+                if universe == "sector" and sector and sector != "__ALL__":
+                    rows = c.execute(
+                        "SELECT symbol, company, sector FROM company_reference "
+                        "WHERE list_name=? AND sector=?", (sel, sector)).fetchall()
+                else:
+                    rows = c.execute(
+                        "SELECT symbol, company, sector FROM company_reference "
+                        "WHERE list_name=?", (sel,)).fetchall()
+            else:
+                rows = []
+            members = {r[0]: {"company": r[1], "sector": r[2]} for r in rows}
+            if universe == "sector" and not sector:
+                sector = "__ALL__"
+            if not members:
+                return {"status": "NO_REFERENCE", "years_data": [],
+                        "sectors": sectors, "universe": universe,
+                        "sector": sector, "as_of": as_of}
+            start = date(min(years), 1, 1)
+            end = min(date(max(years), 12, 31).isoformat(), as_of)
+            monthly = defaultdict(dict)
+            marks = ",".join("?" for _ in members)
+            for r in c.execute(
+                    f"SELECT symbol, trade_date, close FROM equity_ohlcv "
+                    f"WHERE symbol IN ({marks}) AND close>0 "
+                    f"AND trade_date>=? AND trade_date<=? "
+                    f"ORDER BY symbol, trade_date",
+                    (*members, (start - timedelta(days=45)).isoformat(), end)):
+                monthly[r[0]][r[1][:7]] = (r[1], r[2])
+            years_data = []
+            for year in years:
+                months = [f"{year}-{m:02d}" for m in range(1, 13)]
+                frames = []
+                base = {}
+                last_seen = {}
+                # Base: last close on/before 31 Dec of previous year
+                # (within the 45-day lookback), else first month-end.
+                prev = f"{year - 1}-12"
+                for sym, by_month in monthly.items():
+                    earlier = [mo for mo in by_month if mo <= prev]
+                    if earlier:
+                        dt, close = by_month[max(earlier)]
+                        adj = adjust_price(sym, close, dt, as_of)
+                        base[sym] = adj
+                        last_seen[sym] = (dt, adj)
+                for mo in months:
+                    if mo > as_of[:7]:
+                        break
+                    frame_date = None
+                    values = {}
+                    for sym, by_month in monthly.items():
+                        if mo in by_month:
+                            dt, close = by_month[mo]
+                            adj = adjust_price(sym, close, dt, as_of)
+                            last_seen[sym] = (dt, adj)
+                            frame_date = max(frame_date or dt, dt)
+                        if sym in last_seen and last_seen[sym][0][:4] == str(year):
+                            if sym not in base:
+                                base[sym] = last_seen[sym][1]
+                            values[sym] = round(
+                                (last_seen[sym][1] / base[sym] - 1) * 100, 2)
+                    if values:
+                        frames.append({"date": frame_date or (mo + "-01"),
+                                       "values": values})
+                years_data.append({"year": year, "frames": frames})
+            return {"status": "OK", "universe": universe, "sector": sector,
+                    "as_of": as_of, "sectors": sectors,
+                    "symbols": members, "years_data": years_data}
