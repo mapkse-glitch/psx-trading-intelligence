@@ -1868,3 +1868,8 @@ body{font-size:15px;line-height:1.5}
 .rc-scrub13119{width:100%}
 .rc-note13119{opacity:.7;font-size:13px}
 @media (max-width:650px){.rc-sym13119{width:64px}.rc-val13119{width:78px;font-size:13px}.rc-rank13119{width:20px}}
+
+/* v1.3.121 Race Chart smooth motion */
+.rc-bars13119{position:relative;display:block}
+.rc-row13119{position:absolute;left:0;right:0;top:0;height:24px;transition:transform .25s linear,opacity .3s ease;will-change:transform}
+.rc-bar13119{transition:none}
