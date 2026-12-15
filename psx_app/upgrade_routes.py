@@ -108,6 +108,11 @@ def sector_cards_route(sector:str|None=Query(None,max_length=120)):
     from psx_app.services.sectorcards13109 import SectorCards13109
     return SectorCards13109(DB_PATH).report(sector)
 
+@router.get('/market/race-chart')
+def race_chart_route(universe:str=Query('kse100',max_length=20),sector:str|None=Query(None,max_length=120),years:int=Query(5,ge=0,le=10)):
+    from psx_app.services.racechart13119 import RaceChart13119
+    return RaceChart13119(DB_PATH).report(universe,sector,years)
+
 @router.get('/market/symbol/{symbol}')
 def symbol(symbol:str,n:int=Query(50,ge=1,le=6000),end:str|None=None):return MarketExplorer(DB_PATH).symbol(symbol,n,end)
 from psx_app.services.market_panels import MarketPanels
