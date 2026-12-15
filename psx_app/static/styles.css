@@ -1873,3 +1873,11 @@ body{font-size:15px;line-height:1.5}
 .rc-bars13119{position:relative;display:block}
 .rc-row13119{position:absolute;left:0;right:0;top:0;height:24px;transition:transform .25s linear,opacity .3s ease;will-change:transform}
 .rc-bar13119{transition:none}
+
+/* v1.3.125 Race Chart by Years */
+.ry-grid13125{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.ry-grid13125{grid-template-columns:1fr}}
+.ry-panel13125{min-width:0}
+.ry-head13125{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;margin-bottom:2px}
+.ry-row13125{height:18px;font-size:12px}
+.ry-years13125{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}

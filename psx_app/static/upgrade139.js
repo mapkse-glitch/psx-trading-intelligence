@@ -197,6 +197,7 @@ async function renderMarketView(container){
  if(m.tab==='tradePlan'){await renderTradePlan13108(container,ticket);return;}
  if(m.tab==='sectorCards'){await renderSectorCards13109(container,ticket);return;}
  if(m.tab==='raceChart'){await renderRaceChart13119(container,ticket);return;}
+ if(m.tab==='raceYears'){await renderRaceYears13125(container,ticket);return;}
  if(m.tab==='dailyVolumeIndex'){await renderDailyVolumeIndex1339(container,ticket);return;}
  if(m.tab==='sectorIntelligence'){await renderSectorIntelligence1336(container,ticket);return;}
  if(m.tab==='highLow'){await renderAnalytics1335(container,'high',ticket);return;}
