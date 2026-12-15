@@ -53,14 +53,27 @@ class RaceChart13119:
             # Membership
             members = {}
             sectors = []
+            # Muhammad, 15 Dec 2026: KSE All Share and Sector-wise use
+            # the FULL company list, never the selected-companies list.
+            # Full list preference matches Heat Map: sector-wise list,
+            # then COMP_LIST.
+            sel = None
             try:
-                sel = reference_name(c)
+                names = [r[0] for r in c.execute(
+                    "SELECT DISTINCT list_name FROM company_reference")]
+                def _rank(n):
+                    k = "".join(ch for ch in n.lower() if ch.isalnum())
+                    return (0 if "sectorwise" in k else
+                            1 if k == "complist" else 2, n)
+                full = [n for n in names if _rank(n)[0] < 2]
+                sel = min(full, key=_rank) if full else reference_name(c)
             except Exception:
                 sel = None
             if sel:
                 sectors = [r[0] for r in c.execute(
                     "SELECT DISTINCT sector FROM company_reference "
-                    "WHERE list_name=? ORDER BY sector", (sel,))]
+                    "WHERE list_name=? AND sector IS NOT NULL "
+                    "AND TRIM(sector)<>'' ORDER BY sector", (sel,))]
             list_name = {"kse100": "KSE100", "kse30": "KSE30"}.get(universe)
             if list_name:
                 rows = c.execute(
