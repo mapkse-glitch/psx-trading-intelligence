@@ -1855,3 +1855,16 @@ body{font-size:15px;line-height:1.5}
 .sc-period-btn13110:first-child{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);padding-left:18px}
 .sc-period-btn13110:hover{background:rgba(139,92,246,.38);color:var(--text-main)}
 .sc-period-btn13110.active{background:linear-gradient(180deg,#6d28d9,#5b21b6);color:#fff;box-shadow:none;transform:none}
+
+/* v1.3.119 Race Chart */
+.rc-bars13119{display:flex;flex-direction:column;gap:6px;margin:14px 0 8px}
+.rc-row13119{display:flex;align-items:center;gap:10px}
+.rc-rank13119{width:26px;text-align:right;opacity:.65;font-size:13px}
+.rc-sym13119{width:92px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-track13119{flex:1;height:24px;border-radius:6px;background:rgba(127,127,127,.14);overflow:hidden}
+.rc-bar13119{display:block;height:100%;border-radius:6px;transition:width .42s ease}
+.rc-val13119{width:96px;font-weight:700;white-space:nowrap}
+.rc-lead13119{font-weight:700;margin-top:10px}
+.rc-scrub13119{width:100%}
+.rc-note13119{opacity:.7;font-size:13px}
+@media (max-width:650px){.rc-sym13119{width:64px}.rc-val13119{width:78px;font-size:13px}.rc-rank13119{width:20px}}
