@@ -1889,3 +1889,14 @@ body{font-size:15px;line-height:1.5}
 .ry-row13125 .rc-sym13119{width:62px;font-size:12px;flex:none}
 .ry-row13125 .rc-track13119{min-width:0;height:16px}
 .ry-row13125 .rc-val13119{width:74px;font-size:12px;flex:none;text-align:right}
+
+/* v1.3.127 Race Chart by Years yellow dividers (dashboard yellow #f7ce45, 2px) */
+.ry-grid13125{gap:0}
+.ry-panel13125{padding:10px 12px}
+.ry-panel13125:nth-child(odd){border-right:2px solid #f7ce45}
+.ry-panel13125:nth-child(-n+2){border-bottom:2px solid #f7ce45}
+@media (max-width:900px){
+ .ry-panel13125:nth-child(odd){border-right:none}
+ .ry-panel13125{border-bottom:2px solid #f7ce45}
+ .ry-panel13125:last-child{border-bottom:none}
+}
