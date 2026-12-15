@@ -114,7 +114,7 @@ ${[10,15,20].map(v=>`<option value="${v}" ${raceChart13119.top===v?'selected':''
 </select></label>
 <button type="button" id="rcPlay13119" onclick="rcPlay13119()">▶ Play</button>
 <button type="button" onclick="rcRestart13119()">↺ Restart</button>
-<label>Speed <select onchange="rcSpeed13119(this)">${[0.5,1,2,4].map(v=>`<option value="${v}" ${raceChart13119.speed===v?'selected':''}>${v}×</option>`).join('')}</select></label>
+<label>Speed <select onchange="rcSpeed13119(this)">${[0.25,0.5,1,2,4].map(v=>`<option value="${v}" ${raceChart13119.speed===v?'selected':''}>${v}×</option>`).join('')}</select></label>
 </div>
 <div class="rc-lead13119" id="rcLead13119"></div>
 <div id="rcBars13119" class="rc-bars13119"></div>
