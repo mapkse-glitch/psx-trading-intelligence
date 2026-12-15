@@ -79,12 +79,12 @@ def test_symbol_cards_more_concise_fonts_unchanged():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.127"') == 6
+    assert main.count('"1.3.128"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.127' in html
-    assert 'Trading workspace · v1.3.127' in html
+    assert 'psx-build-version" content="1.3.128' in html
+    assert 'Trading workspace · v1.3.128' in html
     assert '<script src="/quickView1343.js?v=1.3.105"></script>' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.127" />' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.128" />' in html
     # Unchanged files keep their pins.
     assert '<script src="/app.js?v=1.3.109"></script>' in html
     assert '<script src="/brokerStatement1382.js?v=1.3.119"></script>' in html
@@ -95,7 +95,7 @@ def test_futures_cards_only_when_traded_latest_date():
     assert "if latest['trade_date'] != market_date:" in src
     assert "float(latest['volume']) <= 0" in src
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
-    assert "'psx_app.services.quick_view1343.QuickView.report': '1.3.116'" in cache
+    assert "'psx_app.services.quick_view1343.QuickView.report': '1.3.128'" in cache
 
 
 def test_rsi_nature_heading_above_zone():
