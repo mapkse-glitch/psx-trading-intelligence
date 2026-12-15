@@ -18,11 +18,11 @@ def test_trade_plan_shape():
     assert tabs.index("'signals'") < tabs.index("'tradePlan'") < tabs.index("'dailySummary'")
     index = (STATIC / 'index.html').read_text()
     assert '/tradePlan13108.js?v=1.3.108' in index
-    assert 'psx-build-version" content="1.3.127' in index
+    assert 'psx-build-version" content="1.3.128' in index
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.127"') == 6
+    assert main.count('"1.3.128"') == 6
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
-    assert "'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.116'" in cache
+    assert "'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.128'" in cache
 
 
 def test_pivots_and_actions():

@@ -11,7 +11,7 @@ def test_race_chart_wiring():
     html = open("psx_app/static/index.html").read()
     assert '/raceChart13119.js?v=1.3.125' in html
     cache = open("psx_app/services/result_cache.py").read()
-    assert "'psx_app.services.racechart13119.RaceChart13119.report': '1.3.124'" in cache
+    assert "'psx_app.services.racechart13119.RaceChart13119.report': '1.3.128'" in cache
 
 
 def test_race_chart_universes_and_split_adjust():
