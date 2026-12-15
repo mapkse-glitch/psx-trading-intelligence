@@ -55,13 +55,13 @@ async function renderRaceChart13119(container,ticket){
   if(!current())return;
   const r=raceChart13119.report;
   if(r.sector)raceChart13119.sector=r.sector;
-  const uniLabel={kse100:'KSE-100 Index',all:'KSE All Share',kse30:'KSE-30 Index',sector:'Sector-wise'}[raceChart13119.universe];
-  html+=`<section class="card"><div class="card-header"><h3>Race Chart - ${h(uniLabel)}${raceChart13119.universe==='sector'&&r.sector?' - '+h(r.sector):''}</h3><span id="rcDate13119"></span></div>
+  const uniLabel={kse100:'KSE-100 Index',all:'KSE All Share',kse30:'KSE-30 Index',sector:'Sector-wise'}[r.universe||raceChart13119.universe];
+  html+=`<section class="card"><div class="card-header"><h3>Race Chart - ${h(uniLabel)}${r.universe==='sector'&&r.sector?' - '+h(r.sector):''}</h3><span id="rcDate13119"></span></div>
 <div class="pos-filters13106">
 <label>Universe <select id="rcUniverse13119" onchange="rcFilter13119()">
 ${[['kse100','KSE-100 Index'],['all','KSE All Share'],['kse30','KSE-30 Index'],['sector','Sector-wise']].map(([v,l])=>`<option value="${v}" ${raceChart13119.universe===v?'selected':''}>${l}</option>`).join('')}
 </select></label>
-${raceChart13119.universe==='sector'?`<label>Sector <select id="rcSector13119" onchange="rcFilter13119()">${(r.sectors||[]).map(s=>`<option value="${h(s)}" ${s===r.sector?'selected':''}>${h(s)}</option>`).join('')}</select></label>`:''}
+<label>Sector <select id="rcSector13119" onchange="rcFilter13119()" ${raceChart13119.universe==='sector'?'':'disabled'}>${(r.sectors||[]).map(s=>`<option value="${h(s)}" ${s===(r.sector||raceChart13119.sector)?'selected':''}>${h(s)}</option>`).join('')}</select></label>
 <label>Years <select id="rcYears13119" onchange="rcFilter13119()">
 ${[[1,'1 Year'],[2,'2 Years'],[3,'3 Years'],[5,'5 Years'],[10,'10 Years'],[0,'All (from 2016)']].map(([v,l])=>`<option value="${v}" ${raceChart13119.years===v?'selected':''}>${l}</option>`).join('')}
 </select></label>
