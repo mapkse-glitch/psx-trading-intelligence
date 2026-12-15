@@ -71,7 +71,7 @@ class RaceChart13119:
                         "SELECT symbol, company, sector FROM company_reference "
                         "WHERE list_name=?", (sel,)).fetchall()
             elif sel:
-                if universe == "sector" and sector:
+                if universe == "sector" and sector and sector != "__ALL__":
                     rows = c.execute(
                         "SELECT symbol, company, sector FROM company_reference "
                         "WHERE list_name=? AND sector=?", (sel, sector)).fetchall()
@@ -83,10 +83,11 @@ class RaceChart13119:
                 rows = []
             for r in rows:
                 members[r[0]] = {"company": r[1], "sector": r[2]}
-            if universe == "sector" and not sector and sectors:
-                sector = sectors[0]
+            if universe == "sector" and sector and sector != "__ALL__":
                 members = {s: v for s, v in members.items()
                            if v["sector"] == sector}
+            if universe == "sector" and not sector:
+                sector = "__ALL__"
             if not members:
                 return {"status": "NO_REFERENCE", "frames": [],
                         "symbols": {}, "sectors": sectors,
