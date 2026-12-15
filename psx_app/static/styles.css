@@ -1881,3 +1881,11 @@ body{font-size:15px;line-height:1.5}
 .ry-head13125{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;margin-bottom:2px}
 .ry-row13125{height:18px;font-size:12px}
 .ry-years13125{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+
+/* v1.3.126 Race Chart by Years panel fit (Muhammad: bars overlapping outside) */
+.ry-panel13125{overflow:hidden}
+.ry-row13125{gap:6px}
+.ry-row13125 .rc-rank13119{width:18px;font-size:11px;flex:none}
+.ry-row13125 .rc-sym13119{width:62px;font-size:12px;flex:none}
+.ry-row13125 .rc-track13119{min-width:0;height:16px}
+.ry-row13125 .rc-val13119{width:74px;font-size:12px;flex:none;text-align:right}
