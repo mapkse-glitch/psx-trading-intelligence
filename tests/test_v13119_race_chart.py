@@ -9,7 +9,7 @@ def test_race_chart_wiring():
     routes = open("psx_app/upgrade_routes.py").read()
     assert "/market/race-chart" in routes
     html = open("psx_app/static/index.html").read()
-    assert '/raceChart13119.js?v=1.3.121' in html
+    assert '/raceChart13119.js?v=1.3.122' in html
     cache = open("psx_app/services/result_cache.py").read()
     assert "'psx_app.services.racechart13119.RaceChart13119.report': '1.3.121'" in cache
 
