@@ -1900,3 +1900,8 @@ body{font-size:15px;line-height:1.5}
  .ry-panel13125{border-bottom:2px solid #f7ce45}
  .ry-panel13125:last-child{border-bottom:none}
 }
+
+/* v1.3.129 Symbol Insights labels/dates bolder and bigger (Muhammad, 16 Dec 2026) */
+.insight-metric1328>span{font-size:14px;font-weight:700;color:var(--text-primary,inherit)}
+.insight-metric1328 small{font-size:13.5px;font-weight:700}
+.insight-latest1328 .card-header h3,.insight-window1328 .card-header h3,.insight-compare-card1328 .card-header h3{font-size:17px;font-weight:800}
