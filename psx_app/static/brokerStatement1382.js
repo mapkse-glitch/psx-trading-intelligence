@@ -99,7 +99,7 @@ function brokerStmtHDiffClass1382(cur,prev){
 // - DFC DEMAND debit, signed in the broker's convention (Dr positive,
 // Cr negative). Credit shows green, debit red, as before.
 function brokerStmtDfcDemand1382(rec){
- return ((rec&&rec.next_day)||[]).filter(v=>/DFC\s*DEMAN?D/i.test(v.narration||''))  // v1.3.117: Sherman printed 'DFC DEMAD' on 14 Dec 2026
+ return ((rec&&rec.next_day)||[]).filter(v=>/(?:DFC|UIN)\s*DEMAN?D/i.test(v.narration||''))  // Sherman printed 'DFC DEMAD' 14 Dec 2026 and renamed it 'UIN DEMAND' from 16 Dec 2026 (Muhammad approved matcher fix)
    .reduce((sum,v)=>sum+(v.credit||0)-(v.debit||0),0);
 }
 function brokerStmtActualLedger1382(rec){
