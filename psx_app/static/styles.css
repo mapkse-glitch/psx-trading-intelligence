@@ -1905,3 +1905,23 @@ body{font-size:15px;line-height:1.5}
 .insight-metric1328>span{font-size:14px;font-weight:700;color:var(--text-primary,inherit)}
 .insight-metric1328 small{font-size:13.5px;font-weight:700}
 .insight-latest1328 .card-header h3,.insight-window1328 .card-header h3,.insight-compare-card1328 .card-header h3{font-size:17px;font-weight:800}
+
+/* v1.3.130 dashboard-wide metric labels/dates same size as Symbol Insights (Muhammad, 16 Dec 2026): headings 14px bold, dates/sublabels 13.5px bold; everything else as-is */
+.kpi-label{font-size:14px;font-weight:700}
+.wrap-kpi1399 .kpi-label{font-size:15px}
+.kpi-sub{font-size:13.5px;font-weight:700}
+.small-metric1321>span{font-size:14px;font-weight:700;color:var(--text-primary,inherit)}
+.small-metric1321>small{font-size:13.5px;font-weight:700}
+.price-range1317 h3{font-size:14px;font-weight:700}
+.price-range1317>div span{font-size:14px;font-weight:700;color:var(--text-primary,inherit)}
+.price-range1317 small{font-size:13.5px;font-weight:700}
+.extrema139 p{font-size:14px;font-weight:700}
+.extrema139 .extrema-date1312{font-size:13.5px;font-weight:700}
+.moving-close1320>span{font-size:14px;font-weight:700;color:var(--text-primary,inherit)}
+.latest-unit1323{font-size:13.5px;font-weight:700}
+.last-contract-date1324{font-size:13.5px;font-weight:700}
+.performance-index1325>small{font-size:13.5px;font-weight:700}
+.si-metric1336 span{font-size:14px;font-weight:700;color:var(--text-primary,inherit)}
+.si-metric1336 small{font-size:13.5px;font-weight:700}
+.compare-stat1333 h4{font-size:14px;font-weight:700}
+.compare-stat1333 p{font-size:13.5px;font-weight:700}
