@@ -86,8 +86,20 @@ class From52WeekHigh13132:
                 if _good(close):
                     latest[sym] = (dt, close)
 
+            # Rights entitlements (BAPLR1, ZALR, PINLR...) expire
+            # towards zero by design and are not companies; drop
+            # a symbol ending R/R1/R2 when its base share is listed.
+            member_set = set(members)
+            def _is_right(sym):
+                for suf in ("R1", "R2", "R3", "R"):
+                    if sym.endswith(suf) and sym[:-len(suf)] in member_set:
+                        return True
+                return False
+
             rows = []
             for sym, (hi, hi_date) in high.items():
+                if _is_right(sym):
+                    continue
                 cur = latest.get(sym)
                 if not cur or cur[0] < fresh_from:
                     continue
