@@ -117,8 +117,19 @@ class From52WeekHigh13132:
                     "last_date": cur[0],
                 })
             rows.sort(key=lambda r: (-r["decline_pct"], r["symbol"]))
+            # Muhammad, 16 Dec 2026: second table beside the first
+            # with KSE-100 index items only, same columns.
+            kse100 = {r[0] for r in c.execute(
+                "SELECT DISTINCT symbol FROM company_reference "
+                "WHERE list_name='KSE100'")}
+            rows_kse100 = [dict(r) for r in rows
+                           if r["symbol"] in kse100][:top]
+            for i, r in enumerate(rows_kse100, 1):
+                r["rank"] = i
             rows = rows[:top]
             for i, r in enumerate(rows, 1):
                 r["rank"] = i
             return {"status": "OK", "as_of": as_of, "from": start,
-                    "universe_count": len(members), "rows": rows}
+                    "universe_count": len(members),
+                    "kse100_count": len(kse100), "rows": rows,
+                    "rows_kse100": rows_kse100}
