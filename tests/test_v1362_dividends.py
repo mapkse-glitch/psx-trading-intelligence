@@ -35,7 +35,7 @@ def _merged_baked():
 def test_data_file_matches_merged_json():
     rows = _load_data_file()
     merged = _merged_baked()
-    assert len(rows) == len(merged) == 1412
+    assert len(rows) == len(merged) == 1413
     # Same events as the two baked sources (by symbol + ex-date), newest first.
     assert [(r["symbol"], r["ex_date"]) for r in rows] == [
         (r["symbol"], r["ex_date"])
@@ -72,7 +72,7 @@ def test_rows_newest_first_all_official_and_valid():
     # 2026: 353.
     from collections import Counter
     assert dict(Counter(r["ex_date"][:4] for r in rows)) == {
-        "2021": 5, "2022": 350, "2023": 319, "2024": 354, "2025": 31, "2026": 353}
+        "2021": 5, "2022": 350, "2023": 319, "2024": 354, "2025": 31, "2026": 353, "2027": 1}
     for r in rows:
         assert r["symbol"] and r["company"] and r["source"] and r["note"], r
         assert r["type"] in ("Final", "Interim"), r
@@ -224,8 +224,8 @@ def test_upcoming_rule_is_date_aware():
     def upcoming(today):
         return {(r["symbol"], r["ex_date"]) for r in rows if r["ex_date"] > today}
 
-    # All 1,412 events are in the past: none is upcoming on 30 Nov 2026.
-    assert upcoming("2026-11-30") == set()
+    # MRNS Final (announced 16 Dec 2026, ex 18 Jan 2027) is upcoming.
+    assert upcoming("2026-12-16") == {("MRNS", "2027-01-18")}
     # Before the latest ex-date it would have been upcoming.
     assert ("SNGP", "2026-11-19") in upcoming("2026-11-18")
 
@@ -277,12 +277,12 @@ def test_tab_wired_into_records_and_index():
     assert "renderDividends1339(container)" in records
     assert "s.tab==='financials'" in records
     html = (STATIC / "index.html").read_text()
-    assert '<script src="/dividendsData1339.js?v=1.3.74"></script>' in html
+    assert '<script src="/dividendsData1339.js?v=1.3.136"></script>' in html
     # dividends1339.js and records1339.js changed in v1.3.76 (the
     # dividend-history tab was replaced), so their pins move to 1.3.76.
     assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
     assert '<script src="/records1339.js?v=1.3.76"></script>' in html
-    assert "dividendsData1339.js?v=1.3.74" in html
+    assert "dividendsData1339.js?v=1.3.136" in html
     # The new scripts load before records1339.js, like the splits files do.
     assert html.index("dividends1339.js") < html.index("records1339.js")
     assert html.index("dividendsData1339.js") < html.index("dividends1339.js")
@@ -290,7 +290,7 @@ def test_tab_wired_into_records_and_index():
     # in this round — pins move only for files changed in the round).
     assert '<script src="/app.js?v=1.3.109"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.135"') == 6
+    assert main.count('"1.3.136"') == 6
     assert '"1.3.88"' not in main
 
 
@@ -322,8 +322,8 @@ def _run_renderer(tmp_path):
 
 def test_renderer_output(tmp_path):
     out = _run_renderer(tmp_path)
-    assert "1,412 dividends · 1,412 Official" in out["out1"]
-    assert "Page 1 of 29 · 1,412 matching dividends" in out["out1"]
+    assert "1,413 dividends · 1,413 Official" in out["out1"]
+    assert "Page 1 of 29 · 1,413 matching dividends" in out["out1"]
     # SNGP row: DPS 3.00, price before 94.75, price after 91.41 (traded close,
     # not the 91.75 reference price), yield 3.17%.
     assert "94.75" in out["outSngp"] and "91.41" in out["outSngp"]

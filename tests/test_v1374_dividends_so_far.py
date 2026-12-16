@@ -130,17 +130,17 @@ def test_so_far_null_handling():
         (2.1045, 2.1045), (2.7322, 4.8367)]
 
 
-def test_build_script_outputs_1412_with_new_fields(tmp_path):
+def test_build_script_outputs_1413_with_new_fields(tmp_path):
     proc = subprocess.run(
         ["/tmp/psx-venv/bin/python", str(DIV_DIR / "build_dividends_full.py")],
         capture_output=True, text=True, timeout=120)
     assert proc.returncode == 0, proc.stderr
-    assert "1412 rows" in proc.stdout
+    assert "1413 rows" in proc.stdout
     rows = _load_data_file()
-    assert len(rows) == 1412
+    assert len(rows) == 1413
     for r in rows:
         assert "dps_so_far" in r and "yield_so_far_pct" in r, r
-    assert sum(1 for r in rows if r["dps_so_far"] is not None) == 1406
+    assert sum(1 for r in rows if r["dps_so_far"] is not None) == 1407
     header = (STATIC / "dividendsData1339.js").read_text().splitlines()[:12]
     assert any("dps_so_far" in line for line in header)
     assert any("yield_so_far_pct" in line for line in header)
@@ -151,8 +151,8 @@ def test_three_year_window_counts():
     window = [r for r in rows if r["announcement_date"][:4] in ("2024", "2025", "2026")]
     # Announcement years (not ex-date years): 2024: 349, 2025: 37, 2026: 344.
     assert dict(Counter(r["announcement_date"][:4] for r in window)) == {
-        "2024": 349, "2025": 37, "2026": 344}
-    assert len(window) == 730
+        "2024": 349, "2025": 37, "2026": 345}
+    assert len(window) == 731
     companies = sorted({r["symbol"] for r in window})
     assert len(companies) == 261
     assert companies[0] == "AABS"
@@ -171,16 +171,16 @@ def test_three_year_window_counts():
 
 def test_version_bump_1374():
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.135"') == 6
+    assert main.count('"1.3.136"') == 6
     assert '"1.3.74"' not in main
     html = (STATIC / "index.html").read_text()
-    assert 'psx-build-version" content="1.3.135' in html
-    assert "Trading workspace · v1.3.135" in html
+    assert 'psx-build-version" content="1.3.136' in html
+    assert "Trading workspace · v1.3.136" in html
     assert '<script src="/app.js?v=1.3.109"></script>' in html
     # dividendsData1339.js is unchanged (1.3.74); records1339.js changed in
     # v1.3.76 (the dividend-history tab was replaced); dividends1339.js
     # changed again in v1.3.79 (the Financials intro paragraph was removed).
-    assert '<script src="/dividendsData1339.js?v=1.3.74"></script>' in html
+    assert '<script src="/dividendsData1339.js?v=1.3.136"></script>' in html
     assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
     assert '<script src="/records1339.js?v=1.3.76"></script>' in html
 
