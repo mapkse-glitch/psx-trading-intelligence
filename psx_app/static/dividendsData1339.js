@@ -1,18 +1,20 @@
-// PSX cash dividends, announced Dec 2021 - 11 Nov 2026 (1412 entries, newest first by ex-date).
+// PSX cash dividends, announced Dec 2021 - 16 Dec 2026 (1413 entries, newest first by ex-date).
 // Generated from dividends_baked.json + dividends_baked_continuation.json — do not hand-edit; regenerate from the verified JSONs.
 // Status: "Official" = confirmed from a PSX announcement sheet.
 // DPS is the dividend per share as announced (not split-adjusted). Price Before Ex is the close
 // on the last stored dashboard session before the ex-date; Price After Ex is the close on the
 // ex-date (last stored session on/before it if the ex-date has no bar). Yield is DPS / Price
 // Before Ex. Prices are null where the company has no usable recent price data. Coverage is the
-// last 5 years (Dec 2021 - Nov 2026) except announcements Jan-Oct 2025, announcements 12-30 Nov
-// 2026, and events from 3 unread PSX Announcement Sheets (2024-12-09, 2024-12-17, 17 Mar 2022).
+// last 5 years (Dec 2021 - Dec 2026) except announcements Jan-Oct 2025, announcements 12-30 Nov
+// 2026, the still-unpublished 11 and 15 Dec 2026 sheets, and events from 3 unread PSX
+// Announcement Sheets (2024-12-09, 2024-12-17, 17 Mar 2022).
 // dps_so_far is the running DPS announced so far in the same (symbol, financial year), ordered by
 // announcement_date then ex-date; a Final row is the whole year's total. yield_so_far_pct is
 // dps_so_far / Price Before Ex, rounded to 2 dp. Both are null where fy_ended is null (6 rows),
 // and yield_so_far_pct is null where Price Before Ex is null.
 // One row (ASLCPS, announced Oct 2022) is excluded: no ex-date could be established anywhere.
 const DIVIDENDS_1339=[
+{"symbol":"MRNS","company":"Mehran Sugar Mills Limited","type":"Final","fy_ended":"2026-09-30","announcement_date":"2026-12-16","ex_date":"2027-01-18","dps":2.0,"cash_pct":20.0,"face_value":10,"price_before_ex":null,"price_before_ex_date":null,"price_after_ex":null,"price_after_ex_date":null,"announcement_close":60.84,"announcement_close_date":"2026-12-16","yield_pct":null,"dps_so_far":3.5,"yield_so_far_pct":null,"source":"PSX Announcement Sheet, 2026-12-16","status":"Official","note":"book closure 19 Jan – 25 Jan 2027; AGM 25 Jan 2027; full year to 30 Sep 2026; sheet Ex-Price Date 18 Jan 2027; Ex-date provisional — to be price-verified after the ex-date; no price yet — ex-date in future"},
 {"symbol":"SNGP","company":"Sui Northern Gas Pipelines Limited","type":"Final","fy_ended":"2026-06-30","announcement_date":"2026-11-06","ex_date":"2026-11-19","dps":3.0,"cash_pct":30.0,"face_value":10,"price_before_ex":94.75,"price_before_ex_date":"2026-11-18","price_after_ex":91.41,"price_after_ex_date":"2026-11-19","announcement_close":91.96,"announcement_close_date":"2026-11-06","yield_pct":3.17,"dps_so_far":3.0,"yield_so_far_pct":3.17,"source":"PSX Announcement Sheet, 2026-11-06","status":"Official","note":"book closure 20 Nov – 27 Nov 2026; full year to 30 Jun 2026; AGM 27 Nov 2026; ex-date computed: last trading day before book closure"},
 {"symbol":"THCCL","company":"Thatta Cement Company Limited","type":"Final","fy_ended":"2026-06-30","announcement_date":"2026-11-06","ex_date":"2026-11-18","dps":0.5,"cash_pct":25.0,"face_value":2,"price_before_ex":74.38,"price_before_ex_date":"2026-11-17","price_after_ex":72.79,"price_after_ex_date":"2026-11-18","announcement_close":71.43,"announcement_close_date":"2026-11-06","yield_pct":0.67,"dps_so_far":0.5,"yield_so_far_pct":0.67,"source":"PSX Announcement Sheet, 2026-11-06","status":"Official","note":"book closure 19 Nov – 27 Nov 2026; full year to 30 Jun 2026; AGM 27 Nov 2026; feed Rs implies face value Rs 2 — DPS to be corrected centrally; ex-date computed: last trading day before book closure"},
 {"symbol":"PPL","company":"Pakistan Petroleum Limited","type":"Interim","fy_ended":"2027-06-30","announcement_date":"2026-10-29","ex_date":"2026-11-11","dps":2.0,"cash_pct":20.0,"face_value":10,"price_before_ex":227.9,"price_before_ex_date":"2026-11-10","price_after_ex":225.35,"price_after_ex_date":"2026-11-11","announcement_close":215.52,"announcement_close_date":"2026-10-29","yield_pct":0.88,"dps_so_far":2.0,"yield_so_far_pct":0.88,"source":"PSX Announcement Sheet, 2026-10-29","status":"Official","note":"book closure 12 Nov – 16 Nov 2026; first interim; first quarter to 30 Sep 2026; ex-date computed: last trading day before book closure; ex-date computed — verify holiday"},
