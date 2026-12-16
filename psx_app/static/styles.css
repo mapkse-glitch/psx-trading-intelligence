@@ -1925,3 +1925,8 @@ body{font-size:15px;line-height:1.5}
 .si-metric1336 small{font-size:13.5px;font-weight:700}
 .compare-stat1333 h4{font-size:14px;font-weight:700}
 .compare-stat1333 p{font-size:13.5px;font-weight:700}
+
+/* v1.3.131 remaining small card labels/dates to same size (Muhammad, 16 Dec 2026) */
+.metric-caption{font-size:14px;font-weight:700;color:var(--text-primary,inherit)}
+.account-footer{font-size:13.5px;font-weight:700}
+.eyebrow{font-size:13.5px;font-weight:700}
