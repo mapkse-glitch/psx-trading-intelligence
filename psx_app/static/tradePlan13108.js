@@ -68,7 +68,7 @@ async function renderTradePlan13108(container,ticket){
   const counts={};
   (r.rows||[]).forEach(row=>{counts[row.action]=(counts[row.action]||0)+1;});
   html+=`<section class="card"><div class="card-header"><h3>Trade Plan — Next Day Levels</h3><span id="tpMeta13108">${h(fmtDate(r.as_of))} · ${fmtInt(r.rows.length)} symbols${tradePlan13108.sector?' · '+h(tradePlan13108.sector):''} · breadth thrust ${r.thrust_10==null?'Not available':fmtInt(r.thrust_10)}</span></div>
-<div class="pos-filters13106"><label>Search <input type="search" value="${h(tradePlan13108.search)}" placeholder="Symbol" oninput="tradePlanSearch13108(this)"></label>
+<div class="pos-filters13106 tp-filters13140"><label>Search <input type="search" value="${h(tradePlan13108.search)}" placeholder="Symbol" oninput="tradePlanSearch13108(this)"></label>
 <label>Sector <select onchange="tradePlanSector13108(this)">
 <option value="" ${!tradePlan13108.sector?'selected':''}>All Sectors</option>
 ${(r.sectors||[]).map(sec=>`<option value="${h(sec)}" ${tradePlan13108.sector===sec?'selected':''}>${h(sec)}</option>`).join('')}
