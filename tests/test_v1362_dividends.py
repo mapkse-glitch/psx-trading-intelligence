@@ -281,7 +281,7 @@ def test_tab_wired_into_records_and_index():
     # dividends1339.js and records1339.js changed in v1.3.76 (the
     # dividend-history tab was replaced), so their pins move to 1.3.76.
     assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
-    assert '<script src="/records1339.js?v=1.3.76"></script>' in html
+    assert '<script src="/records1339.js?v=1.3.141"></script>' in html
     assert "dividendsData1339.js?v=1.3.136" in html
     # The new scripts load before records1339.js, like the splits files do.
     assert html.index("dividends1339.js") < html.index("records1339.js")
@@ -290,7 +290,7 @@ def test_tab_wired_into_records_and_index():
     # in this round — pins move only for files changed in the round).
     assert '<script src="/app.js?v=1.3.109"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.140"') == 6
+    assert main.count('"1.3.141"') == 6
     assert '"1.3.88"' not in main
 
 

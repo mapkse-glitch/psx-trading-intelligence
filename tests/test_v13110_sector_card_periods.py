@@ -18,7 +18,7 @@ def test_period_buttons_and_flip():
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
     assert "SectorCards13109.report': '1.3.128'" in cache
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.140"') == 6
+    assert main.count('"1.3.141"') == 6
 
 
 def test_stale_symbols_hidden():
