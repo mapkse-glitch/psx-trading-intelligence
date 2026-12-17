@@ -26,7 +26,7 @@ def test_upcoming_only_logic():
     assert "dates[dates.length-1]<today" in js  # drops off when all dates pass
     assert 'Important Dates' in js
 def test_version():
-    assert read('psx_app/main.py').count('"1.3.143"') >= 6
+    assert read('psx_app/main.py').count('"1.3.144"') >= 6
 def test_held_flag_logic_synthetic():
     import subprocess
     js = read('psx_app/static/upcomingSchedule13142.js')
