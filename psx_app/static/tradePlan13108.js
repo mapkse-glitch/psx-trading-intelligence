@@ -4,9 +4,24 @@
    a transparent score over buildup, basis z, relative strength,
    volume climax and breadth regime. Data via
    /api/v139/market/trade-plan. */
-const tradePlan13108={report:null,search:'',filter:'ALL'};
+const tradePlan13108={report:null,search:'',filter:'ALL',sector:''};
 function tradePlanSearch13108(input){tradePlan13108.search=input.value.trim().toUpperCase();tradePlanRenderTable13108();}
 function tradePlanFilter13108(select){tradePlan13108.filter=select.value;tradePlanRenderTable13108();}
+async function tradePlanSector13108(select){
+ tradePlan13108.sector=select.value;
+ const host=document.getElementById('tpTable13108');
+ if(host)host.innerHTML='<p class="muted">Loading…</p>';
+ try{
+  tradePlan13108.report=await panelGet1322('/api/v139/market/trade-plan'+(tradePlan13108.sector?'?sector='+encodeURIComponent(tradePlan13108.sector):''));
+  const r=tradePlan13108.report;
+  const counts={};(r.rows||[]).forEach(row=>{counts[row.action]=(counts[row.action]||0)+1;});
+  const actionSel=document.getElementById('tpAction13108');
+  if(actionSel){actionSel.innerHTML=`<option value="ALL">All (${fmtInt(r.rows.length)})</option>`+['BUY','SHORT SELL','BUY ON DIP','SELL ON RISE','HOLD'].map(a=>`<option value="${a}">${a} (${fmtInt(counts[a]||0)})</option>`).join('');actionSel.value=tradePlan13108.filter;}
+  const meta=document.getElementById('tpMeta13108');
+  if(meta)meta.textContent=`${fmtDate(r.as_of)} · ${fmtInt(r.rows.length)} symbols${tradePlan13108.sector?' · '+tradePlan13108.sector:''} · breadth thrust ${r.thrust_10==null?'Not available':fmtInt(r.thrust_10)}`;
+  tradePlanRenderTable13108();
+ }catch(error){if(host)host.innerHTML=`<p>${h(error.message||'Could not load the trade plan.')}</p>`;}
+}
 function tpActionBadge13108(action){
  const cls=action==='BUY'?'badge-green':action==='SHORT SELL'?'badge-red':action==='BUY ON DIP'?'badge-green':action==='SELL ON RISE'?'badge-red':'badge-amber';
  return `<span class="badge ${cls}">${h(action)}</span>`;
@@ -42,7 +57,7 @@ async function renderTradePlan13108(container,ticket){
  const current=()=>currentViewRender(container,ticket)&&state.market.tab==='tradePlan';
  let html=marketTabs1321('tradePlan');
  try{
-  tradePlan13108.report=await panelGet1322('/api/v139/market/trade-plan');
+  tradePlan13108.report=await panelGet1322('/api/v139/market/trade-plan'+(tradePlan13108.sector?'?sector='+encodeURIComponent(tradePlan13108.sector):''));
   if(!current())return;
   const r=tradePlan13108.report;
   if(!r||r.status!=='OK'){
@@ -52,9 +67,13 @@ async function renderTradePlan13108(container,ticket){
   }
   const counts={};
   (r.rows||[]).forEach(row=>{counts[row.action]=(counts[row.action]||0)+1;});
-  html+=`<section class="card"><div class="card-header"><h3>Trade Plan — Next Day Levels</h3><span>${h(fmtDate(r.as_of))} · ${fmtInt(r.rows.length)} symbols · breadth thrust ${r.thrust_10==null?'Not available':fmtInt(r.thrust_10)}</span></div>
+  html+=`<section class="card"><div class="card-header"><h3>Trade Plan — Next Day Levels</h3><span id="tpMeta13108">${h(fmtDate(r.as_of))} · ${fmtInt(r.rows.length)} symbols${tradePlan13108.sector?' · '+h(tradePlan13108.sector):''} · breadth thrust ${r.thrust_10==null?'Not available':fmtInt(r.thrust_10)}</span></div>
 <div class="pos-filters13106"><label>Search <input type="search" value="${h(tradePlan13108.search)}" placeholder="Symbol" oninput="tradePlanSearch13108(this)"></label>
-<label>Action <select onchange="tradePlanFilter13108(this)">
+<label>Sector <select onchange="tradePlanSector13108(this)">
+<option value="" ${!tradePlan13108.sector?'selected':''}>All Sectors</option>
+${(r.sectors||[]).map(sec=>`<option value="${h(sec)}" ${tradePlan13108.sector===sec?'selected':''}>${h(sec)}</option>`).join('')}
+</select></label>
+<label>Action <select id="tpAction13108" onchange="tradePlanFilter13108(this)">
 <option value="ALL" ${tradePlan13108.filter==='ALL'?'selected':''}>All (${fmtInt(r.rows.length)})</option>
 ${['BUY','SHORT SELL','BUY ON DIP','SELL ON RISE','HOLD'].map(a=>`<option value="${a}" ${tradePlan13108.filter===a?'selected':''}>${a} (${fmtInt(counts[a]||0)})</option>`).join('')}
 </select></label></div>
