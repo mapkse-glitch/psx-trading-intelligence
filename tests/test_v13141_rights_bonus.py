@@ -20,7 +20,7 @@ def test_tab_wired_after_financials():
     assert rec.index("'financials'") < rec.index("'rightsbonus'") < rec.index("'finresults'")
     assert 'renderRightsBonus13141' in rec
     html = read('psx_app/static/index.html')
-    assert '<script src="/rightsBonusData13141.js?v=1.3.141"></script>' in html
-    assert '<script src="/rightsBonus13141.js?v=1.3.141"></script>' in html
+    assert '<script src="/rightsBonusData13141.js?v=1.3.142"></script>' in html
+    assert '<script src="/rightsBonus13141.js?v=1.3.142"></script>' in html
 def test_version():
-    assert read('psx_app/main.py').count('"1.3.141"') >= 6
+    assert read('psx_app/main.py').count('"1.3.142"') >= 6
