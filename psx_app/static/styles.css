@@ -1977,3 +1977,8 @@ body{font-size:15px;line-height:1.5}
 .up-past13142{opacity:.45}
 .up-note13142{margin:0;font-size:13px;opacity:.85}
 @media (max-width:700px){.up-grid13142{grid-template-columns:1fr}}
+
+/* v1.3.143: held-symbol flag on Upcoming Schedule cards. */
+.up-card13142.up-held13143{border:2px solid #03D815}
+.up-held-row13143{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.up-held-badge13143{background:#03D815;color:#04150a;font-weight:700}

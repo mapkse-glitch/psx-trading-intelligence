@@ -3,7 +3,26 @@
    sample card he sent. Only upcoming events — an event drops off
    automatically once all its dates pass. Reads the existing
    Financials and Rights & Bonus datasets; no separate data file. */
-const upcomingSchedule13142={type:'ALL'};
+const upcomingSchedule13142={type:'ALL',held:null,heldLoading:false};
+/* Held-symbol flag (v1.3.143, Muhammad 17 Dec 2026): holdings are
+   fetched LIVE from /api/broker-statements at render time (latest
+   statement date, CDC holdings) — never baked or hardcoded. If the
+   fetch fails, cards render normally without flags. */
+function upcomingHeld13143(data){
+ const held={};
+ ['91404','91269'].forEach(account=>{
+  const dates=data&&data[account]&&data[account].dates;
+  const latest=Array.isArray(dates)&&dates.length?dates[dates.length-1]:null;
+  ((latest&&latest.holdings)||[]).forEach(hd=>{
+   if(hd&&hd.s&&hd.q>0)(held[hd.s]=held[hd.s]||[]).push({account,q:hd.q});
+  });
+ });
+ return held;
+}
+function upcomingHeldBadges13143(e,held){
+ const list=(held&&held[e.symbol])||[];
+ return list.map(x=>`<span class="badge up-held-badge13143">Held in ${h(x.account)} — ${fmtInt(x.q)} shares</span>`).join('');
+}
 function upcomingSet13142(value){upcomingSchedule13142.type=value;renderUpcomingSchedule13142(document.getElementById('viewContainer'));}
 function upcomingDates13142(r){
  const dates=[];
@@ -40,15 +59,16 @@ function upcomingEvents13142(today){
  });
  return events.sort((a,b)=>String(a.sort).localeCompare(String(b.sort))||String(a.symbol).localeCompare(String(b.symbol)));
 }
-function upcomingCard13142(e,today){
+function upcomingCard13142(e,today,held){
  const badgeCls=e.kind==='Rights'?'badge-amber':e.kind==='Bonus'?'badge-green':'badge-green';
  const dateRows=e.dates.map(([label,v])=>{
   const shown=!v?'Not available':(/^\d{4}-\d{2}-\d{2}$/.test(String(v))?fmtDate(v):String(v).replace(/\d{4}-\d{2}-\d{2}/g,d=>fmtDate(d)));
   const past=v&&/^\d{4}-\d{2}-\d{2}$/.test(String(v))&&String(v)<today;
   return `<div class="up-date13142${past?' up-past13142':''}"><span>${h(label)}</span><b>${h(shown)}</b></div>`;
  }).join('');
- return `<article class="up-card13142">
-  <div class="up-head13142"><div><h4>${h(e.headline)}</h4><small>${h(e.company||'')}</small></div><span class="badge ${badgeCls}">${h(e.kind)}</span></div>
+ const heldBadges=upcomingHeldBadges13143(e,held);
+ return `<article class="up-card13142${heldBadges?' up-held13143':''}">
+  <div class="up-head13142"><div><h4>${h(e.headline)}</h4><small>${h(e.company||'')}</small>${heldBadges?`<div class="up-held-row13143">${heldBadges}</div>`:''}</div><span class="badge ${badgeCls}">${h(e.kind)}</span></div>
   <div class="up-boxes13142">${e.boxes.map(([label,v])=>`<div class="up-box13142"><small>${h(label)}</small><b>${h(v)}</b></div>`).join('')}</div>
   <div class="up-dates13142"><h5>Important Dates</h5>${dateRows}</div>
   ${e.note?`<p class="up-note13142">${h(e.note)}</p>`:''}
@@ -60,7 +80,14 @@ function renderUpcomingSchedule13142(container){
  const rows=all.filter(e=>s.type==='ALL'||e.kind===s.type);
  container.innerHTML=recordsTabs1339()+`<section class="card"><div class="card-header"><h3>Upcoming Schedule</h3><span>${fmtInt(all.length)} upcoming ${plural1339(all.length,'event')} · cash dividends, bonus &amp; rights</span></div>
 <div class="si-search1336 records-filters1379"><label>Type <select aria-label="Filter by type" onchange="upcomingSet13142(this.value)">${['ALL','Cash Dividend','Bonus','Rights'].map(t=>`<option value="${t}" ${s.type===t?'selected':''}>${t==='ALL'?'All':t}</option>`).join('')}</select></label></div>
-${rows.length?`<div class="up-grid13142">${rows.map(e=>upcomingCard13142(e,today)).join('')}</div>`:'<p class="muted">No upcoming events.</p>'}
+${rows.length?`<div class="up-grid13142">${rows.map(e=>upcomingCard13142(e,today,s.held)).join('')}</div>`:'<p class="muted">No upcoming events.</p>'}
 <p class="panels-note1321">Only upcoming cash dividends, bonus issues and rights issues, soonest first; an event leaves this tab automatically once all its dates pass. From the Financials and Rights &amp; Bonus Issues datasets (PSX Announcement Sheets and company filings). Missing details show Not available.</p></section>`;
  enhanceWorkspace();
+ if(!s.held&&!s.heldLoading&&typeof panelGet1322==='function'){
+  s.heldLoading=true;
+  panelGet1322('/api/broker-statements').then(data=>{
+   s.held=upcomingHeld13143(data);s.heldLoading=false;
+   if(container.isConnected&&container.querySelector('.up-grid13142'))renderUpcomingSchedule13142(container);
+  }).catch(()=>{s.held={};s.heldLoading=false;});
+ }
 }
