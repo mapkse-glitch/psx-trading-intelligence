@@ -1982,3 +1982,9 @@ body{font-size:15px;line-height:1.5}
 .up-card13142.up-held13143{border:2px solid #03D815}
 .up-held-row13143{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .up-held-badge13143{background:#03D815;color:#04150a;font-weight:700}
+
+/* v1.3.144: held-symbol badge on Trade Plan rows. */
+.tp-held-badges13144{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tp-held-badge13144{background:#03D815;color:#04150a;font-weight:700;white-space:nowrap}
+tr.tp-held-row13144 td{background:rgba(3,216,21,.07)}
+tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
