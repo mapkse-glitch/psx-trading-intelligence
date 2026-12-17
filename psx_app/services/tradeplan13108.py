@@ -30,6 +30,7 @@ from the dashboard's own data, not a guarantee of tomorrow's move.
 import math
 
 from psx_app.database.schema import get_connection
+from psx_app.services.market_panels import reference_name
 from psx_app.services.positioning13106 import Positioning13106
 from psx_app.services.result_cache import persisted_result
 from psx_app.services.signals13107 import Signals13107
@@ -101,7 +102,7 @@ class TradePlan13108:
         self.db_path = db_path
 
     @persisted_result
-    def report(self):
+    def report(self, sector=None):
         positioning = Positioning13106(self.db_path).report()
         signals = Signals13107(self.db_path).report()
         if positioning.get("status") != "OK":
@@ -121,11 +122,54 @@ class TradePlan13108:
             rows.setdefault(symbol, {"symbol": symbol, "buildup": None,
                                      "basis_z": None, "contract": None})
         out = []
+        sectors = []
         with get_connection(self.db_path) as c:
+            # Muhammad, 17 Dec 2026: sector filter beside Search/Action.
+            # Selecting a sector shows ALL symbols of that sector (full
+            # company list, never selected-companies), each with plan
+            # levels from its latest session; default view unchanged.
+            sel = None
+            try:
+                names = [r[0] for r in c.execute(
+                    "SELECT DISTINCT list_name FROM company_reference")]
+                def _rank(n):
+                    k = "".join(ch for ch in n.lower() if ch.isalnum())
+                    return (0 if "sectorwise" in k else
+                            1 if k == "complist" else 2, n)
+                full = [n for n in names if _rank(n)[0] < 2]
+                sel = min(full, key=_rank) if full else reference_name(c)
+            except Exception:
+                sel = None
+            sector_of = {}
+            if sel:
+                sectors = [r[0] for r in c.execute(
+                    "SELECT DISTINCT sector FROM company_reference "
+                    "WHERE list_name=? AND sector IS NOT NULL "
+                    "AND TRIM(sector)<>'' ORDER BY sector", (sel,))]
+                sector_of = {r[0]: r[1] for r in c.execute(
+                    "SELECT symbol, sector FROM company_reference "
+                    "WHERE list_name=?", (sel,))}
+            if sector:
+                members = [sym for sym, sec in sector_of.items()
+                           if sec == sector]
+                rows = {sym: rows.get(sym, {"symbol": sym,
+                                            "buildup": None,
+                                            "basis_z": None,
+                                            "contract": None})
+                        for sym in members}
             for symbol, row in rows.items():
-                bar = c.execute(
-                    "SELECT high, low, close FROM equity_ohlcv "
-                    "WHERE symbol=? AND trade_date=?", (symbol, as_of)).fetchone()
+                if sector:
+                    bar = c.execute(
+                        "SELECT high, low, close FROM equity_ohlcv "
+                        "WHERE symbol=? AND trade_date<=? AND close>0 "
+                        "AND trade_date>=date(?,'-45 days') "
+                        "ORDER BY trade_date DESC LIMIT 1",
+                        (symbol, as_of, as_of)).fetchone()
+                else:
+                    bar = c.execute(
+                        "SELECT high, low, close FROM equity_ohlcv "
+                        "WHERE symbol=? AND trade_date=?",
+                        (symbol, as_of)).fetchone()
                 if not bar:
                     continue
                 bar = dict(bar)
@@ -137,6 +181,7 @@ class TradePlan13108:
                 action, expected = _action(score)
                 out.append({
                     "symbol": symbol,
+                    "sector": sector_of.get(symbol),
                     "contract": row.get("contract"),
                     "close": bar["close"],
                     "action": action,
@@ -158,4 +203,5 @@ class TradePlan13108:
                  "SELL ON RISE": 3, "HOLD": 4}
         out.sort(key=lambda r: (order[r["action"]], -abs(r["score"]), r["symbol"]))
         return {"status": "OK", "as_of": as_of, "thrust_10": thrust,
-                "regime": regime, "rows": out}
+                "regime": regime, "sector": sector,
+                "sectors": sectors, "rows": out}
