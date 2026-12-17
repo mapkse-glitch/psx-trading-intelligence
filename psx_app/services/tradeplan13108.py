@@ -28,6 +28,7 @@ is readable whichever side Muhammad trades. This is a levels table
 from the dashboard's own data, not a guarantee of tomorrow's move.
 """
 import math
+from datetime import date, timedelta
 
 from psx_app.database.schema import get_connection
 from psx_app.services.market_panels import reference_name
@@ -162,9 +163,11 @@ class TradePlan13108:
                     bar = c.execute(
                         "SELECT high, low, close FROM equity_ohlcv "
                         "WHERE symbol=? AND trade_date<=? AND close>0 "
-                        "AND trade_date>=date(?,'-45 days') "
+                        "AND trade_date>=? "
                         "ORDER BY trade_date DESC LIMIT 1",
-                        (symbol, as_of, as_of)).fetchone()
+                        (symbol, as_of,
+                         (date.fromisoformat(str(as_of)[:10])
+                          - timedelta(days=45)).isoformat())).fetchone()
                 else:
                     bar = c.execute(
                         "SELECT high, low, close FROM equity_ohlcv "

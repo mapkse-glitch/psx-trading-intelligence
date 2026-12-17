@@ -35,7 +35,7 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.128',
     'psx_app.services.positioning13106.Positioning13106.report': '1.3.128',
     'psx_app.services.signals13107.Signals13107.report': '1.3.128',
-    'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.138',
+    'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.139',
     'psx_app.services.sectorcards13109.SectorCards13109.report': '1.3.128',
     'psx_app.services.racechart13119.RaceChart13119.report': '1.3.128',
     'psx_app.services.racechart13119.RaceChart13119.report_years': '1.3.128',
