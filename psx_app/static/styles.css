@@ -1960,3 +1960,20 @@ body{font-size:15px;line-height:1.5}
  .tp-filters13140 label{gap:5px;font-size:13px}
  .tp-filters13140 input,.tp-filters13140 select{height:36px;line-height:36px;padding:0 6px;font-size:13px}
 }
+
+/* v1.3.142 Upcoming Schedule cards (Muhammad's sample card) */
+.up-grid13142{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin:6px 0 12px}
+.up-card13142{border:1px solid var(--border,#2a3550);border-radius:14px;padding:14px;background:var(--card-bg,rgba(255,255,255,.03));display:flex;flex-direction:column;gap:10px;min-width:0}
+.up-head13142{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.up-head13142 h4{margin:0;font-size:17px;line-height:1.25}
+.up-head13142 small{opacity:.75}
+.up-boxes13142{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.up-box13142{border:1px solid var(--border,#2a3550);border-radius:10px;padding:8px;text-align:center;min-width:0}
+.up-box13142 small{display:block;opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.up-box13142 b{display:block;font-size:15px;margin-top:2px;overflow-wrap:anywhere}
+.up-dates13142 h5{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.up-date13142{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed rgba(127,140,170,.25)}
+.up-date13142:last-child{border-bottom:none}
+.up-past13142{opacity:.45}
+.up-note13142{margin:0;font-size:13px;opacity:.85}
+@media (max-width:700px){.up-grid13142{grid-template-columns:1fr}}
