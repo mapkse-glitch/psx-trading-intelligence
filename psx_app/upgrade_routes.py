@@ -99,9 +99,9 @@ def signals_route():
     return Signals13107(DB_PATH).report()
 
 @router.get('/market/trade-plan')
-def trade_plan_route():
+def trade_plan_route(sector:str|None=Query(None,max_length=120)):
     from psx_app.services.tradeplan13108 import TradePlan13108
-    return TradePlan13108(DB_PATH).report()
+    return TradePlan13108(DB_PATH).report(sector)
 
 @router.get('/market/sector-cards')
 def sector_cards_route(sector:str|None=Query(None,max_length=120)):
