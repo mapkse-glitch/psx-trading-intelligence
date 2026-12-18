@@ -1,4 +1,4 @@
-"""Basis Change tab (v1.3.167): Ready-Future difference change, both accounts."""
+"""Basis Change (v1.3.166; inside Broker Statement since v1.3.168)."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -8,11 +8,13 @@ SERVICE = (ROOT / "psx_app/services/basis_change13166.py").read_text()
 
 
 def test_version():
-    assert MAIN.count('"1.3.167"') >= 6
+    assert MAIN.count('"1.3.168"') >= 6
 
 
-def test_tab_in_both_accounts():
-    assert '["basis_change", "Basis Change"]' in APP
+def test_table_in_both_accounts_no_tab():
+    # v1.3.168: tab removed; table inside Broker Statement both accounts
+    assert '["basis_change", "Basis Change"]' not in APP
+    assert "basisChangeFill13168" in APP
     assert "/basis-change" in APP
     assert "Difference Change (Rs/share)" in APP
     assert "Amount (Rs)" in APP

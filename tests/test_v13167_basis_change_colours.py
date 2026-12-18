@@ -1,4 +1,4 @@
-"""Basis Change colours fix (v1.3.167).
+"""Basis Change colours fix (v1.3.168).
 
 Muhammad's rule: difference decreased (change < 0) = GREEN #03D815,
 difference increased (change > 0) = RED #F63131. Live v1.3.166 showed
@@ -19,10 +19,10 @@ INDEX = (ROOT / "psx_app/static/index.html").read_text()
 
 
 def test_version():
-    assert MAIN.count('"1.3.167"') >= 6
-    assert 'content="1.3.167"' in INDEX
-    assert "/app.js?v=1.3.167" in INDEX
-    assert "/display1311.js?v=1.3.167" in INDEX
+    assert MAIN.count('"1.3.168"') >= 6
+    assert 'content="1.3.168"' in INDEX
+    assert "/app.js?v=1.3.168" in INDEX
+    assert "/display1311.js?v=1.3.168" in INDEX
 
 
 def test_exact_colour_mapping():

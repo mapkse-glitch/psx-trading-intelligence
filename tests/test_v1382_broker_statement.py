@@ -194,20 +194,20 @@ def test_tab_wiring_both_accounts():
     assert "Net worth (as printed)" not in js
     index = (STATIC / "index.html").read_text()
     assert '<script src="/brokerStatementsData1382.js?v=1.3.86"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.167"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.168"></script>' in index
 
 
 def test_version_bump_1386():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.167"') == 6
+    assert main.count('"1.3.168"') == 6
     assert '"1.3.83"' not in main
     assert '"1.3.84"' not in main
     assert '"1.3.85"' not in main
-    assert 'psx-build-version" content="1.3.167' in html
-    assert "Trading workspace · v1.3.167" in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.167" />' in html
-    assert '<script src="/app.js?v=1.3.167"></script>' in html
+    assert 'psx-build-version" content="1.3.168' in html
+    assert "Trading workspace · v1.3.168" in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.168" />' in html
+    assert '<script src="/app.js?v=1.3.168"></script>' in html
 
 
 # v1.3.83 verified figures: ledger Total as printed, CDC balance
@@ -711,7 +711,8 @@ def test_broker_statement_tab_first_and_default():
         first.index('["dashboard", "Dashboard"]')
     assert 'accTab: { "91404": "broker_statement", ' \
            '"91269": "broker_statement" }' in app
-    assert 'state.accTab[accountId] || "broker_statement"' in app
+    # v1.3.168: stale "basis_change" tab state also falls back here
+    assert 'state.accTab[accountId] !== "basis_change") ? state.accTab[accountId] : "broker_statement"' in app
 
 
 def test_h_difference_card_shrink_green_grow_red(tmp_path):
