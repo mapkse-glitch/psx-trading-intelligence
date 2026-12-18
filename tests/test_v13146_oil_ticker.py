@@ -8,8 +8,8 @@ def test_ticker_wired_in_topbar():
     # ticker sits between topbar-left and the controls (topbar-right)
     assert html.index('topbar-left') < html.index('oilTicker13146') < html.index('topbar-right')
     assert '<script src="/oilTicker13146.js?v=1.3.146"></script>' in html
-    assert 'psx-build-version" content="1.3.148' in html
-    assert 'Trading workspace · v1.3.148' in html
+    assert 'psx-build-version" content="1.3.149' in html
+    assert 'Trading workspace · v1.3.149' in html
 
 def test_ticker_css_marquee_and_colours():
     css = read('psx_app/static/styles.css')
@@ -30,7 +30,7 @@ def test_backend_endpoint_and_parse():
     main = read('psx_app/main.py')
     assert '@app.get("/api/oil-ticker")' in main
     assert '"BZ=F"' in main and '"CL=F"' in main
-    assert main.count('"1.3.148"') == 6
+    assert main.count('"1.3.149"') == 6
     from psx_app.main import _parse_oil_quote
     fixture = {"chart": {"result": [{"meta": {
         "regularMarketPrice": 87.37, "previousClose": 87.71,

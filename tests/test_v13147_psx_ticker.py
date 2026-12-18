@@ -8,9 +8,9 @@ def test_psx_ticker_below_oil_in_topbar():
     assert 'ticker-stack13147' in html
     # PSX ticker directly below oil ticker, both before the controls
     assert html.index('oilTicker13146') < html.index('psxTicker13147') < html.index('topbar-right')
-    assert '<script src="/psxTicker13147.js?v=1.3.148"></script>' in html
-    assert 'psx-build-version" content="1.3.148' in html
-    assert 'Trading workspace · v1.3.148' in html
+    assert '<script src="/psxTicker13147.js?v=1.3.149"></script>' in html
+    assert 'psx-build-version" content="1.3.149' in html
+    assert 'Trading workspace · v1.3.149' in html
 
 def test_psx_ticker_css_marquee_and_colours():
     css = read('psx_app/static/styles.css')
@@ -55,7 +55,7 @@ def test_backend_endpoint_and_parse():
     main = read('psx_app/main.py')
     assert '@app.get("/api/psx-ticker")' in main
     assert 'dps.psx.com.pk/indices' in main
-    assert main.count('"1.3.148"') == 6
+    assert main.count('"1.3.149"') == 6
     from psx_app.main import _parse_psx_indices, _parse_psx_market
     idx = _parse_psx_indices(INDICES_FIXTURE)
     assert idx['as_of_text'] == 'Dec 18, 2026 10:00 AM'
@@ -103,3 +103,27 @@ def test_main_site_fallback_parse_and_headers():
     assert out['value'] == 1453786024.0
     bad = _parse_psx_main_site('<html>blocked</html>')
     assert bad['kse100'] is None and bad['volume'] is None
+
+PUCHO_FIXTURE = r'''
+<script>self.__next_f.push([1,"{\"stockMarket\":{\"source\":\"Pakistan Stock Exchange DPS KSE-100\",\"status\":\"live\",\"timestamp\":\"2026-12-18T05:12:01.802Z\",\"summary\":{\"lowIndex\":168772.28,\"highIndex\":169316.51,\"indexName\":\"KSE-100 Index\",\"sparkline\":[168801.45,168915.97],\"lastTickAt\":\"2026-12-18T05:10:30.000Z\",\"dailyChange\":{\"previousValue\":168899.44,\"change\":16.53,\"percent\":0.01},\"changePoints\":16.53,\"closeHistory\":[]}}"])</script>'''
+
+TE_FIXTURE = '''
+<meta name="description" content="Pakistan&#39;s main stock market index, the KSE 100, fell to 168839 points on December 18, 2026, losing 0.04% from the previous session.">'''
+
+def test_aggregator_fallbacks_parse():
+    main = read('psx_app/main.py')
+    assert 'https://pucho.pk/' in main and 'Pucho.pk via PSX DPS (delayed)' in main
+    assert 'tradingeconomics.com/pakistan/stock-market' in main
+    from psx_app.main import _parse_pucho_kse100, _parse_te_kse100
+    out = _parse_pucho_kse100(PUCHO_FIXTURE)
+    assert out['kse100']['level'] == 168915.97
+    assert out['kse100']['change'] == 16.53 and out['kse100']['change_pct'] == 0.01
+    assert out['kse100']['high'] == 169316.51 and out['kse100']['low'] == 168772.28
+    assert out['as_of_text'] == 'Dec 18, 2026 10:10 AM'
+    assert out['kse30'] is None and out['allshare'] is None
+    te = _parse_te_kse100(TE_FIXTURE)
+    assert te['kse100']['level'] == 168839.0 and te['kse100']['change_pct'] == -0.04
+    assert _parse_pucho_kse100('<html>blocked</html>')['kse100'] is None
+    assert _parse_te_kse100('<html>blocked</html>')['kse100'] is None
+    js = read('psx_app/static/psxTicker13147.js')
+    assert 'if (data.kse30)' in js and 'if (data.allshare)' in js
