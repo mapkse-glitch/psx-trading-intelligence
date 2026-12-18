@@ -17,10 +17,10 @@ def test_trade_plan_shape():
     assert "['tradePlan','Trade Plan']" in tabs
     assert tabs.index("'signals'") < tabs.index("'tradePlan'") < tabs.index("'dailySummary'")
     index = (STATIC / 'index.html').read_text()
-    assert '/tradePlan13108.js?v=1.3.144' in index
-    assert 'psx-build-version" content="1.3.144' in index
+    assert '/tradePlan13108.js?v=1.3.145' in index
+    assert 'psx-build-version" content="1.3.145' in index
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.144"') == 6
+    assert main.count('"1.3.145"') == 6
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
     assert "'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.139'" in cache
 
@@ -65,3 +65,22 @@ console.log(tpHeldBadges13144({symbol:'PSO'},null)==='');
     assert 'Held in 91404 — 10,500 shares' in out.stdout
     assert 'Held in 91269 — 11,000 shares' in out.stdout
     assert out.stdout.strip().endswith('true\ntrue')
+
+
+def test_filter_bar_compact_one_line():
+    """v1.3.145: three filter boxes smaller, one line at all widths,
+    identical structure (no visible labels to misalign)."""
+    js = (STATIC / 'tradePlan13108.js').read_text()
+    bar = js[js.index('<div class="tp-filters13140">'):]
+    bar = bar[:bar.index('</div>')]
+    assert '<label' not in bar
+    assert 'pos-filters13106' not in bar
+    assert 'placeholder="Search Symbol"' in bar
+    assert 'aria-label="Sector"' in bar and '>All Sectors<' in bar
+    assert 'aria-label="Action"' in bar and '>All Actions (' in bar
+    assert bar.count('<input') == 1 and bar.count('<select') == 2
+    css = (STATIC / 'styles.css').read_text()
+    block = css[css.index('.tp-filters13140{'):css.index('/* v1.3.142')]
+    assert 'flex-wrap:nowrap' in block and 'min-width:0' in block
+    assert 'height:34px' in block and 'height:32px' in block
+    assert 'font-size:13px' in block
