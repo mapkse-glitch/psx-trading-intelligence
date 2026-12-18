@@ -643,9 +643,9 @@ async function triggerAnalystForTicker(sym) {
    boundaries, same commission treatment), so the two always agree. */
 function overviewAccountCardHtml(acc,id,brokerRowsHtml){
  const month=acc.latest_trading_day?fmtMonthYear(acc.latest_trading_day):'';
- return `<section class="card account-card"><div class="account-card-top"><span class="eyebrow">ACCOUNT ${id}</span><button class="text-button" onclick="switchView('acc${id}')">Open account →</button></div><div class="metric-caption">Net P&amp;L${month?` — ${month}`:''}</div><div class="account-value ${pnlClass(acc.mtd.net_pnl)}">${fmtNum(acc.mtd.net_pnl)} <small>PKR</small></div>${brokerRowsHtml||''}<div class="account-footer"><span>Latest trading day <b>${fmtDate(acc.latest_trading_day)}</b></span><span>${fmtInt(acc.trading_days_count)} ${plural1339(acc.trading_days_count,'day')} · ${fmtInt(acc.symbols_count)} ${plural1339(acc.symbols_count,'symbol')}</span></div>${acc.has_commission_review ? `<div role="status">Commission review required; totals may include unverified historical charges.</div>` : ""}</section>`;
+ return `<section class="card account-card"><div class="account-card-top"><span class="eyebrow">ACCOUNT ${id}</span><button class="text-button" onclick="switchView('acc${id}')">Open account →</button></div><div class="metric-caption">Net P&amp;L${month?` — ${month}`:''}</div><div class="account-value ${pnlClass(acc.mtd.net_pnl)}">${fmtNum(acc.mtd.net_pnl)} <small>PKR</small></div>${brokerRowsHtml||''}<div class="account-footer"><span>Latest trading day <b>${fmtDate(acc.latest_trading_day)}</b></span></div><div class="account-note13160" role="status">${acc.has_commission_review ? 'Commission review required; totals may include unverified historical charges.' : ''}</div></section>`;
 }
-/* Combined card (v1.3.159, Muhammad): FIRST card, both accounts' total.
+/* Combined card (v1.3.160, Muhammad): FIRST card, both accounts' total.
    Every figure is the sum of the two accounts from the same live sources
    (Overview MTD + latest Sherman broker statements); nothing baked.
    Broker rows use the Broker Statement tab definitions: net worth shown
@@ -677,9 +677,7 @@ function overviewCombinedCardHtml13159(a,b,brokerRowsHtml){
  const month=(a.latest_trading_day||b.latest_trading_day)?fmtMonthYear(a.latest_trading_day||b.latest_trading_day):'';
  const netPnl=(a.mtd.net_pnl||0)+(b.mtd.net_pnl||0);
  const latest=[a.latest_trading_day,b.latest_trading_day].filter(Boolean).sort().slice(-1)[0];
- const days=((a.mtd&&a.mtd.trading_days)||0)+((b.mtd&&b.mtd.trading_days)||0);
- const symbols=((a.mtd&&a.mtd.symbols_count)||0)+((b.mtd&&b.mtd.symbols_count)||0);
- return `<section class="card account-card account-combined13159"><div class="account-card-top"><span class="eyebrow">BOTH ACCOUNTS — TOTAL</span><span class="account-combined-ids13159">91404 + 91269</span></div><div class="metric-caption">Net P&amp;L${month?` — ${month}`:''}</div><div class="account-value ${pnlClass(netPnl)}">${fmtNum(netPnl)} <small>PKR</small></div>${brokerRowsHtml||''}<div class="account-footer"><span>Latest trading day <b>${fmtDate(latest)}</b></span><span>This month ${fmtInt(days)} ${plural1339(days,'day')} · ${fmtInt(symbols)} ${plural1339(symbols,'symbol')}</span></div>${(a.has_commission_review||b.has_commission_review) ? `<div role="status">Commission review required; totals may include unverified historical charges.</div>` : ""}</section>`;
+ return `<section class="card account-card account-combined13159"><div class="account-card-top"><span class="eyebrow">BOTH ACCOUNTS — TOTAL</span><span class="account-combined-ids13159">91404 + 91269</span></div><div class="metric-caption">Net P&amp;L${month?` — ${month}`:''}</div><div class="account-value ${pnlClass(netPnl)}">${fmtNum(netPnl)} <small>PKR</small></div>${brokerRowsHtml||''}<div class="account-footer"><span>Latest trading day <b>${fmtDate(latest)}</b></span></div><div class="account-note13160" role="status">${(a.has_commission_review||b.has_commission_review) ? 'Commission review required; totals may include unverified historical charges.' : ''}</div></section>`;
 }
 async function renderOverview(container) {
   const ticket = beginViewRender(container);
