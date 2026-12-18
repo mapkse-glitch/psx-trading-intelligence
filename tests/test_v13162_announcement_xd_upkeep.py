@@ -9,7 +9,7 @@ def _rows():
 
 def test_duplicates_cleaned_except_ssgc_restatement():
     rows = _rows()
-    assert len(rows) == 1382
+    assert len(rows) == 1383
     c = collections.Counter((r['symbol'], r['period'], r['year_ended']) for r in rows if r['period'])
     dups = {k: v for k, v in c.items() if v > 1}
     assert dups == {('SSGC', 'Third Quarter', '2024-03-31'): 2}
@@ -22,7 +22,7 @@ def test_earliest_announcement_kept():
     assert len(luck) == 1 and luck[0]['announcement_date'] == '2026-08-10' and luck[0]['xd_date'] == '2026-09-17'
 
 def test_version_13162():
-    assert '1.3.162' in (ROOT / 'psx_app' / 'main.py').read_text()
+    assert '1.3.163' in (ROOT / 'psx_app' / 'main.py').read_text()
     index = (STATIC / 'index.html').read_text()
-    assert 'announcementXdData13161.js?v=1.3.162' in index
-    assert 'v1.3.162' in index
+    assert 'announcementXdData13161.js?v=1.3.163' in index
+    assert 'v1.3.163' in index

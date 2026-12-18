@@ -1,4 +1,4 @@
-"""v1.3.162: Overview cards — no days/symbols counts; yellow separator
+"""v1.3.163: Overview cards — no days/symbols counts; yellow separator
 lines aligned across all three cards (equal-height flex, fixed header,
 footer pinned to bottom, note space reserved)."""
 from pathlib import Path
@@ -33,6 +33,6 @@ def test_yellow_lines_aligned_css():
 def test_version_13160():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.162"') == 6
-    assert 'psx-build-version" content="1.3.162' in html
-    assert "/app.js?v=1.3.162" in html and "/styles.css?v=1.3.162" in html
+    assert main.count('"1.3.163"') == 6
+    assert 'psx-build-version" content="1.3.163' in html
+    assert "/app.js?v=1.3.163" in html and "/styles.css?v=1.3.163" in html
