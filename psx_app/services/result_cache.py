@@ -24,7 +24,7 @@ CACHE_VERSION_OVERRIDES = {
     # v1.3.90: bumped again — the single futures_card became the
     # futures_cards list (one card per traded month, current month
     # forward), so a payload cached under '1.3.88' has the wrong key.
-    'psx_app.services.quick_view1343.QuickView.report': '1.3.128',
+    'psx_app.services.quick_view1343.QuickView.report': '1.3.157',  # v1.3.157 expiry-rule cache bust
     # v1.3.101: Market Wrap payload gained FYTD/CYTD points and
     # previous-day constituent volume with its % change.
     'psx_app.services.market_wrap1399.MarketWrap1399.report': '1.3.101',
@@ -33,7 +33,7 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.128',
     # v1.3.106: Muse Forecast payload gained the basis block (idea 9).
     'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.128',
-    'psx_app.services.positioning13106.Positioning13106.report': '1.3.128',
+    'psx_app.services.positioning13106.Positioning13106.report': '1.3.157',  # v1.3.157 expiry-rule cache bust
     'psx_app.services.signals13107.Signals13107.report': '1.3.128',
     'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.139',
     'psx_app.services.sectorcards13109.SectorCards13109.report': '1.3.128',
@@ -42,10 +42,17 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.from52weekhigh13132.From52WeekHigh13132.report': '1.3.134',
     'psx_app.services.performance_comparison.PerformanceComparison.report': '1.3.39-ath',
     'psx_app.services.market_panels.MarketPanels.matching': '1.3.39-ath',
-    'psx_app.services.futures_service.FuturesService.get_last_data': '1.3.39',
-    'psx_app.services.futures_service.FuturesService.get_comparison_rows': '1.3.39',
-    'psx_app.services.futures_service.FuturesService.get_future_symbol_summary': '1.3.39',
-    'psx_app.services.futures_service.FuturesService.get_date_summary': '1.3.39',
+    # v1.3.157: bumped — v1.3.156 auto-expiry Days (and the 25 Dec -> 24 Dec
+    # holiday rule in Last Data) shipped without a namespace bump, so
+    # same-day/same-revision payloads cached by older code (Days=30,
+    # 'Expiry unavailable', DEC expiry 25 Dec/8 days) kept serving live.
+    # get_metadata added: it had no override (default '1.3.17') and its
+    # stale default_days/contracts fed the comparison views.
+    'psx_app.services.futures_service.FuturesService.get_metadata': '1.3.157',
+    'psx_app.services.futures_service.FuturesService.get_last_data': '1.3.157',
+    'psx_app.services.futures_service.FuturesService.get_comparison_rows': '1.3.157',
+    'psx_app.services.futures_service.FuturesService.get_future_symbol_summary': '1.3.157',
+    'psx_app.services.futures_service.FuturesService.get_date_summary': '1.3.157',
     'psx_app.services.market_explorer.MarketExplorer.symbol': '1.3.39-ath',
     'psx_app.services.symbol_insights.SymbolInsights.report_v1333': '1.3.39-ath',
     'psx_app.services.market_analytics1335.MarketAnalytics1335.sector_monthly': '1.3.38',
