@@ -8,8 +8,8 @@ def test_ticker_wired_in_topbar():
     # ticker sits between topbar-left and the controls (topbar-right)
     assert html.index('topbar-left') < html.index('oilTicker13146') < html.index('topbar-right')
     assert '<script src="/oilTicker13146.js?v=1.3.146"></script>' in html
-    assert 'psx-build-version" content="1.3.146' in html
-    assert 'Trading workspace · v1.3.146' in html
+    assert 'psx-build-version" content="1.3.147' in html
+    assert 'Trading workspace · v1.3.147' in html
 
 def test_ticker_css_marquee_and_colours():
     css = read('psx_app/static/styles.css')
@@ -17,7 +17,7 @@ def test_ticker_css_marquee_and_colours():
     assert 'animation-play-state:paused' in css  # pause on hover/touch
     assert '.oil-up13146{color:#03D815' in css
     assert '.oil-down13146{color:#F63131' in css
-    assert '@media(max-width:650px){.oil-ticker13146{order:3;flex:1 1 100%' in css
+    assert '@media(max-width:650px){.ticker-stack13147{order:3;flex:1 1 100%' in css
 
 def test_ticker_js_polls_and_never_fabricates():
     js = read('psx_app/static/oilTicker13146.js')
@@ -30,7 +30,7 @@ def test_backend_endpoint_and_parse():
     main = read('psx_app/main.py')
     assert '@app.get("/api/oil-ticker")' in main
     assert '"BZ=F"' in main and '"CL=F"' in main
-    assert main.count('"1.3.146"') == 6
+    assert main.count('"1.3.147"') == 6
     from psx_app.main import _parse_oil_quote
     fixture = {"chart": {"result": [{"meta": {
         "regularMarketPrice": 87.37, "previousClose": 87.71,

@@ -18,9 +18,9 @@ def test_trade_plan_shape():
     assert tabs.index("'signals'") < tabs.index("'tradePlan'") < tabs.index("'dailySummary'")
     index = (STATIC / 'index.html').read_text()
     assert '/tradePlan13108.js?v=1.3.145' in index
-    assert 'psx-build-version" content="1.3.146' in index
+    assert 'psx-build-version" content="1.3.147' in index
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.146"') == 6
+    assert main.count('"1.3.147"') == 6
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
     assert "'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.139'" in cache
 
@@ -68,7 +68,7 @@ console.log(tpHeldBadges13144({symbol:'PSO'},null)==='');
 
 
 def test_filter_bar_compact_one_line():
-    """v1.3.146: three filter boxes smaller, one line at all widths,
+    """v1.3.147: three filter boxes smaller, one line at all widths,
     identical structure (no visible labels to misalign)."""
     js = (STATIC / 'tradePlan13108.js').read_text()
     bar = js[js.index('<div class="tp-filters13140">'):]
