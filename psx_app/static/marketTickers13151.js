@@ -5,6 +5,9 @@
 // v1.3.153: smaller compact stack at the right of the top bar,
 // abbreviated index labels, indices 3 per line over two lines,
 // no 'delayed' label.
+// v1.3.155: change amount beside the % — dollars for Bitcoin/Gold
+// (▲ +$98.50 (+0.22%)), points for indices (▲ +222.35 (+3.19%)).
+// Amount omitted if backend supplied no change; never fabricated.
 // Polls /api/market-tickers every 15s; delayed Yahoo Finance
 // quotes. Failed symbols are hidden, never shown as 0; all failed
 // shows "Not available".
@@ -58,14 +61,20 @@
     el.style.display = '';
     var up = q.change_pct >= 0;
     var pct = (up ? '+' : '') + q.change_pct.toFixed(2) + '%';
-    var text = label + ' ' + (dollar ? '$' : '') + fmt(q.price) + ' ' + pct;
+    var amt = '';
+    if (typeof q.change === 'number') {
+      amt = (q.change >= 0 ? '+' : '-') + (dollar ? '$' : '') +
+        fmt(Math.abs(q.change)) + ' ';
+    }
+    var text = label + ' ' + (dollar ? '$' : '') + fmt(q.price) + ' ' +
+      amt + '(' + pct + ')';
     var labelHtml = def[3] && def[3] !== label
       ? '<span class="idx-full13153">' + label + '</span>' +
         '<span class="idx-abbr13153">' + def[3] + '</span>'
       : label;
     var html = labelHtml + ' <strong>' + (dollar ? '$' : '') + fmt(q.price) +
       '</strong> <span class="' + (up ? 'oil-up13146' : 'oil-down13146') +
-      '">' + (up ? '▲' : '▼') + pct + '</span>';
+      '">' + (up ? '▲' : '▼') + ' ' + amt + '(' + pct + ')</span>';
     if (prev[key] && prev[key] !== text) {
       el.classList.remove('flip13152');
       void el.offsetWidth;

@@ -2023,13 +2023,14 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 @media(max-width:650px){.static-ticker13152{padding:5px 8px;font-size:11px}.static-ticker13152 .oil-ticker-track13146{gap:6px;flex-wrap:wrap;justify-content:center}.indices-row13152{font-size:10.5px}}
 @media(prefers-reduced-motion:reduce){.flip13152{animation:none}}
 
-/* Compact right-corner tickers (v1.3.153, fonts enlarged v1.3.154 for readability):
+/* Compact right-corner tickers (v1.3.153, fonts enlarged v1.3.154,
+   stack widened 560->680px v1.3.155 for change amounts beside %):
    no 'delayed' label, indices 3 per line over two lines
    (S&P/DOW/HANG SENG then NIKKEI/BSE/FTSE, abbreviated labels),
    stack pushed to the right side of the top bar. Below 1720px it
    takes its own line, still right-aligned and compact. */
 .topbar-left{order:1}
-.ticker-stack13151{order:2;flex:0 1 560px;max-width:560px;margin:0 0 0 auto;gap:3px}
+.ticker-stack13151{order:2;flex:0 1 680px;max-width:680px;margin:0 0 0 auto;gap:3px}
 .topbar-right{order:3}
 .static-ticker13152{padding:3px 12px;font-size:12.5px}
 .static-ticker13152 .oil-ticker-track13146{justify-content:space-evenly;gap:16px}

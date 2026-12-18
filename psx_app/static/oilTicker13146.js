@@ -4,6 +4,9 @@
 // marquee, remove class static-ticker13152 from the rows in
 // index.html and restore the duplicated-half rendering.
 // Polls /api/oil-ticker every 15s. v1.3.153: no 'delayed' label.
+// v1.3.155: change amount in dollars beside the % —
+// e.g. BRENT $87.48 ▼ -$0.23 (-0.26%). Amount omitted if the
+// backend did not supply a change value; never fabricated.
 // Missing data shows "Not available", never 0.
 (function () {
   var prev = {};
@@ -28,10 +31,14 @@
     } else {
       var up = q.change_pct >= 0;
       var pct = (up ? '+' : '') + q.change_pct.toFixed(2) + '%';
-      text = label + ' $' + q.price.toFixed(2) + ' ' + pct;
+      var amt = '';
+      if (typeof q.change === 'number') {
+        amt = (q.change >= 0 ? '+$' : '-$') + Math.abs(q.change).toFixed(2) + ' ';
+      }
+      text = label + ' $' + q.price.toFixed(2) + ' ' + amt + '(' + pct + ')';
       var html = label + ' <strong>$' + q.price.toFixed(2) +
         '</strong> <span class="' + (up ? 'oil-up13146' : 'oil-down13146') +
-        '">' + (up ? '▲' : '▼') + pct + '</span>';
+        '">' + (up ? '▲' : '▼') + ' ' + amt + '(' + pct + ')</span>';
       if (prev[label] !== undefined && prev[label] !== text) {
         el.classList.remove('flip13152');
         void el.offsetWidth;
