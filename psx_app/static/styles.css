@@ -2070,3 +2070,14 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
   .view-container[data-view="futures"] .futures-fit13158 th{padding:6px 2px}
   .view-container[data-view="futures"] .futures-fit13158 .badge{padding:1px 3px}
 }
+
+/* Overview combined-total card (v1.3.159): three equal account cards. */
+.grid-3.account-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.grid-3.account-overview>.card{margin-bottom:0;min-width:0}
+.account-combined-ids13159{font-size:12px;color:var(--text-muted);font-weight:600}
+.account-broker13159{border-top:1px solid var(--separator-color);padding:10px 0 4px;margin:-8px 0 14px}
+.account-broker-row13159{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0}
+.account-broker-row13159 span{color:var(--text-muted)}
+.account-broker-row13159 b{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.account-broker-date13159{font-size:11px;color:var(--text-muted);padding-top:6px}
+@media(max-width:1100px){.grid-3.account-overview{grid-template-columns:minmax(0,1fr)}}

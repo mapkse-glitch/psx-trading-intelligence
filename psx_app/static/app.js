@@ -641,13 +641,51 @@ async function triggerAnalystForTicker(sym) {
    rolls to the new month automatically when fresh data is imported. The MTD
    figure is the same summary the account detail page shows (same month
    boundaries, same commission treatment), so the two always agree. */
-function overviewAccountCardHtml(acc,id){
+function overviewAccountCardHtml(acc,id,brokerRowsHtml){
  const month=acc.latest_trading_day?fmtMonthYear(acc.latest_trading_day):'';
- return `<section class="card account-card"><div class="account-card-top"><span class="eyebrow">ACCOUNT ${id}</span><button class="text-button" onclick="switchView('acc${id}')">Open account →</button></div><div class="metric-caption">Net P&amp;L${month?` — ${month}`:''}</div><div class="account-value ${pnlClass(acc.mtd.net_pnl)}">${fmtNum(acc.mtd.net_pnl)} <small>PKR</small></div><div class="account-footer"><span>Latest trading day <b>${fmtDate(acc.latest_trading_day)}</b></span><span>${fmtInt(acc.trading_days_count)} ${plural1339(acc.trading_days_count,'day')} · ${fmtInt(acc.symbols_count)} ${plural1339(acc.symbols_count,'symbol')}</span></div>${acc.has_commission_review ? `<div role="status">Commission review required; totals may include unverified historical charges.</div>` : ""}</section>`;
+ return `<section class="card account-card"><div class="account-card-top"><span class="eyebrow">ACCOUNT ${id}</span><button class="text-button" onclick="switchView('acc${id}')">Open account →</button></div><div class="metric-caption">Net P&amp;L${month?` — ${month}`:''}</div><div class="account-value ${pnlClass(acc.mtd.net_pnl)}">${fmtNum(acc.mtd.net_pnl)} <small>PKR</small></div>${brokerRowsHtml||''}<div class="account-footer"><span>Latest trading day <b>${fmtDate(acc.latest_trading_day)}</b></span><span>${fmtInt(acc.trading_days_count)} ${plural1339(acc.trading_days_count,'day')} · ${fmtInt(acc.symbols_count)} ${plural1339(acc.symbols_count,'symbol')}</span></div>${acc.has_commission_review ? `<div role="status">Commission review required; totals may include unverified historical charges.</div>` : ""}</section>`;
+}
+/* Combined card (v1.3.159, Muhammad): FIRST card, both accounts' total.
+   Every figure is the sum of the two accounts from the same live sources
+   (Overview MTD + latest Sherman broker statements); nothing baked.
+   Broker rows use the Broker Statement tab definitions: net worth shown
+   as the plus position, ledger = actual balance (statement Total with
+   next-day DFC/UIN demand removed), hedge difference unsigned. */
+function overviewBrokerTotals13159(records){
+ const rows=(records||[]).filter(Boolean);
+ if(!rows.length)return null;
+ const sum=f=>rows.reduce((t,r)=>t+(f(r)||0),0);
+ const demand=r=>((r.next_day)||[]).filter(v=>/(?:DFC|UIN)\s*DEMAN?D/i.test(v.narration||'')).reduce((t,v)=>t+(v.credit||0)-(v.debit||0),0);
+ return {
+  date:rows.map(r=>r.date).sort().slice(-1)[0],
+  netWorth:sum(r=>r.net_worth==null?0:Math.abs(r.net_worth)),
+  ledger:sum(r=>(r.ledger_total||0)+demand(r)),
+  equity:sum(r=>r.holdings_total?r.holdings_total.mv:0),
+  futures:sum(r=>r.futures_total?r.futures_total.out:0),
+  withheld:sum(r=>r.withheld||0),
+  demand:sum(demand)
+ };
+}
+function overviewBrokerRowsHtml13159(t){
+ if(!t)return '';
+ const rs=v=>'Rs '+fmtNum(v);
+ const ledger='Rs '+fmtNum(Math.abs(t.ledger))+(t.ledger<0?' Cr':t.ledger>0?' Dr':'');
+ const row=(label,value,cls)=>`<div class="account-broker-row13159"><span>${label}</span><b class="${cls||''}">${value}</b></div>`;
+ return `<div class="account-broker13159">${row('Net Worth',rs(t.netWorth),'pos')}${row('Ledger Balance',ledger,t.ledger<0?'pos':t.ledger>0?'neg':'')}${row('Total Equity Position',rs(t.equity))}${row('Futures Outstanding (Short)',rs(t.futures))}${row('Hedge Difference',rs(Math.abs(t.equity-t.futures)))}${row('Profit Withheld',rs(t.withheld))}${row('DFC Demand',rs(t.demand))}<div class="account-broker-date13159">Broker statement ${fmtDate(t.date)}</div></div>`;
+}
+function overviewCombinedCardHtml13159(a,b,brokerRowsHtml){
+ const month=(a.latest_trading_day||b.latest_trading_day)?fmtMonthYear(a.latest_trading_day||b.latest_trading_day):'';
+ const netPnl=(a.mtd.net_pnl||0)+(b.mtd.net_pnl||0);
+ const latest=[a.latest_trading_day,b.latest_trading_day].filter(Boolean).sort().slice(-1)[0];
+ const days=((a.mtd&&a.mtd.trading_days)||0)+((b.mtd&&b.mtd.trading_days)||0);
+ const symbols=((a.mtd&&a.mtd.symbols_count)||0)+((b.mtd&&b.mtd.symbols_count)||0);
+ return `<section class="card account-card account-combined13159"><div class="account-card-top"><span class="eyebrow">BOTH ACCOUNTS — TOTAL</span><span class="account-combined-ids13159">91404 + 91269</span></div><div class="metric-caption">Net P&amp;L${month?` — ${month}`:''}</div><div class="account-value ${pnlClass(netPnl)}">${fmtNum(netPnl)} <small>PKR</small></div>${brokerRowsHtml||''}<div class="account-footer"><span>Latest trading day <b>${fmtDate(latest)}</b></span><span>This month ${fmtInt(days)} ${plural1339(days,'day')} · ${fmtInt(symbols)} ${plural1339(symbols,'symbol')}</span></div>${(a.has_commission_review||b.has_commission_review) ? `<div role="status">Commission review required; totals may include unverified historical charges.</div>` : ""}</section>`;
 }
 async function renderOverview(container) {
   const ticket = beginViewRender(container);
-  const [data, status] = await Promise.all([apiGet('/api/overview?brief=true'), apiGet('/api/system/status', false)]);
+  const [data, status, broker] = await Promise.all([apiGet('/api/overview?brief=true'), apiGet('/api/system/status', false), apiGet('/api/broker-statements', false).catch(()=>null)]);
+  const brokerLatest13159=id=>{const d=broker&&broker[id];if(!d||!d.dates||!d.dates.length)return null;return [...d.dates].sort((x,y)=>x.date.localeCompare(y.date)).slice(-1)[0];};
+  const brokerRows13159=ids=>overviewBrokerRowsHtml13159(overviewBrokerTotals13159(ids.map(brokerLatest13159)));
   const sys = data.system, a = data.account_91404, b = data.account_91269;
   const cloud = status.cloud_sync;
   const source = status.dates.sources;
@@ -657,8 +695,9 @@ async function renderOverview(container) {
     ${!status.dates.ok ? `<section class="notice card" role="alert"><h3>Date integrity needs attention</h3><p>${escapeHtml(status.dates.message)}</p><button class="btn btn-secondary" onclick="switchView('settings')">Review dates</button></section>` : ''}
     <div class="trust-strip"><span><b>Source</b> Imported end-of-day data</span><span><b>Cash as of</b> ${fmtDate(source.cash?.latest_date)}</span><span><b>Futures as of</b> ${fmtDate(source.futures?.latest_date)}</span><span><b>Cloud</b> ${escapeHtml(cloud.health)}</span></div>
     <div class="section-heading"><h2>Your accounts</h2><span>Current month within imported coverage · PKR · separate ledgers</span></div>
-    <div class="grid-2 account-overview">
-      ${[[a,'91404'],[b,'91269']].map(([acc,id])=>overviewAccountCardHtml(acc,id)).join('')}
+    <div class="grid-3 account-overview">
+      ${overviewCombinedCardHtml13159(a,b,brokerRows13159(['91404','91269']))}
+      ${[[a,'91404'],[b,'91269']].map(([acc,id])=>overviewAccountCardHtml(acc,id,brokerRows13159([id]))).join('')}
     </div>
     <div class="section-heading"><h2>Continue your analysis</h2><span>Detailed tools, without the clutter</span></div>
     <div class="workflow-grid">
