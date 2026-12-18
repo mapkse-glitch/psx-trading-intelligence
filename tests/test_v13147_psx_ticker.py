@@ -10,9 +10,9 @@ def test_psx_ticker_removed_oil_ticker_kept():
     assert 'ticker-stack13147' not in html
     assert 'id="oilTicker13146"' in html
     assert html.index('oilTicker13146') < html.index('topbar-right')
-    assert '<script src="/oilTicker13146.js?v=1.3.160"></script>' in html
-    assert 'psx-build-version" content="1.3.160' in html
-    assert 'Trading workspace · v1.3.160' in html
+    assert '<script src="/oilTicker13146.js?v=1.3.161"></script>' in html
+    assert 'psx-build-version" content="1.3.161' in html
+    assert 'Trading workspace · v1.3.161' in html
 
 def test_psx_ticker_css_and_backend_removed():
     css = read('psx_app/static/styles.css')
@@ -24,4 +24,4 @@ def test_psx_ticker_css_and_backend_removed():
     assert '_parse_psx_indices' not in main
     assert '_parse_pucho_kse100' not in main
     assert '@app.get("/api/oil-ticker")' in main
-    assert main.count('"1.3.160"') == 6
+    assert main.count('"1.3.161"') == 6
