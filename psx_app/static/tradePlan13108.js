@@ -99,15 +99,11 @@ async function renderTradePlan13108(container,ticket){
   const counts={};
   (r.rows||[]).forEach(row=>{counts[row.action]=(counts[row.action]||0)+1;});
   html+=`<section class="card"><div class="card-header"><h3>Trade Plan — Next Day Levels</h3><span id="tpMeta13108">${h(fmtDate(r.as_of))} · ${fmtInt(r.rows.length)} symbols${tradePlan13108.sector?' · '+h(tradePlan13108.sector):''} · breadth thrust ${r.thrust_10==null?'Not available':fmtInt(r.thrust_10)}</span></div>
-<div class="pos-filters13106 tp-filters13140"><label>Search <input type="search" value="${h(tradePlan13108.search)}" placeholder="Symbol" oninput="tradePlanSearch13108(this)"></label>
-<label>Sector <select onchange="tradePlanSector13108(this)">
-<option value="" ${!tradePlan13108.sector?'selected':''}>All Sectors</option>
+<div class="tp-filters13140"><input type="search" aria-label="Search Symbol" value="${h(tradePlan13108.search)}" placeholder="Search Symbol" oninput="tradePlanSearch13108(this)"><select aria-label="Sector" onchange="tradePlanSector13108(this)"><option value="" ${!tradePlan13108.sector?'selected':''}>All Sectors</option>
 ${(r.sectors||[]).map(sec=>`<option value="${h(sec)}" ${tradePlan13108.sector===sec?'selected':''}>${h(sec)}</option>`).join('')}
-</select></label>
-<label>Action <select id="tpAction13108" onchange="tradePlanFilter13108(this)">
-<option value="ALL" ${tradePlan13108.filter==='ALL'?'selected':''}>All (${fmtInt(r.rows.length)})</option>
+</select><select id="tpAction13108" aria-label="Action" onchange="tradePlanFilter13108(this)"><option value="ALL" ${tradePlan13108.filter==='ALL'?'selected':''}>All Actions (${fmtInt(r.rows.length)})</option>
 ${['BUY','SHORT SELL','BUY ON DIP','SELL ON RISE','HOLD'].map(a=>`<option value="${a}" ${tradePlan13108.filter===a?'selected':''}>${a} (${fmtInt(counts[a]||0)})</option>`).join('')}
-</select></label></div>
+</select></div>
 <div id="tpTable13108"></div>
 <p class="panels-note1321">How to read: Action and Expected move come from one score combining buildup, basis z-score, 1-month relative strength, volume climax and the breadth regime — the Why column shows every point. Buy entry is the S1 pivot (buy the dip to support), Profit book is R1 with R2 as the stretch target, Stop loss is S2. Short sell is R1 (sell the rise to resistance), Short cover is S1, Short stop is R2. Levels are classic daily pivots from the latest session. A green Held badge marks a symbol held in 91404/91269 (live holdings), so hedged inventory is distinct from a fresh trade idea. This is a plan from the dashboard's own data, not a guarantee of tomorrow's move — confirm with the open before trading.</p>
 </section>`;
