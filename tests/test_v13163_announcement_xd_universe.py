@@ -9,13 +9,13 @@ def _rows():
 
 def test_mrns_row_added_universe_widened():
     rows = _rows()
-    assert len(rows) == 1383
+    assert len(rows) == 1385
     mrns = [r for r in rows if r['symbol'] == 'MRNS']
     assert mrns == [{'symbol': 'MRNS', 'company': 'Mehran Sugar Mills Limited', 'period': 'Annual', 'year_ended': '2026-09-30', 'announcement_date': '2026-12-16', 'xd_date': '2027-01-18', 'cash_pct': 20.0}]
-    assert rows[0]['symbol'] == 'MRNS'  # newest announcement first
+    assert rows[2]['symbol'] == 'MRNS'  # JDWS/MIRKS 18 Dec 2026 are newer
 
 def test_version_13163():
-    assert '1.3.163' in (ROOT / 'psx_app' / 'main.py').read_text()
+    assert '1.3.164' in (ROOT / 'psx_app' / 'main.py').read_text()
     index = (STATIC / 'index.html').read_text()
-    assert 'announcementXdData13161.js?v=1.3.163' in index
-    assert 'v1.3.163' in index
+    assert 'announcementXdData13161.js?v=1.3.164' in index
+    assert 'v1.3.164' in index

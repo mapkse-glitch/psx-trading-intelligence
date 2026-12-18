@@ -1,4 +1,4 @@
-"""v1.3.163: Overview combined-total card first, sums of both accounts."""
+"""v1.3.164: Overview combined-total card first, sums of both accounts."""
 import json
 import re
 import subprocess
@@ -44,7 +44,7 @@ console.log(JSON.stringify({card:overviewCombinedCardHtml13159(a,b,overviewBroke
     out = json.loads(proc.stdout)
     card, t = out["card"], out["t"]
     assert "38,259.42" in card  # MTD Net P&L total
-    assert "18 days" not in card and "42 symbols" not in card  # counts removed v1.3.163
+    assert "18 days" not in card and "42 symbols" not in card  # counts removed v1.3.164
     assert "Dec 2026" in card
     assert abs(t["netWorth"] - 31062093.34) < 0.01
     assert abs(t["ledger"] - (-1690503.94)) < 0.01
@@ -58,6 +58,6 @@ console.log(JSON.stringify({card:overviewCombinedCardHtml13159(a,b,overviewBroke
 def test_version_13160():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.163"') == 6
-    assert 'psx-build-version" content="1.3.163' in html
-    assert "/app.js?v=1.3.163" in html and "/styles.css?v=1.3.163" in html
+    assert main.count('"1.3.164"') == 6
+    assert 'psx-build-version" content="1.3.164' in html
+    assert "/app.js?v=1.3.164" in html and "/styles.css?v=1.3.164" in html
