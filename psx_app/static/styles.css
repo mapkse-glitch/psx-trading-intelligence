@@ -1990,7 +1990,7 @@ tr.tp-held-row13144 td{background:rgba(3,216,21,.07)}
 tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 
 /* Live crude oil ticker in top bar (v1.3.146) */
-.oil-ticker13146{flex:1 1 200px;min-width:0;max-width:430px;margin:0 14px;overflow:hidden;border:1px solid var(--border-color);border-radius:999px;background:var(--bg-card-alt);padding:5px 0;font-size:12.5px;line-height:1.2;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+.oil-ticker13146{min-width:0;overflow:hidden;border:1px solid var(--border-color);border-radius:999px;background:var(--bg-card-alt);padding:5px 0;font-size:12.5px;line-height:1.2;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
 .oil-ticker-track13146{display:inline-flex;white-space:nowrap;animation:oilTickerScroll13146 16s linear infinite;will-change:transform}
 .oil-ticker13146:hover .oil-ticker-track13146,.oil-ticker13146:active .oil-ticker-track13146{animation-play-state:paused}
 .oil-ticker-half13146{display:inline-flex;align-items:center;gap:10px;padding-right:10px}
@@ -2001,4 +2001,18 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .oil-up13146{color:#03D815;font-weight:700}
 .oil-down13146{color:#F63131;font-weight:700}
 @keyframes oilTickerScroll13146{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media(max-width:650px){.oil-ticker13146{order:3;flex:1 1 100%;max-width:none;margin:2px 0 0}}
+@media(max-width:650px){.ticker-stack13147{order:3;flex:1 1 100%;max-width:none;margin:2px 0 0}}
+
+/* Live PSX ticker below oil ticker in top bar (v1.3.147) */
+.ticker-stack13147{flex:1 1 200px;min-width:0;max-width:430px;margin:0 14px;display:flex;flex-direction:column;gap:5px}
+.psx-ticker13147{min-width:0;overflow:hidden;border:1px solid var(--border-color);border-radius:999px;background:var(--bg-card-alt);padding:5px 0;font-size:12.5px;line-height:1.2;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+.psx-ticker-track13147{display:inline-flex;white-space:nowrap;animation:psxTickerScroll13147 28s linear infinite;will-change:transform}
+.psx-ticker13147:hover .psx-ticker-track13147,.psx-ticker13147:active .psx-ticker-track13147{animation-play-state:paused}
+.psx-ticker-half13147{display:inline-flex;align-items:center;gap:10px;padding-right:10px}
+.psx-ticker-item13147{color:var(--text-main)}
+.psx-ticker-item13147 strong{font-weight:700}
+.psx-ticker-sep13147{color:var(--text-muted)}
+.psx-ticker-note13147{color:var(--text-muted);font-size:11px}
+.psx-up13147{color:#03D815;font-weight:700}
+.psx-down13147{color:#F63131;font-weight:700}
+@keyframes psxTickerScroll13147{from{transform:translateX(0)}to{transform:translateX(-50%)}}
