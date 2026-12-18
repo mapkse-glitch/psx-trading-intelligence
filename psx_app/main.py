@@ -4,7 +4,7 @@ import shutil
 import time
 import urllib.request
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
@@ -75,7 +75,7 @@ async def lifespan(app_instance: FastAPI):
 app = FastAPI(
     title="PSX Trading Intelligence Dashboard",
     description="PostgreSQL / Legacy Turso / Local Development Pakistan Stock Exchange Trading, Futures, Volume Register & Technical Intelligence Platform",
-    version="1.3.148",
+    version="1.3.149",
     lifespan=lifespan,
 )
 
@@ -156,10 +156,10 @@ def api_health(diagnose: bool = Query(False)):
         readiness.check()
         integrity = BackupService(DB_PATH).run_integrity_check()
         return {"status": "ok", "app": "PSX Trading Intelligence Dashboard",
-                "version": "1.3.148", "db_integrity": integrity}
+                "version": "1.3.149", "db_integrity": integrity}
     except DatabaseUnavailable as exc:
         payload = {"status": "database_unavailable", "app": "PSX Trading Intelligence Dashboard",
-                   "version": "1.3.148", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
+                   "version": "1.3.149", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
         if diagnose:
             payload["read_only_diagnostic"] = http_read_diagnostic()
         return JSONResponse(payload, status_code=503, headers={"Retry-After": "10", "Cache-Control": "no-store"})
@@ -220,7 +220,7 @@ def api_oil_ticker():
 
 # ------------------------------------------------------------------
 # Live PSX ticker (KSE-100 / KSE-30 / All Share + Regular volume &
-# value), v1.3.148. Free source, no API key: PSX DPS public pages
+# value), v1.3.149. Free source, no API key: PSX DPS public pages
 # (server-rendered, delayed a few minutes, "As of" stamped).
 # Cached 60s server-side; on failure returns last cached values or
 # nulls — never fabricated figures. Outside market hours the pages
@@ -340,6 +340,88 @@ def _parse_psx_main_site(html: str) -> Dict[str, Any]:
     return out
 
 
+def _parse_pucho_kse100(html: str) -> Dict[str, Any]:
+    """Fallback 3: pucho.pk homepage embeds a stockMarket JSON summary
+    (source: PSX DPS, ~8 min delayed, timestamped). PSX's own sites
+    block Vercel datacenter IPs (v1.3.147/148 returned all nulls);
+    pucho.pk is a public aggregator page that does not. KSE-100 only.
+    """
+    out: Dict[str, Any] = {"kse100": None, "kse30": None, "allshare": None,
+                           "state": None, "volume": None, "value": None,
+                           "as_of_text": None}
+    text = html.replace('\\"', '"')
+    seg = re.search(r'"stockMarket":\{"source".*?"summary":\{(.*?)\},"crude|'
+                    r'"stockMarket":\{"source".*?"summary":\{(.*?)"closeHistory"',
+                    text, re.S)
+    if not seg:
+        seg = re.search(r'"summary":\{"lowIndex".*?"closeHistory"', text, re.S)
+        if not seg:
+            return out
+        chunk = seg.group(0)
+    else:
+        chunk = seg.group(1) or seg.group(2) or ""
+    spark = re.search(r'"sparkline":\[([\d.,]+)\]', chunk)
+    change = re.search(r'"changePoints":(-?[\d.]+)', chunk)
+    pct = re.search(r'"dailyChange":\{[^}]*"percent":(-?[\d.]+)', chunk)
+    high = re.search(r'"highIndex":([\d.]+)', chunk)
+    low = re.search(r'"lowIndex":([\d.]+)', chunk)
+    if not spark or not change:
+        return out
+    try:
+        level = float(spark.group(1).split(",")[-1])
+        chg = float(change.group(1))
+        pctv = float(pct.group(1)) if pct else (
+            round(chg / (level - chg) * 100, 2) if level != chg else 0.0)
+    except ValueError:
+        return out
+    if level <= 0:
+        return out
+    out["kse100"] = {"level": round(level, 2), "change": round(chg, 2),
+                     "change_pct": round(pctv, 2),
+                     "high": round(float(high.group(1)), 2) if high else None,
+                     "low": round(float(low.group(1)), 2) if low else None}
+    ts = re.search(r'"lastTickAt":"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})', text)
+    if ts:
+        try:
+            dt = datetime.fromisoformat(ts.group(1)).replace(
+                tzinfo=timezone.utc).astimezone(
+                timezone(timedelta(hours=5)))
+            out["as_of_text"] = dt.strftime("%b %d, %Y %I:%M %p").replace(
+                " 0", " ", 1)
+        except Exception:
+            pass
+    return out
+
+
+def _parse_te_kse100(html: str) -> Dict[str, Any]:
+    """Fallback 4: TradingEconomics KSE100 page (rounded level,
+    % vs previous session in meta description). Last resort only."""
+    out: Dict[str, Any] = {"kse100": None, "kse30": None, "allshare": None,
+                           "state": None, "volume": None, "value": None,
+                           "as_of_text": None}
+    m = re.search(r"KSE 100, (?:fell|rose|gained|lost|increased|decreased)"
+                  r" to ([\d,]+) points on ([A-Za-z]+ \d{1,2}, \d{4}), "
+                  r"(?:losing|gaining) ([\d.]+)%", html)
+    if not m:
+        return out
+    try:
+        level = float(m.group(1).replace(",", ""))
+        pct = float(m.group(3))
+    except ValueError:
+        return out
+    if level <= 0:
+        return out
+    if "losing" in m.group(0) or "fell" in m.group(0):
+        pct = -pct
+    prev = level / (1 + pct / 100) if pct != -100 else level
+    out["kse100"] = {"level": round(level, 2),
+                     "change": round(level - prev, 2),
+                     "change_pct": round(pct, 2),
+                     "high": None, "low": None}
+    out["as_of_text"] = m.group(2)
+    return out
+
+
 @app.get("/api/psx-ticker")
 def api_psx_ticker():
     now = time.monotonic()
@@ -366,7 +448,7 @@ def api_psx_ticker():
         except Exception:
             pass
     # Source 2 (fallback): PSX main site market summary. DPS appears to
-    # block some datacenter IPs (Vercel returned all nulls in v1.3.148).
+    # block some datacenter IPs (Vercel returned all nulls in v1.3.149).
     if result["kse100"] is None:
         try:
             parsed = _parse_psx_main_site(_fetch_psx_page(
@@ -375,6 +457,28 @@ def api_psx_ticker():
             if parsed["kse100"] is not None:
                 result.update(parsed)
                 result["source"] = "PSX main site (delayed)"
+        except Exception:
+            pass
+    # Source 3: pucho.pk aggregator (KSE-100, ~8 min delayed) — PSX
+    # sites block Vercel IPs, aggregator pages do not.
+    if result["kse100"] is None:
+        try:
+            parsed = _parse_pucho_kse100(_fetch_psx_page(
+                "https://pucho.pk/", referer="https://pucho.pk/"))
+            if parsed["kse100"] is not None:
+                result.update(parsed)
+                result["source"] = "Pucho.pk via PSX DPS (delayed)"
+        except Exception:
+            pass
+    # Source 4: TradingEconomics (rounded, last resort).
+    if result["kse100"] is None:
+        try:
+            parsed = _parse_te_kse100(_fetch_psx_page(
+                "https://tradingeconomics.com/pakistan/stock-market",
+                referer="https://tradingeconomics.com/"))
+            if parsed["kse100"] is not None:
+                result.update(parsed)
+                result["source"] = "TradingEconomics (delayed)"
         except Exception:
             pass
     if result["kse100"] is None and cached:
@@ -389,7 +493,7 @@ async def api_system_freshness(force: bool = Query(False)):
     async with MUTATION_LOCK:
         now = time.monotonic()
         if not force and not CloudSyncService(DB_PATH).base_state().get("pending") and _READ_FRESHNESS and now - _READ_FRESHNESS.get("at", 0) < 30:
-            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.148"}
+            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.149"}
         result = await run_in_threadpool(check_cloud_freshness, DB_PATH)
         # First observation establishes the baseline; it cannot by itself prove
         # a change. On a cold worker _READ_FRESHNESS holds no snapshot id, so
@@ -406,7 +510,7 @@ async def api_system_freshness(force: bool = Query(False)):
                 await run_in_threadpool(init_db, DB_PATH)
             invalidate_api_cache()
         _READ_FRESHNESS.update(at=time.monotonic(), result=result)
-        return {**result, "version": "1.3.148"}
+        return {**result, "version": "1.3.149"}
 
 
 @app.middleware("http")
@@ -1299,7 +1403,7 @@ def api_date_normalization_apply(req: DateRepairApplyRequest) -> Dict[str, Any]:
 @app.get("/api/system/status")
 def api_system_status():
     from psx_app.services.data_guard import date_integrity
-    return {"version": "1.3.148", "dates": date_integrity(DB_PATH),
+    return {"version": "1.3.149", "dates": date_integrity(DB_PATH),
             "cloud_sync": CloudSyncService(DB_PATH).get_status(),
             "database_integrity": BackupService(DB_PATH, DATA_ROOT).run_integrity_check()}
 
