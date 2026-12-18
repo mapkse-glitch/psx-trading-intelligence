@@ -278,7 +278,7 @@ def parse_ohlcv_file(file_path: Path, mode: str = "CASH", original_filename: Opt
         vol = _safe_int(col_val(row, "VOLUME", "VOL"))
         pr_cl = _safe_float(col_val(row, "PR-CLOSE", "PR_CL", "PR_CLOSE", "PREV_CLOSE"))
         # Futures only: a blank HIGH/LOW cell means "not in the source file",
-        # not a traded range of 0.00 — store None so displays show "Not available".
+        # not a traded range of 0.00 — store None so displays show "N/A".
         # Cash handling is unchanged (_safe_float still returns 0.0 for blanks).
         high_raw = col_val(row, "HIGH")
         low_raw = col_val(row, "LOW", "LOW ")
