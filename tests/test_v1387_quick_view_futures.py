@@ -183,7 +183,7 @@ def test_futures_cards_december_and_january_both_shown_in_december():
     assert [c['symbol'] for c in cards] == ['FUT-DEC', 'FUT-JAN']
     fut, jan = cards
     assert fut['symbol'] == 'FUT-DEC' and fut['contract_symbol'] == 'FUT-DEC'
-    assert fut['contract_month'] == 'DEC' and fut['rule_date'] == '2026-12-25'
+    assert fut['contract_month'] == 'DEC' and fut['rule_date'] == '2026-12-24'
     assert fut['company'] == 'Futures Test Ltd'
     assert fut['trade_date'] == '2026-12-07' and fut['stale'] is False
     assert fut['close'] == 120 and fut['high'] == 121 and fut['low'] == 115
@@ -230,7 +230,7 @@ def test_futures_card_january_contract_chosen_and_december_excluded():
 
 
 def test_futures_card_current_month_shown_after_last_friday():
-    # Market Monday 28 Dec 2026, past the December last Friday (25 Dec):
+    # Market Monday 28 Dec 2026, past December expiry (Thu 24 Dec; 25 Dec holiday):
     # the expired DEC contract STILL shows because it traded on the
     # latest date (28 Dec); a forward month that did not trade on the
     # latest date gets no card at all (v1.3.104 — no stale cards).
@@ -245,7 +245,7 @@ def test_futures_card_current_month_shown_after_last_friday():
     assert [c['symbol'] for c in cards] == ['FUT-DEC']
     fut = cards[0]
     assert fut['symbol'] == 'FUT-DEC' and fut['contract_month'] == 'DEC'
-    assert fut['rule_date'] == '2026-12-25'
+    assert fut['rule_date'] == '2026-12-24'
     assert fut['trade_date'] == '2026-12-28' and fut['stale'] is False
     assert fut['close'] == 114 and fut['change'] == 2
 
@@ -293,7 +293,7 @@ def test_dgkc_futures_cards():
     assert [c['symbol'] for c in cards] == ['DGKC-DECB', 'DGKC-JAN']
     fut = cards[0]
     assert fut['symbol'] == 'DGKC-DECB' and fut['contract_symbol'] == 'DGKC-DECB'
-    assert fut['contract_month'] == 'DECB' and fut['rule_date'] == '2026-12-25'
+    assert fut['contract_month'] == 'DECB' and fut['rule_date'] == '2026-12-24'
     assert fut['trade_date'] == '2026-12-07' and fut['stale'] is False
     assert fut['close'] == 199.34 and fut['volume'] == 1500
     assert fut['change'] == pytest.approx(-1.66) and fut['pct'] == pytest.approx(-1.66 / 201.0 * 100)
@@ -401,7 +401,7 @@ def test_select_futures_contracts_current_month_forward():
     # JAN resolving to 2027); October 2026 is past and excluded.
     chosen = _select_futures_contracts(rows, '2026-11-27')
     assert [(c['contract_symbol'], c['contract_year']) for c in chosen] == [('X-DECB', 2026), ('X-JAN', 2027)]
-    assert chosen[0]['rule_date'] == '2026-12-25' and chosen[1]['rule_date'] == '2027-01-29'
+    assert chosen[0]['rule_date'] == '2026-12-24' and chosen[1]['rule_date'] == '2027-01-29'
     # December: DECB is the current month, JAN the forward month.
     chosen = _select_futures_contracts(rows, '2026-12-07')
     assert [c['contract_symbol'] for c in chosen] == ['X-DECB', 'X-JAN']
@@ -423,7 +423,7 @@ def test_select_futures_contracts_current_month_forward():
     # A current-month contract past its last Friday (28 Dec 2026) is
     # STILL chosen — the selector never drops the current month.
     rows = [{'contract_symbol': 'X-DEC', 'contract_month': 'DEC'}]
-    assert _select_futures_contracts(rows, '2026-12-28')[0]['rule_date'] == '2026-12-25'
+    assert _select_futures_contracts(rows, '2026-12-28')[0]['rule_date'] == '2026-12-24'
     # A past August contract seen in December (AGHA-AUG) is excluded:
     # yearless AUG would resolve eight months "forward", beyond the
     # forward-distance cap.
@@ -548,18 +548,18 @@ def test_futures_layout_grid_and_tightening():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.155"') == 6
+    assert main.count('"1.3.156"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.155' in html
-    assert 'Trading workspace · v1.3.155' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.155" />' in html
+    assert 'psx-build-version" content="1.3.156' in html
+    assert 'Trading workspace · v1.3.156' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.156" />' in html
     # market1321.js and quickView1343.js both changed this round (v1.3.89
     # Quick View row order), so their pins move to v1.3.89.
     assert '<script src="/market1321.js?v=1.3.125"></script>' in html
     assert '<script src="/quickView1343.js?v=1.3.105"></script>' in html
     # app.js is unchanged this round, so its pin stays at v1.3.86.
-    assert '<script src="/app.js?v=1.3.109"></script>' in html
+    assert '<script src="/app.js?v=1.3.156"></script>' in html
 
 
 def test_stale_variant_does_not_shadow_live_variant():

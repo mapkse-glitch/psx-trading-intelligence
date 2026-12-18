@@ -154,10 +154,10 @@ def test_futures_export_respects_independent_filters(fresh_db,tmp_path):
     assert len(wb.sheetnames)==8 and wb['Data'].sheet_state=='hidden'
     assert wb['Monthly Comparison']['C4'].value.date().isoformat()=='2026-10-12'
     assert wb['Month Filter']['C4'].value.date().isoformat()=='2026-10-13'
-    assert wb['Monthly Comparison']['F4'].value==10
-    assert wb['Month Filter']['F4'].value==20
+    assert wb['Monthly Comparison']['F4'].value=='Auto (to expiry)'
+    assert wb['Month Filter']['F4'].value=='Auto (to expiry)'
     sf=wb['Symbol Filter']
-    assert sf['C4'].value=='OCT' and sf['F4'].value==40
+    assert sf['C4'].value=='OCT' and sf['F4'].value=='Auto (to expiry)'
     assert sf.max_row==9 and {sf.cell(r,3).value for r in range(7,10)}=={'OCT'}
     assert wb['Annualized Comparison']['C4'].value.date().isoformat()=='2026-10-16'
     assert '18-10-2026' in wb['Annualized Comparison']['A3'].value

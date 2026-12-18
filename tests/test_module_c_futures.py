@@ -25,7 +25,9 @@ def test_futures_comparison_formulas_sorting_and_days_recalculation():
     assert pytest.approx(first["future_value"], abs=1e-4) == 25.50
     assert pytest.approx(first["difference"], abs=1e-4) == -1.04
     expected_diff_pct = (-1.04 / 26.54) * 100.0
-    expected_ann_pct = (-1.04 / 26.54) * (365.0 / 30.0) * 100.0
+    # v1.3.156 auto days: 16 Oct 2026 -> OCT last Friday 30 Oct 2026 = 14 days
+    assert first["days"] == 14 and first["rule_date"] == "2026-10-30"
+    expected_ann_pct = (-1.04 / 26.54) * (365.0 / 14.0) * 100.0
     assert pytest.approx(first["difference_pct"], abs=1e-4) == expected_diff_pct
     assert pytest.approx(first["annualized_pct"], abs=1e-4) == expected_ann_pct
 
@@ -33,9 +35,10 @@ def test_futures_comparison_formulas_sorting_and_days_recalculation():
     ann_vals = [r["annualized_pct"] for r in comp30["rows"] if isinstance(r["annualized_pct"], (int, float))]
     assert ann_vals == sorted(ann_vals)
 
-    # Verify dynamic recalculation when Days changes from 30 to 15 (Annualized % doubles)
+    # v1.3.156: legacy days argument ignored; auto expiry days always used
     comp15 = svc.get_comparison_rows("monthly_comparison", selected_date="2026-10-16", days=15)
-    assert pytest.approx(comp15["rows"][0]["annualized_pct"], abs=1e-4) == expected_ann_pct * 2.0
+    assert comp15["rows"][0]["days"] == 14
+    assert pytest.approx(comp15["rows"][0]["annualized_pct"], abs=1e-4) == expected_ann_pct
 
 
 def test_futures_summaries_and_rolling_window():

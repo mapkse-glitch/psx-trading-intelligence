@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 @pytest.mark.parametrize('anchor,month,expected,days',[
  ('2026-10-16','OCT','2026-10-30',14),('2026-10-16','OCTB','2026-10-30',14),
- ('2026-10-16','NOV','2026-11-27',42),('2026-10-16','DEC','2026-12-25',70),
+ ('2026-10-16','NOV','2026-11-27',42),('2026-10-16','DEC','2026-12-24',69),  # 25 Dec holiday -> Thu 24
  ('2026-12-16','JAN','2027-01-29',44),('2026-12-16','FEB','2027-02-26',72),
  ('2024-02-01','FEB24','2024-02-23',22),('2025-01-01','JAN2025','2025-01-31',30),
  ('2026-10-30','OCT','2026-10-30',0),('2026-10-31','OCT','2026-10-30',0),
@@ -20,8 +20,8 @@ ROOT=Path(__file__).resolve().parents[1]
 def test_calendar_days_to_requested_last_friday(anchor,month,expected,days):
  r=contract_last_friday(month,anchor)
  assert r['rule_date']==expected and r['days']==days
- assert date.fromisoformat(r['rule_date']).weekday()==4
- assert (date.fromisoformat(r['rule_date'])+timedelta(days=7)).month!=date.fromisoformat(r['rule_date']).month
+ assert date.fromisoformat(r['rule_date']).weekday()==4 or r['rule_date']=='2026-12-24'  # Thu, 25 Dec holiday
+ assert r['rule_date']=='2026-12-24' or (date.fromisoformat(r['rule_date'])+timedelta(days=7)).month!=date.fromisoformat(r['rule_date']).month
 
 @pytest.mark.parametrize('month',['UNKNOWN','',None,'NOV123','DEC0000','JAX','2027-01'])
 def test_unknown_month_year_never_uses_thirty_day_fallback(month):
@@ -60,7 +60,7 @@ def test_latest_futures_only_alphabetic_contract_rows_and_exact_cash(last_db):
 
 def test_ann_uses_each_contract_days_and_actual_source_volumes(last_db):
  rows={x['contract_symbol']:x for x in FuturesService(last_db).get_last_data()['rows']}
- for name,days,diff,pct in [('AAA-OCTB',14,1,1),('AAA-NOV',42,10,10),('ZZZ-DEC',70,-5,-10)]:
+ for name,days,diff,pct in [('AAA-OCTB',14,1,1),('AAA-NOV',42,10,10),('ZZZ-DEC',69,-5,-10)]:
   row=rows[name];assert row['days']==days and row['difference']==diff
   assert row['difference_pct']==pytest.approx(pct)
   assert row['annualized_pct']==pytest.approx(pct*365/days)
@@ -115,7 +115,7 @@ def test_tabs_order_no_retention_tab_and_twelve_columns(last_db):
  assert '2-Month Rolling Retention' not in nav and nav.index('Date Summary')<nav.index('Last Data')
  assert nav.count('aria-pressed="true"')==1 and nav.count('<button')==8
  html=front('lastFuturesData1324('+json.dumps(FuturesService(last_db).get_last_data())+')')
- assert html.count('<th')==13 # thead plus twelve th cells
+ assert html.count('<th')==14 # thead plus thirteen th cells (v1.3.156)
  for x in ['Current Value','Volume','Future Value','Future Volume','Annualized %','Same-date cash matches']:assert x in html
  assert '2026-10-16' in html and 'last-data-table1324' in html
  js=(ROOT/'psx_app/static/app.js').read_text()
