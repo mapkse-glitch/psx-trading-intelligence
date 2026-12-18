@@ -1344,6 +1344,7 @@ async function renderAccountView(container, accountId) {
   }
   const tabs = [
     ["broker_statement", "Broker Statement"],
+    ["basis_change", "Basis Change"],
     ["dashboard", "Dashboard"],
     ["daily_summary", `Daily Summary (${tDates.length}d)`],
     ["daily_detail", `Daily Detail (${fmtDate(rep.selected_date)})`],
@@ -1853,6 +1854,20 @@ async function renderAccountView(container, accountId) {
   } else if (activeTab === "broker_statement") {
     bodyHtml = renderBrokerStatement1382(accountId);
     if (typeof brokerStmtRefresh1385 === "function") brokerStmtRefresh1385(accountId);
+  } else if (activeTab === "basis_change") {
+    // Basis Change (v1.3.166): Difference = futures close - ready
+    // close for the held contract. Answer column = today difference
+    // minus yesterday difference; Amount = answer x quantity.
+    // Difference kam (change < 0) green, zyada (change > 0) red.
+    const bc = await apiGet(`/api/accounts/${accountId}/basis-change`, false).catch(() => null);
+    if (!bc || !bc.rows || !bc.rows.length) {
+      bodyHtml = `<section class="card"><div class="card-header"><div class="card-title">Ready-Future Difference Change — Account ${accountId}</div></div><p class="muted">N/A — no holdings or market data available yet.</p></section>`;
+    } else {
+      const signed = v => v == null ? "N/A" : (v > 0 ? "+" : "") + fmtNum(v);
+      const colour = v => v == null || v === 0 ? "" : (v < 0 ? "pos" : "neg");
+      const rowsHtml = bc.rows.map(r => `<tr><td><b>${escapeHtml(r.symbol || "N/A")}</b></td><td class="num">${r.quantity == null ? "N/A" : fmtInt(r.quantity)}</td><td class="num ${colour(r.difference_change)}"><b>${signed(r.difference_change)}</b></td><td class="num ${colour(r.amount)}"><b>${signed(r.amount)}</b></td></tr>`).join("");
+      bodyHtml = `<section class="card"><div class="card-header"><div class="card-title">Ready-Future Difference Change — Account ${accountId}</div><span>${fmtDate(bc.today)} vs ${fmtDate(bc.yesterday)}</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Ready-future difference change"><table class="data-table"><thead><tr><th>Symbol</th><th class="num">Quantity</th><th class="num">Difference Change (Rs/share)</th><th class="num">Amount (Rs)</th></tr></thead><tbody>${rowsHtml}<tr class="total-row"><td><b>Total</b></td><td class="num"></td><td class="num"></td><td class="num ${colour(bc.total_amount)}"><b>${signed(bc.total_amount)}</b></td></tr></tbody></table></div><p class="muted">Difference = futures close − ready close (held contract). Difference Change = ${fmtDate(bc.today)} difference − ${fmtDate(bc.yesterday)} difference. Amount = Difference Change × Quantity. Green = difference decreased, red = difference increased. Holdings from Sherman statement ${fmtDate(bc.statement_date)}.</p></section>`;
+    }
   }
 
   if (!currentViewRender(container, ticket)) return;
