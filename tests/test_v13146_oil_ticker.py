@@ -7,14 +7,16 @@ def test_ticker_wired_in_topbar():
     assert 'id="oilTicker13146"' in html and 'id="oilTickerTrack13146"' in html
     # ticker sits between topbar-left and the controls (topbar-right)
     assert html.index('topbar-left') < html.index('oilTicker13146') < html.index('topbar-right')
-    assert '<script src="/oilTicker13146.js?v=1.3.146"></script>' in html
-    assert 'psx-build-version" content="1.3.151' in html
-    assert 'Trading workspace · v1.3.151' in html
+    assert '<script src="/oilTicker13146.js?v=1.3.152"></script>' in html
+    assert 'psx-build-version" content="1.3.152' in html
+    assert 'Trading workspace · v1.3.152' in html
 
-def test_ticker_css_marquee_and_colours():
+def test_ticker_css_static_flip_and_colours():
     css = read('psx_app/static/styles.css')
-    assert '.oil-ticker13146' in css and 'oilTickerScroll13146' in css
-    assert 'animation-play-state:paused' in css  # pause on hover/touch
+    # v1.3.152 static rows, flip on update; marquee CSS kept for revert
+    assert '.static-ticker13152' in css and '@keyframes flip13152' in css
+    assert 'rotateX(90deg)' in css and 'prefers-reduced-motion' in css
+    assert 'oilTickerScroll13146' in css  # marquee path retained
     assert '.oil-up13146{color:#03D815' in css
     assert '.oil-down13146{color:#F63131' in css
     assert '@media(max-width:650px){.oil-ticker13146{order:3;flex:1 1 100%' in css
@@ -24,13 +26,13 @@ def test_ticker_js_polls_and_never_fabricates():
     assert "fetch('/api/oil-ticker'" in js
     assert 'setInterval(poll, 60000)' in js
     assert 'BRENT' in js and 'WTI' in js and 'delayed' in js
-    assert 'Oil: Not available' in js
+    assert 'Not available' in js and 'flip13152' in js
 
 def test_backend_endpoint_and_parse():
     main = read('psx_app/main.py')
     assert '@app.get("/api/oil-ticker")' in main
     assert '"BZ=F"' in main and '"CL=F"' in main
-    assert main.count('"1.3.151"') == 6
+    assert main.count('"1.3.152"') == 6
     from psx_app.main import _parse_oil_quote
     fixture = {"chart": {"result": [{"meta": {
         "regularMarketPrice": 87.37, "previousClose": 87.71,
