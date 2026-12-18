@@ -277,20 +277,20 @@ def test_tab_wired_into_records_and_index():
     assert "renderDividends1339(container)" in records
     assert "s.tab==='financials'" in records
     html = (STATIC / "index.html").read_text()
-    assert '<script src="/dividendsData1339.js?v=1.3.166"></script>' in html
+    assert '<script src="/dividendsData1339.js?v=1.3.167"></script>' in html
     # dividends1339.js and records1339.js changed in v1.3.76 (the
     # dividend-history tab was replaced), so their pins move to 1.3.76.
-    assert '<script src="/dividends1339.js?v=1.3.166"></script>' in html
-    assert '<script src="/records1339.js?v=1.3.166"></script>' in html
-    assert "dividendsData1339.js?v=1.3.166" in html
+    assert '<script src="/dividends1339.js?v=1.3.167"></script>' in html
+    assert '<script src="/records1339.js?v=1.3.167"></script>' in html
+    assert "dividendsData1339.js?v=1.3.167" in html
     # The new scripts load before records1339.js, like the splits files do.
     assert html.index("dividends1339.js") < html.index("records1339.js")
     assert html.index("dividendsData1339.js") < html.index("dividends1339.js")
     # Version bumped to 1.3.76; app.js pin moves to 1.3.76 (app.js changed
     # in this round — pins move only for files changed in the round).
-    assert '<script src="/app.js?v=1.3.166"></script>' in html
+    assert '<script src="/app.js?v=1.3.167"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.166"') == 6
+    assert main.count('"1.3.167"') == 6
     assert '"1.3.88"' not in main
 
 

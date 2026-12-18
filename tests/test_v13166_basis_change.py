@@ -1,4 +1,4 @@
-"""Basis Change tab (v1.3.166): Ready-Future difference change, both accounts."""
+"""Basis Change tab (v1.3.167): Ready-Future difference change, both accounts."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -8,7 +8,7 @@ SERVICE = (ROOT / "psx_app/services/basis_change13166.py").read_text()
 
 
 def test_version():
-    assert MAIN.count('"1.3.166"') >= 6
+    assert MAIN.count('"1.3.167"') >= 6
 
 
 def test_tab_in_both_accounts():
