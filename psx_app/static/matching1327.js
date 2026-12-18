@@ -1,5 +1,5 @@
 /* Additional matching view: original closest matches plus an inclusive price range. */
-function match1Number1327(v){return v==null?'Not available':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:12});}
+function match1Number1327(v){return v==null?'N/A':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:12});}
 function match1State1327(){return state.market.range1327||(state.market.range1327={symbol:null,low:'',high:'',includeRecent:true,applied:null,page:1});}
 function match1Symbol1327(value){const s=match1State1327();s.symbol=value;s.page=1;return marketRefresh139();}
 function match1Apply1327(){

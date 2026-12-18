@@ -35,7 +35,7 @@ function upcomingEvents13142(today){
  (typeof DIVIDENDS_1339!=='undefined'&&Array.isArray(DIVIDENDS_1339)?DIVIDENDS_1339:[]).forEach(r=>{
   if(r.ex_date&&String(r.ex_date)>=today)events.push({kind:'Cash Dividend',symbol:r.symbol,company:r.company,
    headline:`${r.symbol} — ${r.type||''} Cash Dividend ${r.cash_pct==null?'':fmtNum(r.cash_pct)+'%'}`.trim(),
-   boxes:[['DPS',r.dps==null?'Not available':'Rs '+fmtNum(r.dps)],['Cash',r.cash_pct==null?'Not available':fmtNum(r.cash_pct)+'%'],['Ex-Date',fmtDate(r.ex_date)],['Announced',r.announcement_date?fmtDate(r.announcement_date):'Not available']],
+   boxes:[['DPS',r.dps==null?'N/A':'Rs '+fmtNum(r.dps)],['Cash',r.cash_pct==null?'N/A':fmtNum(r.cash_pct)+'%'],['Ex-Date',fmtDate(r.ex_date)],['Announced',r.announcement_date?fmtDate(r.announcement_date):'N/A']],
    dates:[['Announced',r.announcement_date],['Ex-Date',r.ex_date]],
    note:r.note||'',sort:r.ex_date,raw:r});
  });
@@ -46,13 +46,13 @@ function upcomingEvents13142(today){
   if(r.type==='Rights'){
    events.push({kind:'Rights',symbol:r.symbol,company:r.company,
     headline:`${r.symbol} — ${r.ratio_pct||''} Rights Issue`.trim(),
-    boxes:[['Rights Issue',r.ratio_pct||'Not available'],['Issue Price',r.issue_price_rs==null?'Not available':'Rs '+fmtNum(r.issue_price_rs)],['Total Amount',r.total_amount||'Not available'],['Entitlement',r.ratio_text||'Not available'],['Entitlement Date',r.entitlement_date?fmtDate(r.entitlement_date):'Not available']],
+    boxes:[['Rights Issue',r.ratio_pct||'N/A'],['Issue Price',r.issue_price_rs==null?'N/A':'Rs '+fmtNum(r.issue_price_rs)],['Total Amount',r.total_amount||'N/A'],['Entitlement',r.ratio_text||'N/A'],['Entitlement Date',r.entitlement_date?fmtDate(r.entitlement_date):'N/A']],
     dates:[['Entitlement Date',r.entitlement_date],['Book Closure',r.book_closure],['Rights Trading Starts',r.rights_trading_start],['Rights Trading Ends',r.rights_trading_end],['Last Payment Date',r.last_payment_date],['Allotment',r.allotment_date]],
     note:[r.purpose,r.project_cost?'Total project cost: '+r.project_cost:''].filter(Boolean).join(' · '),sort:next,raw:r});
   }else{
    events.push({kind:'Bonus',symbol:r.symbol,company:r.company,
     headline:`${r.symbol} — ${r.ratio_pct||''} Bonus Issue`.trim(),
-    boxes:[['Bonus',r.ratio_pct||'Not available'],['Entitlement',r.ratio_text||'Not available'],['Entitlement / Ex-Date',r.entitlement_date?fmtDate(r.entitlement_date):'Not available'],['Announced',r.announced_date?fmtDate(r.announced_date):'Not available']],
+    boxes:[['Bonus',r.ratio_pct||'N/A'],['Entitlement',r.ratio_text||'N/A'],['Entitlement / Ex-Date',r.entitlement_date?fmtDate(r.entitlement_date):'N/A'],['Announced',r.announced_date?fmtDate(r.announced_date):'N/A']],
     dates:[['Announced',r.announced_date],['Entitlement / Ex-Date',r.entitlement_date],['Book Closure',r.book_closure]],
     note:r.purpose||'',sort:next,raw:r});
   }
@@ -62,7 +62,7 @@ function upcomingEvents13142(today){
 function upcomingCard13142(e,today,held){
  const badgeCls=e.kind==='Rights'?'badge-amber':e.kind==='Bonus'?'badge-green':'badge-green';
  const dateRows=e.dates.map(([label,v])=>{
-  const shown=!v?'Not available':(/^\d{4}-\d{2}-\d{2}$/.test(String(v))?fmtDate(v):String(v).replace(/\d{4}-\d{2}-\d{2}/g,d=>fmtDate(d)));
+  const shown=!v?'N/A':(/^\d{4}-\d{2}-\d{2}$/.test(String(v))?fmtDate(v):String(v).replace(/\d{4}-\d{2}-\d{2}/g,d=>fmtDate(d)));
   const past=v&&/^\d{4}-\d{2}-\d{2}$/.test(String(v))&&String(v)<today;
   return `<div class="up-date13142${past?' up-past13142':''}"><span>${h(label)}</span><b>${h(shown)}</b></div>`;
  }).join('');
@@ -81,7 +81,7 @@ function renderUpcomingSchedule13142(container){
  container.innerHTML=recordsTabs1339()+`<section class="card"><div class="card-header"><h3>Upcoming Schedule</h3><span>${fmtInt(all.length)} upcoming ${plural1339(all.length,'event')} · cash dividends, bonus &amp; rights</span></div>
 <div class="si-search1336 records-filters1379"><label>Type <select aria-label="Filter by type" onchange="upcomingSet13142(this.value)">${['ALL','Cash Dividend','Bonus','Rights'].map(t=>`<option value="${t}" ${s.type===t?'selected':''}>${t==='ALL'?'All':t}</option>`).join('')}</select></label></div>
 ${rows.length?`<div class="up-grid13142">${rows.map(e=>upcomingCard13142(e,today,s.held)).join('')}</div>`:'<p class="muted">No upcoming events.</p>'}
-<p class="panels-note1321">Only upcoming cash dividends, bonus issues and rights issues, soonest first; an event leaves this tab automatically once all its dates pass. From the Financials and Rights &amp; Bonus Issues datasets (PSX Announcement Sheets and company filings). Missing details show Not available.</p></section>`;
+<p class="panels-note1321">Only upcoming cash dividends, bonus issues and rights issues, soonest first; an event leaves this tab automatically once all its dates pass. From the Financials and Rights &amp; Bonus Issues datasets (PSX Announcement Sheets and company filings). Missing details show N/A.</p></section>`;
  enhanceWorkspace();
  if(!s.held&&!s.heldLoading&&typeof panelGet1322==='function'){
   s.heldLoading=true;

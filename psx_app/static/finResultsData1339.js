@@ -7,7 +7,7 @@
 // (within 30 days) divided by EPS; it is not shown when EPS is zero or negative (a loss).
 // Revenue, Gross Profit and Operating Profit are NOT on the announcement sheet — they are in
 // each company's full quarterly/annual accounts filed with PSX, and are not collected here;
-// they show as Not available. Cash/Bonus/Right % are the entitlements announced with the results.
+// they show as N/A. Cash/Bonus/Right % are the entitlements announced with the results.
 // Basis is Consolidated/Unconsolidated as printed, or Not specified where the sheet leaves it blank.
 // 4 announcement sheets could not be read (2024-12-09, 2024-12-17, 2026-12-01, 2026-12-02),
 // so results announced on those dates are missing from this table.

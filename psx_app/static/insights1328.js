@@ -3,7 +3,7 @@ function newClosing1338(iconOnly=false,showStar=true){return `<span class="new-c
 function insightMetric1328(label,value,detail='',tone=''){
  return `<div class="insight-metric1328"><span>${h(label)}</span><strong class="${tone}">${value}</strong>${detail?`<small>${detail}</small>`:''}</div>`;
 }
-function insightValue1328(value,volume=false){return value==null?'Not available':volume?fmtInt(value):fmtNum(value);}
+function insightValue1328(value,volume=false){return value==null?'N/A':volume?fmtInt(value):fmtNum(value);}
 function insightExtreme1328(label,item,volume=false,tone=null){
  const note=item?.date?fmtDate(item.date)+(item.ties>1?` · ${fmtInt(item.ties)} tied dates; latest shown`:''):'Date unavailable';
  return insightMetric1328(label,insightValue1328(item?.value,volume)+(item?.closing_ath?newClosing1338(true):''),h(note),tone??(label.startsWith('Max')?'pos':'neg'));
@@ -13,7 +13,7 @@ function insightWindow1328(title,w,detail,indexOnly=false,newHigh=false){
  if(indexOnly)items.splice(4);
  return `<section class="card insight-window1328"><div class="card-header"><h3>${h(title)}</h3><span>${h(detail)}</span></div><p class="insight-coverage1328">${fmtInt(w.count)} stored ${plural1339(w.count,'session')}${w.count?' · '+fmtDate(w.first)+' – '+fmtDate(w.last):' · no imported records in this period'}</p><div class="insight-grid1328 insight-strip1329 ${indexOnly?'insight-index-strip1334':''}" tabindex="0" role="region" aria-label="${h(title)} metrics; scroll horizontally if needed">${items.map(([label,key])=>(key==='max_close'&&m[key]?.closing_ath?insightMetric1328(label,insightValue1328(m[key]?.value)+newClosing1338(true),h(m[key]?.date?fmtDate(m[key].date):'Date unavailable'),'pos'):insightExtreme1328(label,m[key],key.includes('volume')))).join('')}</div><p class="insight-swipe1329">Scroll sideways to see all metrics →</p></section>`;
 }
-function insightDiff1328(label,d,unit){return insightMetric1328(label,d?.value==null?'Not available':`<span class="${pnlClass(d.value)}">${fmtNum(d.value)} ${unit}</span>`,d?.pct==null?'Percentage unavailable':`<span class="${pnlClass(d.pct)}">${fmtPct(d.pct,false)}</span>`);}
+function insightDiff1328(label,d,unit){return insightMetric1328(label,d?.value==null?'N/A':`<span class="${pnlClass(d.value)}">${fmtNum(d.value)} ${unit}</span>`,d?.pct==null?'Percentage unavailable':`<span class="${pnlClass(d.pct)}">${fmtPct(d.pct,false)}</span>`);}
 function insightRaw1328(label,value,date,tone=''){return insightMetric1328(label,insightValue1328(value),date?h(fmtDate(date)):'Date unavailable',tone);}
 function insightCompare1328(name,c,unit,all){
  const a=c.anchor||{},n=c.latest||{},m=c.after.metrics,ext=(label,key,tone)=>insightExtreme1328(label,m[key],false);

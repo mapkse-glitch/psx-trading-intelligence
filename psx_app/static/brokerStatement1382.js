@@ -23,7 +23,7 @@
    Closing, their Difference per contract and the Difference Amount
    (Difference × Quantity, using the displayed signed quantity) with a
    totals row (a contract missing on the previous statement date shows
-   Not available for those columns). The tab's tables use the compact
+   N/A for those columns). The tab's tables use the compact
    .broker-stmt1384 styling so they fit the page width.
    v1.3.86: the KPI row is 6 cards — Ledger Balance (green when the
    balance is Cr, red when Dr, per the broker's Dr-positive/Cr-negative
@@ -65,7 +65,7 @@ async function brokerStmtRefresh1385(accountId){
 const brokerStmt1382={ "91404":{date:""}, "91269":{date:""} };
 function brokerStmtDate1382(accountId,value){brokerStmt1382[accountId].date=value;renderAccountView(document.getElementById('viewContainer'),accountId);}
 function brokerStmtLatest1382(accountId){brokerStmt1382[accountId].date='';renderAccountView(document.getElementById('viewContainer'),accountId);}
-function brokerStmtSigned1382(v,side){if(v==null||side==null)return 'Not available';return 'Rs '+fmtNum(Math.abs(v))+' '+side;}
+function brokerStmtSigned1382(v,side){if(v==null||side==null)return 'N/A';return 'Rs '+fmtNum(Math.abs(v))+' '+side;}
 function brokerStmtChange1382(cur,prev){
  if(cur==null||prev==null)return 'No previous statement';
  const d=cur-prev,sign=d>0?'+':d<0?'\u2212':'';
@@ -107,13 +107,13 @@ function brokerStmtActualLedger1382(rec){
  return rec.ledger_total+brokerStmtDfcDemand1382(rec);
 }
 function brokerStmtActualSigned1382(v){
- if(v==null)return 'Not available';
+ if(v==null)return 'N/A';
  return 'Rs '+fmtNum(Math.abs(v))+(v<0?' Cr':v>0?' Dr':'');
 }
 function renderBrokerStatement1382(accountId){
  brokerStmtApi1385.lastAccount=accountId;
  const data=brokerStmtData1385(accountId);
- if(!data||!data.dates||!data.dates.length)return `<div class="card"><div class="card-title">Broker Statement — Account ${escapeHtml(accountId)}</div><p>Broker statement data is not available for this account.</p></div>`;
+ if(!data||!data.dates||!data.dates.length)return `<div class="card"><div class="card-title">Broker Statement — Account ${escapeHtml(accountId)}</div><p>Broker statement data: N/A for this account.</p></div>`;
  const dates=[...data.dates].sort((a,b)=>a.date.localeCompare(b.date));
  const rangeTxt=fmtDate(dates[0].date)+'–'+fmtDate(dates[dates.length-1].date);
  const selDate=brokerStmt1382[accountId].date;
@@ -144,22 +144,22 @@ function renderBrokerStatement1382(accountId){
  const holdRows=sel.holdings.map(r=>{
    const f=futBySymbol[r.s];
    const diff=f?r.close-f.close:null;
-   const diffTxt=diff==null?'Not available':(diff>0?'+':diff<0?'\u2212':'')+fmtNum(Math.abs(diff));
-   return `<tr><td><b>${escapeHtml(r.s)}</b></td><td class="num">${fmtInt(r.q)}</td><td class="num">${fmtNum(r.close)}</td><td class="num">${f?fmtNum(f.close):'Not available'}</td><td class="num ${pnlClass(diff)}">${diffTxt}</td></tr>`;
+   const diffTxt=diff==null?'N/A':(diff>0?'+':diff<0?'\u2212':'')+fmtNum(Math.abs(diff));
+   return `<tr><td><b>${escapeHtml(r.s)}</b></td><td class="num">${fmtInt(r.q)}</td><td class="num">${fmtNum(r.close)}</td><td class="num">${f?fmtNum(f.close):'N/A'}</td><td class="num ${pnlClass(diff)}">${diffTxt}</td></tr>`;
  }).join('');
  const prevFut={};
  (prev?prev.futures:[]).forEach(f=>{prevFut[f.ct]=f;});
  const futRows=sel.futures.map(f=>{
    const pf=prevFut[f.ct];
    const diff=pf?f.close-pf.close:null;
-   const diffTxt=diff==null?'Not available':(diff>0?'+':diff<0?'\u2212':'')+fmtNum(Math.abs(diff));
+   const diffTxt=diff==null?'N/A':(diff>0?'+':diff<0?'\u2212':'')+fmtNum(Math.abs(diff));
    const amt=diff==null?null:Math.round(diff*f.q*100)/100;
-   const amtTxt=amt==null?'Not available':fmtNum(amt);
-   return `<tr><td><b>${escapeHtml(f.ct)}</b></td><td class="num">${fmtInt(f.q)}</td><td class="num">${fmtNum(f.close)}</td><td class="num">${pf?fmtNum(pf.close):'Not available'}</td><td class="num ${pnlClass(diff)}">${diffTxt}</td><td class="num ${pnlClass(amt)}">${amtTxt}</td></tr>`;
+   const amtTxt=amt==null?'N/A':fmtNum(amt);
+   return `<tr><td><b>${escapeHtml(f.ct)}</b></td><td class="num">${fmtInt(f.q)}</td><td class="num">${fmtNum(f.close)}</td><td class="num">${pf?fmtNum(pf.close):'N/A'}</td><td class="num ${pnlClass(diff)}">${diffTxt}</td><td class="num ${pnlClass(amt)}">${amtTxt}</td></tr>`;
  }).join('');
  const futAmtAny=sel.futures.some(f=>prevFut[f.ct]);
  const futAmtTotal=sel.futures.reduce((s,f)=>{const pf=prevFut[f.ct];return s+(pf?Math.round((f.close-pf.close)*f.q*100)/100:0);},0);
- const wdRows=allWd.map(w=>`<tr><td>${fmtDate(w.date)}</td><td class="num">${fmtNum(w.amount)}</td><td>${escapeHtml(w.cheque||'Not available')}</td><td>${escapeHtml(w.narration)}</td></tr>`).join('');
+ const wdRows=allWd.map(w=>`<tr><td>${fmtDate(w.date)}</td><td class="num">${fmtNum(w.amount)}</td><td>${escapeHtml(w.cheque||'N/A')}</td><td>${escapeHtml(w.narration)}</td></tr>`).join('');
  const wdTotal=allWd.reduce((s,w)=>s+(w.amount||0),0);
  const histRows=[...dates].reverse().map(d=>{
    const cdcFut=d.holdings_total.mv-d.futures_total.out;
@@ -187,7 +187,7 @@ function renderBrokerStatement1382(accountId){
   </div>
   <div class="grid-2">
     <section class="card"><div class="card-header"><div class="card-title">CDC Holdings — ${fmtDate(sel.date)}</div><span>${sel.holdings.length} symbols · ${fmtInt(sel.holdings_total.q)} shares</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="CDC holdings"><table class="data-table"><thead><tr><th>Symbol</th><th class="num">Quantity</th><th class="num">Closing Ready (Rs)</th><th class="num">Closing Future (Rs)</th><th class="num">Difference (Rs)</th></tr></thead><tbody>${holdRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(sel.holdings_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td></tr></tbody></table></div></section>
-    <section class="card"><div class="card-header"><div class="card-title">Futures (Hedge) — ${fmtDate(sel.date)}</div><span>${sel.futures.length} contracts · ${fmtInt(sel.futures_total.q)} shares short</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Futures hedge"><table class="data-table"><thead><tr><th>Contract</th><th class="num">Quantity</th><th class="num">Current Rate (Rs)</th><th class="num">Previous Day Closing (Rs)</th><th class="num">Difference (Rs)</th><th class="num">Difference Amount (Rs)</th></tr></thead><tbody>${futRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(-sel.futures_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>${futAmtAny?fmtNum(futAmtTotal):'Not available'}</b></td></tr></tbody></table></div><p class="muted">Hedge check: ${hedgeOk?'every contract\u2019s short quantity matches the CDC inventory quantity for that symbol — fully hedged (total diff 0 shares).':'MISMATCH — total diff '+fmtInt(hedgeTotal)+' shares.'}</p></section>
+    <section class="card"><div class="card-header"><div class="card-title">Futures (Hedge) — ${fmtDate(sel.date)}</div><span>${sel.futures.length} contracts · ${fmtInt(sel.futures_total.q)} shares short</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Futures hedge"><table class="data-table"><thead><tr><th>Contract</th><th class="num">Quantity</th><th class="num">Current Rate (Rs)</th><th class="num">Previous Day Closing (Rs)</th><th class="num">Difference (Rs)</th><th class="num">Difference Amount (Rs)</th></tr></thead><tbody>${futRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(-sel.futures_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>${futAmtAny?fmtNum(futAmtTotal):'N/A'}</b></td></tr></tbody></table></div><p class="muted">Hedge check: ${hedgeOk?'every contract\u2019s short quantity matches the CDC inventory quantity for that symbol — fully hedged (total diff 0 shares).':'MISMATCH — total diff '+fmtInt(hedgeTotal)+' shares.'}</p></section>
   </div>
   <section class="card"><div class="card-header"><div class="card-title">Daily History</div><span>One row per statement date — select a date to view it above</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Daily history"><table class="data-table"><thead><tr><th>Date</th><th class="num">Ledger Balance (Rs)</th><th class="num">CDC Balance (Rs)</th><th class="num">Futures Outstanding (Rs)</th><th class="num">CDC − Futures Difference (Rs)</th><th class="num">Equity Position (Rs)</th><th class="num">Profit Withheld (Rs)</th></tr></thead><tbody>${histRows}</tbody></table></div></section>
   <section class="card"><div class="card-header"><div class="card-title">Withdrawals — all dates</div><span>${allWd.length} ${plural1339(allWd.length,'withdrawal')} · Total Rs ${fmtNum(wdTotal)}</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Withdrawals"><table class="data-table"><thead><tr><th>Date</th><th class="num">Amount (Rs)</th><th>Cheque No.</th><th>Narration</th></tr></thead><tbody>${wdRows||'<tr><td colspan="4">No withdrawals in the statements on file.</td></tr>'}</tbody></table></div><p class="muted">Record from the statements on file (${rangeTxt}). New withdrawals append here as new statements arrive.</p></section>

@@ -8,12 +8,12 @@ const marketWrap1399={date:'',report:null};
 function marketWrapDate1399(input){marketWrap1399.date=input.value;renderMarketWrap1399(document.getElementById('viewContainer'));}
 function marketWrapLatest1399(){marketWrap1399.date='';renderMarketWrap1399(document.getElementById('viewContainer'));}
 function wrapSigned1399(v,decimals=2){
- if(v==null||!Number.isFinite(Number(v)))return 'Not available';
+ if(v==null||!Number.isFinite(Number(v)))return 'N/A';
  const n=Number(v);
  return (n>0?'+':n<0?'\u2212':'')+fmtNum(Math.abs(n),decimals);
 }
 function wrapPct1399(v){
- if(v==null||!Number.isFinite(Number(v)))return 'Not available';
+ if(v==null||!Number.isFinite(Number(v)))return 'N/A';
  return wrapSigned1399(v)+'%';
 }
 const WRAP_ICONS1399={
@@ -65,15 +65,15 @@ async function renderMarketWrap1399(container,ticket){
 ${snapNote?`<p class="muted">${snapNote}</p>`:''}
 ${filters}
 <div class="wrap-row1399 wrap-row5-1399">
-${wrapKpi1399('Open',idx.open==null?'Not available':fmtNum(idx.open),'',idx.open!=null&&idx.prev_close!=null?`<span class="${pnlClass(idx.open-idx.prev_close)}">${wrapSigned1399(idx.open-idx.prev_close)} points</span> vs previous close`:'','open')}
-${wrapKpi1399('High',idx.high==null?'Not available':fmtNum(idx.high),'pos',idx.high!=null&&idx.prev_close!=null?`<span class="pos">${wrapSigned1399(idx.high-idx.prev_close)} points</span> vs previous close`:'','high')}
-${wrapKpi1399('Low',idx.low==null?'Not available':fmtNum(idx.low),'neg',idx.low!=null&&idx.prev_close!=null?`<span class="neg">${wrapSigned1399(idx.low-idx.prev_close)} points</span> vs previous close`:'','low')}
-${wrapKpi1399('Close',idx.close==null?'Not available':fmtNum(idx.close),'',idx.prev_date?`Previous close ${fmtNum(idx.prev_close)} · ${h(fmtDate(idx.prev_date))}`:'','close')}
+${wrapKpi1399('Open',idx.open==null?'N/A':fmtNum(idx.open),'',idx.open!=null&&idx.prev_close!=null?`<span class="${pnlClass(idx.open-idx.prev_close)}">${wrapSigned1399(idx.open-idx.prev_close)} points</span> vs previous close`:'','open')}
+${wrapKpi1399('High',idx.high==null?'N/A':fmtNum(idx.high),'pos',idx.high!=null&&idx.prev_close!=null?`<span class="pos">${wrapSigned1399(idx.high-idx.prev_close)} points</span> vs previous close`:'','high')}
+${wrapKpi1399('Low',idx.low==null?'N/A':fmtNum(idx.low),'neg',idx.low!=null&&idx.prev_close!=null?`<span class="neg">${wrapSigned1399(idx.low-idx.prev_close)} points</span> vs previous close`:'','low')}
+${wrapKpi1399('Close',idx.close==null?'N/A':fmtNum(idx.close),'',idx.prev_date?`Previous close ${fmtNum(idx.prev_close)} · ${h(fmtDate(idx.prev_date))}`:'','close')}
 ${wrapKpi1399('Change in Points',wrapSigned1399(idx.change),pnlClass(idx.change),'','points')}
 </div>
 <div class="wrap-row1399 wrap-row4-1399">
 ${wrapKpi1399('% Change',wrapPct1399(idx.change_pct),pnlClass(idx.change_pct),'','pct')}
-${wrapKpi1399('Index Constituent Volume (Mn)',r.constituent_volume_mn==null?'Not available':fmtNum(r.constituent_volume_mn),'',r.prev_constituent_volume_mn==null?'':`Previous day: ${fmtNum(r.prev_constituent_volume_mn)} Mn · <span class="${pnlClass(r.constituent_volume_change_pct)}">${wrapPct1399(r.constituent_volume_change_pct)}</span>`,'volume')}
+${wrapKpi1399('Index Constituent Volume (Mn)',r.constituent_volume_mn==null?'N/A':fmtNum(r.constituent_volume_mn),'',r.prev_constituent_volume_mn==null?'':`Previous day: ${fmtNum(r.prev_constituent_volume_mn)} Mn · <span class="${pnlClass(r.constituent_volume_change_pct)}">${wrapPct1399(r.constituent_volume_change_pct)}</span>`,'volume')}
 ${wrapKpi1399('FYTD',wrapPct1399(r.fytd_pct),pnlClass(r.fytd_pct),r.fytd_base?`<span class="${pnlClass(r.fytd_points)}">${wrapSigned1399(r.fytd_points)} points</span> · Since ${h(fmtDate(r.fytd_base.trade_date))} close ${fmtNum(r.fytd_base.close)}`:'','calendar')}
 ${wrapKpi1399('CYTD',wrapPct1399(r.cytd_pct),pnlClass(r.cytd_pct),r.cytd_base?`<span class="${pnlClass(r.cytd_points)}">${wrapSigned1399(r.cytd_points)} points</span> · Since ${h(fmtDate(r.cytd_base.trade_date))} close ${fmtNum(r.cytd_base.close)}`:'','calendar')}
 </div>

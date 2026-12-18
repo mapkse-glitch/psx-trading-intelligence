@@ -7,7 +7,7 @@
 // v1.3.155: change amount in dollars beside the % —
 // e.g. BRENT $87.48 ▼ -$0.23 (-0.26%). Amount omitted if the
 // backend did not supply a change value; never fabricated.
-// Missing data shows "Not available", never 0.
+// Missing data shows "N/A", never 0.
 (function () {
   var prev = {};
   var els = {};
@@ -26,7 +26,7 @@
     if (!el) return;
     var text;
     if (!q || typeof q.price !== 'number') {
-      text = label + ': Not available';
+      text = label + ': N/A';
       el.innerHTML = text;
     } else {
       var up = q.change_pct >= 0;

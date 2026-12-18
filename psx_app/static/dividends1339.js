@@ -28,7 +28,7 @@ function dividendsFiltered1339(){
  return rows;
 }
 function dividendsPriceCell1339(value, date){
- if(value==null)return 'Not available';
+ if(value==null)return 'N/A';
  return `${fmtNum(value)}<br><small class="muted">${h(fmtDate(date))}</small>`;
 }
 function dividendsCashPctCell1339(r){
@@ -36,28 +36,28 @@ function dividendsCashPctCell1339(r){
  return (Number.isInteger(r.cash_pct)?String(r.cash_pct):fmtNum(r.cash_pct))+'%';
 }
 function dividendsYieldCell1339(r){
- if(r.yield_pct==null)return 'Not available';
+ if(r.yield_pct==null)return 'N/A';
  return fmtNum(r.yield_pct)+'%';
 }
 function dividendsFyCell1339(r){
- if(r.fy_ended==null)return 'Not available';
+ if(r.fy_ended==null)return 'N/A';
  return h(fmtDate(r.fy_ended));
 }
 function dividendsFaceCell1339(r){
- if(r.face_value==null)return 'Not available';
+ if(r.face_value==null)return 'N/A';
  return Number(r.face_value)===1?'Re.1':'Rs.'+String(r.face_value);
 }
 /* Dividend So Far (FY): accumulated DPS in the same financial year, with its
    yield on the price before this ex-date. Mirrors the price-cell pattern
    (value + small muted line). */
 function dividendsSoFarCell1339(r){
- if(r.dps_so_far==null)return 'Not available';
- const y=r.yield_so_far_pct==null?'Not available':'Yield '+fmtNum(r.yield_so_far_pct)+'%';
+ if(r.dps_so_far==null)return 'N/A';
+ const y=r.yield_so_far_pct==null?'N/A':'Yield '+fmtNum(r.yield_so_far_pct)+'%';
  return `${fmtNum(r.dps_so_far)}<br><small class="muted">${y}</small>`;
 }
 function dividendsSoFarText1339(r){
- if(r.dps_so_far==null)return 'Not available';
- return `Rs. ${fmtNum(r.dps_so_far)}${r.yield_so_far_pct==null?' (Yield Not available)':` (Yield ${fmtNum(r.yield_so_far_pct)}%)`}`;
+ if(r.dps_so_far==null)return 'N/A';
+ return `Rs. ${fmtNum(r.dps_so_far)}${r.yield_so_far_pct==null?' (Yield N/A)':` (Yield ${fmtNum(r.yield_so_far_pct)}%)`}`;
 }
 /* Totals for one symbol in one ex-date year, for the detail card. */
 function dividendsYearTotal1339(sym, year){
@@ -77,7 +77,7 @@ function dividendsRowHtml1339(r, detailFn){
 }
 function dividendsDetailHtml1339(d, closeFn){
  const yearTotal=dividendsYearTotal1339(d.symbol,d.ex_date.slice(0,4));
- return `<section class="card"><div class="card-header"><h3>Dividend detail: ${h(d.symbol)} — ${h(d.company)}</h3><button class="btn btn-secondary" onclick="${closeFn}()">Close</button></div><div class="table-wrap" tabindex="0" role="region" aria-label="Dividend detail"><table class="data-table"><tbody><tr><th>Type</th><td>${h(d.type)}</td></tr><tr><th>Financial Year Ended</th><td>${dividendsFyCell1339(d)}</td></tr><tr><th>Announced</th><td>${h(fmtDate(d.announcement_date))}</td></tr><tr><th>Ex-Date</th><td>${h(fmtDate(d.ex_date))}${dividendsUpcomingBadge1339(d)}</td></tr><tr><th>DPS</th><td>Rs. ${fmtNum(d.dps)}</td></tr><tr><th>Cash %</th><td>${dividendsCashPctCell1339(d)}</td></tr><tr><th>Face Value</th><td>${dividendsFaceCell1339(d)}</td></tr><tr><th>Price Before Ex</th><td>${d.price_before_ex==null?'Not available':`${fmtNum(d.price_before_ex)} (${h(fmtDate(d.price_before_ex_date))})`}</td></tr><tr><th>Price After Ex</th><td>${d.price_after_ex==null?'Not available':`${fmtNum(d.price_after_ex)} (${h(fmtDate(d.price_after_ex_date))})`}</td></tr><tr><th>Yield</th><td>${dividendsYieldCell1339(d)}</td></tr><tr><th>Dividend So Far in FY</th><td>${dividendsSoFarText1339(d)}</td></tr><tr><th>Announcement-Day Close</th><td>${d.announcement_close==null?'Not available':`${fmtNum(d.announcement_close)} (${h(fmtDate(d.announcement_close_date))})`}</td></tr><tr><th>In ${h(d.ex_date.slice(0,4))}</th><td>Total DPS Rs. ${fmtNum(yearTotal.total)} across ${fmtInt(yearTotal.count)} payout${yearTotal.count===1?'':'s'}</td></tr><tr><th>Source</th><td>${h(d.source)}</td></tr><tr><th>Verification Status</th><td>${h(d.status)}</td></tr><tr><th>Note</th><td>${h(d.note||'')}</td></tr></tbody></table></div></section>`;
+ return `<section class="card"><div class="card-header"><h3>Dividend detail: ${h(d.symbol)} — ${h(d.company)}</h3><button class="btn btn-secondary" onclick="${closeFn}()">Close</button></div><div class="table-wrap" tabindex="0" role="region" aria-label="Dividend detail"><table class="data-table"><tbody><tr><th>Type</th><td>${h(d.type)}</td></tr><tr><th>Financial Year Ended</th><td>${dividendsFyCell1339(d)}</td></tr><tr><th>Announced</th><td>${h(fmtDate(d.announcement_date))}</td></tr><tr><th>Ex-Date</th><td>${h(fmtDate(d.ex_date))}${dividendsUpcomingBadge1339(d)}</td></tr><tr><th>DPS</th><td>Rs. ${fmtNum(d.dps)}</td></tr><tr><th>Cash %</th><td>${dividendsCashPctCell1339(d)}</td></tr><tr><th>Face Value</th><td>${dividendsFaceCell1339(d)}</td></tr><tr><th>Price Before Ex</th><td>${d.price_before_ex==null?'N/A':`${fmtNum(d.price_before_ex)} (${h(fmtDate(d.price_before_ex_date))})`}</td></tr><tr><th>Price After Ex</th><td>${d.price_after_ex==null?'N/A':`${fmtNum(d.price_after_ex)} (${h(fmtDate(d.price_after_ex_date))})`}</td></tr><tr><th>Yield</th><td>${dividendsYieldCell1339(d)}</td></tr><tr><th>Dividend So Far in FY</th><td>${dividendsSoFarText1339(d)}</td></tr><tr><th>Announcement-Day Close</th><td>${d.announcement_close==null?'N/A':`${fmtNum(d.announcement_close)} (${h(fmtDate(d.announcement_close_date))})`}</td></tr><tr><th>In ${h(d.ex_date.slice(0,4))}</th><td>Total DPS Rs. ${fmtNum(yearTotal.total)} across ${fmtInt(yearTotal.count)} payout${yearTotal.count===1?'':'s'}</td></tr><tr><th>Source</th><td>${h(d.source)}</td></tr><tr><th>Verification Status</th><td>${h(d.status)}</td></tr><tr><th>Note</th><td>${h(d.note||'')}</td></tr></tbody></table></div></section>`;
 }
 function renderDividends1339(container){
  const s=dividends1339,all=dividendsData1339();

@@ -48,7 +48,7 @@ async function tradePlanSector13108(select){
   const actionSel=document.getElementById('tpAction13108');
   if(actionSel){actionSel.innerHTML=`<option value="ALL">All (${fmtInt(r.rows.length)})</option>`+['BUY','SHORT SELL','BUY ON DIP','SELL ON RISE','HOLD'].map(a=>`<option value="${a}">${a} (${fmtInt(counts[a]||0)})</option>`).join('');actionSel.value=tradePlan13108.filter;}
   const meta=document.getElementById('tpMeta13108');
-  if(meta)meta.textContent=`${fmtDate(r.as_of)} · ${fmtInt(r.rows.length)} symbols${tradePlan13108.sector?' · '+tradePlan13108.sector:''} · breadth thrust ${r.thrust_10==null?'Not available':fmtInt(r.thrust_10)}`;
+  if(meta)meta.textContent=`${fmtDate(r.as_of)} · ${fmtInt(r.rows.length)} symbols${tradePlan13108.sector?' · '+tradePlan13108.sector:''} · breadth thrust ${r.thrust_10==null?'N/A':fmtInt(r.thrust_10)}`;
   tradePlanRenderTable13108();
  }catch(error){if(host)host.innerHTML=`<p>${h(error.message||'Could not load the trade plan.')}</p>`;}
 }
@@ -98,7 +98,7 @@ async function renderTradePlan13108(container,ticket){
   }
   const counts={};
   (r.rows||[]).forEach(row=>{counts[row.action]=(counts[row.action]||0)+1;});
-  html+=`<section class="card"><div class="card-header"><h3>Trade Plan — Next Day Levels</h3><span id="tpMeta13108">${h(fmtDate(r.as_of))} · ${fmtInt(r.rows.length)} symbols${tradePlan13108.sector?' · '+h(tradePlan13108.sector):''} · breadth thrust ${r.thrust_10==null?'Not available':fmtInt(r.thrust_10)}</span></div>
+  html+=`<section class="card"><div class="card-header"><h3>Trade Plan — Next Day Levels</h3><span id="tpMeta13108">${h(fmtDate(r.as_of))} · ${fmtInt(r.rows.length)} symbols${tradePlan13108.sector?' · '+h(tradePlan13108.sector):''} · breadth thrust ${r.thrust_10==null?'N/A':fmtInt(r.thrust_10)}</span></div>
 <div class="tp-filters13140"><input type="search" aria-label="Search Symbol" value="${h(tradePlan13108.search)}" placeholder="Search Symbol" oninput="tradePlanSearch13108(this)"><select aria-label="Sector" onchange="tradePlanSector13108(this)"><option value="" ${!tradePlan13108.sector?'selected':''}>All Sectors</option>
 ${(r.sectors||[]).map(sec=>`<option value="${h(sec)}" ${tradePlan13108.sector===sec?'selected':''}>${h(sec)}</option>`).join('')}
 </select><select id="tpAction13108" aria-label="Action" onchange="tradePlanFilter13108(this)"><option value="ALL" ${tradePlan13108.filter==='ALL'?'selected':''}>All Actions (${fmtInt(r.rows.length)})</option>

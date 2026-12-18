@@ -10,7 +10,7 @@
 // Amount omitted if backend supplied no change; never fabricated.
 // Polls /api/market-tickers every 15s; delayed Yahoo Finance
 // quotes. Failed symbols are hidden, never shown as 0; all failed
-// shows "Not available".
+// shows "N/A".
 (function () {
   var prev = {};
   var els = {};
@@ -44,7 +44,7 @@
     });
     var empty = document.createElement('span');
     empty.className = 'oil-ticker-item13146';
-    empty.textContent = emptyLabel + ': Not available';
+    empty.textContent = emptyLabel + ': N/A';
     empty.style.display = 'none';
     track.appendChild(empty);
     els[track.id + ':empty'] = empty;

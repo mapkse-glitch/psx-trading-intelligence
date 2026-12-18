@@ -138,10 +138,10 @@ let referenceToken139=null;
 async function previewReference139(file){if(!file)return;const el=document.getElementById('referencePreview139');el.innerHTML='<p role="status">Validating reference workbook…</p>';try{const fd=new FormData();fd.append('file',file);const r=await post139('reference/preview',fd);referenceToken139=r.token;el.innerHTML=`<h4>Preview — no company data changed yet</h4>${smallTable(['List','Symbol rows','Added/changed'],Object.entries(r.counts).map(([k,v])=>[h(k),fmtInt(v),fmtInt(r.changes[k])]))}<ul>${r.warnings.map(x=>`<li>${h(x)}</li>`).join('')}</ul><details><summary>Symbols without stored cash prices (${r.unmatched_symbols.length})</summary><p>${h(r.unmatched_symbols.join(', '))}</p></details><button class="btn btn-primary" onclick="commitReference139(this)">Confirm reference import</button>`;}catch(e){el.textContent=e.message;}}
 async function commitReference139(button){if(!referenceToken139)return;button.disabled=true;try{const r=await post139('reference/commit',{token:referenceToken139});referenceToken139=null;clearClientCache();document.getElementById('referencePreview139').textContent='Reference import committed. '+r.warnings.join(' ');}catch(e){showToast(e.message,true);button.disabled=false;}}
 
-function volumePct1317(row){return row.volume_pct==null?'Not available':`<span class="${pnlClass(row.volume_pct)}">${fmtPct(row.volume_pct,false)}</span>`;}
+function volumePct1317(row){return row.volume_pct==null?'N/A':`<span class="${pnlClass(row.volume_pct)}">${fmtPct(row.volume_pct,false)}</span>`;}
 function latestMarketCard1317(label,row,identity){
  const index=label==='Latest Index Close',unit=index?'Index points':'PKR per share';
- return `<section class="card latest-close-card1317"><div class="card-header"><h3>${h(label)}</h3><span>${h(identity)}${row?' · '+fmtDate(row.trade_date):''}</span></div><div class="latest-quote1323"><span class="latest-unit1323">${unit}</span><div class="latest-close1317 ${pnlClass(row?.change)}">${row?.close==null?'Not available':fmtNum(row.close)}${!index&&row?.new_closing_high?newClosing1338(false,!!row.closing_ath):''}</div></div><div class="latest-dod1317"><div><span>DoD Change (${index?'points':'PKR'})</span><strong class="${pnlClass(row?.change)}">${row?.change==null?'Not available':fmtNum(row.change)}</strong></div><div><span>DoD Change (%)</span><strong class="${pnlClass(row?.pct)}">${row?.pct==null?'Not available':fmtPct(row.pct,false)}</strong></div></div>${!row?'<p>No imported index close on or before the selected symbol date.</p>':''}</section>`;
+ return `<section class="card latest-close-card1317"><div class="card-header"><h3>${h(label)}</h3><span>${h(identity)}${row?' · '+fmtDate(row.trade_date):''}</span></div><div class="latest-quote1323"><span class="latest-unit1323">${unit}</span><div class="latest-close1317 ${pnlClass(row?.change)}">${row?.close==null?'N/A':fmtNum(row.close)}${!index&&row?.new_closing_high?newClosing1338(false,!!row.closing_ath):''}</div></div><div class="latest-dod1317"><div><span>DoD Change (${index?'points':'PKR'})</span><strong class="${pnlClass(row?.change)}">${row?.change==null?'N/A':fmtNum(row.change)}</strong></div><div><span>DoD Change (%)</span><strong class="${pnlClass(row?.pct)}">${row?.pct==null?'N/A':fmtPct(row.pct,false)}</strong></div></div>${!row?'<p>No imported index close on or before the selected symbol date.</p>':''}</section>`;
 }
 // Requested, close-based price thresholds only; no claim of an exchange-confirmed halt.
 function priceLimit1318(row){
@@ -174,8 +174,8 @@ function priceLimitCard1318(row,symbol){
  const range=priceRange1319(row),available=range.position!==null;
  const statusText={UPPER:'Upper lock reached',LOWER:'Lower lock reached',WITHIN:'Within range',UNAVAILABLE:'Check unavailable'}[range.status];
  const tone=range.status==='UPPER'?'limit-upper1318':range.status==='LOWER'?'limit-lower1318':'limit-neutral1318';
- const price=x=>x==null?'Not available':'PKR '+fmtNum(x);
- const closing=typeof range.close==='number'&&Number.isFinite(range.close)&&range.close>=0?price(range.close):'Not available';
+ const price=x=>x==null?'N/A':'PKR '+fmtNum(x);
+ const closing=typeof range.close==='number'&&Number.isFinite(range.close)&&range.close>=0?price(range.close):'N/A';
  const direction=available?pnlClass(range.close-range.previous):'';
  const locked=range.status==='UPPER'||range.status==='LOWER';
  const marker=available?`<span class="price-range-marker1319" style="left:${range.position.toFixed(6)}%"><span></span></span>`:'';

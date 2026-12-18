@@ -16,17 +16,17 @@ function abnormalFiltered1377(){
  rows=[...rows].sort((a,b)=>{const x=val(a),y=val(b);if(x==null&&y==null)return a.symbol.localeCompare(b.symbol);if(x==null)return 1;if(y==null)return -1;const c=(typeof x==='number'?x-y:String(x).localeCompare(String(y)))*dir;return c||a.symbol.localeCompare(b.symbol);});
  return rows;
 }
-function abnormalRsCell1377(v,tone){return v==null?'Not available':`<span class="${tone||''}">${fmtNum(v)}</span>`;}
-function abnormalPctCell1377(v){return v==null?'Not available':`<span class="${pnlClass(v)}">${fmtPct(v,false)}</span>`;}
-function abnormalDateCell1377(v){return v==null?'Not available':h(fmtDate(v));}
+function abnormalRsCell1377(v,tone){return v==null?'N/A':`<span class="${tone||''}">${fmtNum(v)}</span>`;}
+function abnormalPctCell1377(v){return v==null?'N/A':`<span class="${pnlClass(v)}">${fmtPct(v,false)}</span>`;}
+function abnormalDateCell1377(v){return v==null?'N/A':h(fmtDate(v));}
 function abnormalHeadsHtml1377(s){
  const sortHead=(key,label)=>`<th aria-sort="${s.sort===key?(s.direction==='asc'?'ascending':'descending'):'none'}"><button class="text-button" onclick="abnormalSort1377('${key}')">${h(label)}${s.sort===key?(s.direction==='asc'?' ▲':' ▼'):''}</button></th>`;
  return sortHead('symbol','Symbol')+sortHead('base','Base (1 Oct 2023)')+sortHead('high','High since 1 Oct 2023')+'<th>High Date</th>'+sortHead('gain_rs','Gain (Rs)')+sortHead('gain_pct','Gain (%)')+sortHead('current','Current')+sortHead('below_rs','Below High (Rs)')+sortHead('below_pct','Below High (%)')+'<th class="num">Max Upper Streak</th><th class="num">Max Lower Streak</th>'+sortHead('qualified','Qualified By')+sortHead('max_streak','Longest Streak');
 }
 function abnormalRowHtml1377(r){
  const ls=r.longest_streak||{};
- const longest=ls.count?`${fmtInt(ls.count)} · ${h(ls.side)}<br><small class="muted">${h(fmtDate(ls.start))} – ${h(fmtDate(ls.end))}</small>`:'Not available';
- return `<tr><td><b>${h(r.symbol)}</b><br><small class="muted">${h(r.company||'Company name unavailable')}</small></td><td class="num">${r.base==null?'Not available':`${fmtNum(r.base)}<br><small class="muted">${h(fmtDate(r.base_date))}</small>`}</td><td class="num">${abnormalRsCell1377(r.high,'pos')}</td><td>${abnormalDateCell1377(r.high_date)}</td><td class="num">${abnormalRsCell1377(r.gain_rs,'pos')}</td><td class="num">${abnormalPctCell1377(r.gain_pct)}</td><td class="num">${r.current==null?'Not available':`${fmtNum(r.current)}<br><small class="muted">${h(fmtDate(r.current_date))}</small>`}</td><td class="num">${r.below_high_rs==null?'Not available':`<span class="${r.below_high_rs>0?'neg':''}">${fmtNum(r.below_high_rs)}</span>`}</td><td class="num">${abnormalPctCell1377(r.below_high_pct)}</td><td class="num">${fmtInt(r.max_upper_streak)}</td><td class="num">${fmtInt(r.max_lower_streak)}</td><td>${h(r.qualified_by)}</td><td>${longest}</td></tr>`;
+ const longest=ls.count?`${fmtInt(ls.count)} · ${h(ls.side)}<br><small class="muted">${h(fmtDate(ls.start))} – ${h(fmtDate(ls.end))}</small>`:'N/A';
+ return `<tr><td><b>${h(r.symbol)}</b><br><small class="muted">${h(r.company||'Company name unavailable')}</small></td><td class="num">${r.base==null?'N/A':`${fmtNum(r.base)}<br><small class="muted">${h(fmtDate(r.base_date))}</small>`}</td><td class="num">${abnormalRsCell1377(r.high,'pos')}</td><td>${abnormalDateCell1377(r.high_date)}</td><td class="num">${abnormalRsCell1377(r.gain_rs,'pos')}</td><td class="num">${abnormalPctCell1377(r.gain_pct)}</td><td class="num">${r.current==null?'N/A':`${fmtNum(r.current)}<br><small class="muted">${h(fmtDate(r.current_date))}</small>`}</td><td class="num">${r.below_high_rs==null?'N/A':`<span class="${r.below_high_rs>0?'neg':''}">${fmtNum(r.below_high_rs)}</span>`}</td><td class="num">${abnormalPctCell1377(r.below_high_pct)}</td><td class="num">${fmtInt(r.max_upper_streak)}</td><td class="num">${fmtInt(r.max_lower_streak)}</td><td>${h(r.qualified_by)}</td><td>${longest}</td></tr>`;
 }
 async function renderAbnormal1377(container,ticket){
  ticket=ticket||beginViewRender(container);

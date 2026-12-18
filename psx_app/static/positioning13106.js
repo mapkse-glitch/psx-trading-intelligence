@@ -9,7 +9,7 @@ const positioning13106={report:null,search:'',sort:'z'};
 function positioningSearch13106(input){positioning13106.search=input.value.trim().toUpperCase();positioningRenderTable13106();}
 function positioningSort13106(key){positioning13106.sort=key;positioningRenderTable13106();}
 function posSigned13106(v,decimals=2){
- if(v==null||!Number.isFinite(Number(v)))return 'Not available';
+ if(v==null||!Number.isFinite(Number(v)))return 'N/A';
  const n=Number(v);
  return (n>0?'+':n<0?'\u2212':'')+fmtNum(Math.abs(n),decimals);
 }
@@ -21,7 +21,7 @@ function posSpark13106(values){
  return `<svg class="pos-spark13106" width="${w}" height="${hgt}" viewBox="0 0 ${w} ${hgt}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${tone}" stroke-width="1.6"/></svg>`;
 }
 function posBuildupBadge13106(label){
- if(!label)return 'Not available';
+ if(!label)return 'N/A';
  const cls=label==='Long buildup'?'badge-green':label==='Short buildup'?'badge-red':label==='Short covering'?'badge-green':label==='Long unwinding'?'badge-red':'badge-amber';
  return `<span class="badge ${cls}">${h(label)}</span>`;
 }
@@ -53,13 +53,13 @@ function positioningRenderTable13106(){
 <td class="num">${fmtNum(row.ready_close)}</td><td class="num">${fmtNum(row.futures_close)}</td>
 <td class="num ${pnlClass(row.basis)}">${posSigned13106(row.basis)}</td>
 <td class="num ${pnlClass(row.basis_pct)}">${posSigned13106(row.basis_pct,2)}%</td>
-<td class="num ${row.basis_z!=null&&Math.abs(row.basis_z)>=1.5?pnlClass(row.basis_z):''}">${row.basis_z==null?'Not available':posSigned13106(row.basis_z,2)}</td>
+<td class="num ${row.basis_z!=null&&Math.abs(row.basis_z)>=1.5?pnlClass(row.basis_z):''}">${row.basis_z==null?'N/A':posSigned13106(row.basis_z,2)}</td>
 <td>${posSpark13106(row.basis_history)}</td>
-<td class="num">${row.implied_rate_pct==null?'Not available':fmtNum(row.implied_rate_pct,2)+'%'}</td>
-<td class="num ${pnlClass(row.spread_vs_reference)}">${row.spread_vs_reference==null?'Not available':posSigned13106(row.spread_vs_reference,2)+' pp'}</td>
-<td class="num">${row.days_to_expiry==null?'Not available':fmtInt(row.days_to_expiry)}</td>
-<td class="num">${row.fut_share_pct==null?'Not available':fmtNum(row.fut_share_pct,2)+'%'}</td>
-<td class="num ${pnlClass(row.fut_share_change_pp)}">${row.fut_share_change_pp==null?'Not available':posSigned13106(row.fut_share_change_pp,2)}</td>
+<td class="num">${row.implied_rate_pct==null?'N/A':fmtNum(row.implied_rate_pct,2)+'%'}</td>
+<td class="num ${pnlClass(row.spread_vs_reference)}">${row.spread_vs_reference==null?'N/A':posSigned13106(row.spread_vs_reference,2)+' pp'}</td>
+<td class="num">${row.days_to_expiry==null?'N/A':fmtInt(row.days_to_expiry)}</td>
+<td class="num">${row.fut_share_pct==null?'N/A':fmtNum(row.fut_share_pct,2)+'%'}</td>
+<td class="num ${pnlClass(row.fut_share_change_pp)}">${row.fut_share_change_pp==null?'N/A':posSigned13106(row.fut_share_change_pp,2)}</td>
 <td>${posBuildupBadge13106(row.buildup)}</td></tr>`).join('')}</tbody></table></div>`
  :'<p class="muted">No futures contract traded on the latest market date matches.</p>';
 }

@@ -15,8 +15,8 @@ function kse100Date1380(input){kse100contrib1380.date=input.value;kse100contrib1
 function kse100Latest1380(){kse100contrib1380.date='';kse100contrib1380.page=1;renderKse100Contrib1380(document.getElementById('viewContainer'));}
 function kse100Search1380(input){kse100contrib1380.search=input.value;kse100contrib1380.page=1;renderKse100Contrib1380(document.getElementById('viewContainer'));const next=document.getElementById('kse100-search1380');if(next){next.focus();next.setSelectionRange(next.value.length,next.value.length);}}
 function kse100Sort1380(key){const s=kse100contrib1380;if(s.sort===key)s.direction=s.direction==='asc'?'desc':'asc';else{s.sort=key;s.direction=(key==='symbol'||key==='company'||key==='sector'||key==='type')?'asc':'desc';}s.page=1;return renderKse100Contrib1380(document.getElementById('viewContainer'));}
-function kse100Signed1380(v){if(v==null)return 'Not available';const n=Number(v);return `<span class="${pnlClass(n)}">${n>0?'+':''}${fmtNum(n)}</span>`;}
-function kse100Pct1380(v){return v==null?'Not available':`<span class="${pnlClass(v)}">${fmtPct(v,false)}</span>`;}
+function kse100Signed1380(v){if(v==null)return 'N/A';const n=Number(v);return `<span class="${pnlClass(n)}">${n>0?'+':''}${fmtNum(n)}</span>`;}
+function kse100Pct1380(v){return v==null?'N/A':`<span class="${pnlClass(v)}">${fmtPct(v,false)}</span>`;}
 function kse100Filtered1380(){
  const s=kse100contrib1380,q=kse100Norm1380(s.search);
  let rows=(s.report?.rows||[]).filter(r=>!q||kse100Norm1380(r.symbol).includes(q)||kse100Norm1380(r.company).includes(q)||kse100Norm1380(r.sector).includes(q));
@@ -30,8 +30,8 @@ function kse100Heads1380(s){
  return sortHead('symbol','Symbol')+sortHead('company','Company')+sortHead('sector','Sector')+sortHead('close','Close (Rs)')+sortHead('change_rs','Change (Rs)')+sortHead('change_pct','Change (%)')+sortHead('weight','Weightage (%)')+sortHead('contribution','Contribution (points)')+sortHead('type','Type');
 }
 function kse100Row1380(r){
- const type=r.type==='Gainer'?'<span class="pos">Gainer</span>':r.type==='Dragger'?'<span class="neg">Dragger</span>':r.type==='Flat'?'<span class="muted">Flat</span>':'Not available';
- return `<tr><td><b>${h(r.symbol)}</b></td><td>${h(r.company||'Company name unavailable')}</td><td>${h(r.sector||'Not available')}</td><td class="num">${r.close==null?'Not available':fmtNum(r.close)}</td><td class="num">${kse100Signed1380(r.change_rs)}</td><td class="num">${kse100Pct1380(r.change_pct)}</td><td class="num">${r.weight_pct==null?'Not available':fmtNum(r.weight_pct)}</td><td class="num"><b>${kse100Signed1380(r.contribution)}</b></td><td>${type}</td></tr>`;
+ const type=r.type==='Gainer'?'<span class="pos">Gainer</span>':r.type==='Dragger'?'<span class="neg">Dragger</span>':r.type==='Flat'?'<span class="muted">Flat</span>':'N/A';
+ return `<tr><td><b>${h(r.symbol)}</b></td><td>${h(r.company||'Company name unavailable')}</td><td>${h(r.sector||'N/A')}</td><td class="num">${r.close==null?'N/A':fmtNum(r.close)}</td><td class="num">${kse100Signed1380(r.change_rs)}</td><td class="num">${kse100Pct1380(r.change_pct)}</td><td class="num">${r.weight_pct==null?'N/A':fmtNum(r.weight_pct)}</td><td class="num"><b>${kse100Signed1380(r.contribution)}</b></td><td>${type}</td></tr>`;
 }
 function kse100TopList1380(title,rows,tone){
  const body=rows.map(r=>`<tr><td><b>${h(r.symbol)}</b><br><small class="muted">${h(r.company||'')}</small></td><td class="num"><b class="${tone}">${r.contribution>0?'+':''}${fmtNum(r.contribution)}</b></td><td class="num">${kse100Pct1380(r.change_pct)}</td></tr>`).join('');

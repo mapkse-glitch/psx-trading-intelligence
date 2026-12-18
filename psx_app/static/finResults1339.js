@@ -31,43 +31,43 @@ function finResultsPctCell1339(v){
  return (Number.isInteger(v)?String(v):fmtNum(v))+'%';
 }
 function finResultsPeCell1339(r){
- if(r.pe_ratio==null)return 'Not available';
+ if(r.pe_ratio==null)return 'N/A';
  return fmtNum(r.pe_ratio);
 }
 function finResultsPriceCell1339(r){
- if(r.pe_close==null)return 'Not available';
+ if(r.pe_close==null)return 'N/A';
  return `${fmtNum(r.pe_close)}<br><small class="muted">${h(fmtDate(r.pe_close_date))}</small>`;
 }
 function finResultsBasisCell1339(r){
  return r.basis==null?'Not specified':h(r.basis);
 }
 function finResultsPeriodCell1339(r){
- return r.period_type==null?'Not available':h(r.period_type);
+ return r.period_type==null?'N/A':h(r.period_type);
 }
 function finResultsEndedCell1339(r){
- return r.period_ended==null?'Not available':h(fmtDate(r.period_ended));
+ return r.period_ended==null?'N/A':h(fmtDate(r.period_ended));
 }
 function finResultsHeadsHtml1339(s){
  const sortHead=(key,label)=>`<th aria-sort="${s.sort===key?(s.direction==='asc'?'ascending':'descending'):'none'}"><button class="text-button" onclick="finResultsSort1339('${key}')">${h(label)}${s.sort===key?(s.direction==='asc'?' ▲':' ▼'):''}</button></th>`;
  return sortHead('symbol','Symbol')+'<th>Period</th>'+sortHead('period','Period Ended')+'<th>Basis</th>'+sortHead('pbt','PBT (Rs mn)')+sortHead('pat','PAT (Rs mn)')+sortHead('eps','EPS (Rs)')+sortHead('pe','P/E')+'<th class="num">Price</th><th class="num">Cash Div %</th><th class="num">Bonus %</th><th class="num">Right %</th><th class="num">Revenue (Rs mn)</th><th class="num">Gross Profit (Rs mn)</th><th class="num">Operating Profit (Rs mn)</th>'+sortHead('date','Announced');
 }
 function finResultsRowHtml1339(r,idx){
- return `<tr><td><button class="text-button" onclick="finResultsDetail1339(${idx})"><b>${h(r.symbol)}</b></button></td><td>${finResultsPeriodCell1339(r)}</td><td>${finResultsEndedCell1339(r)}</td><td>${finResultsBasisCell1339(r)}</td><td class="num">${r.pbt_mn==null?'Not available':fmtNum(r.pbt_mn)}</td><td class="num">${r.pat_mn==null?'Not available':fmtNum(r.pat_mn)}</td><td class="num">${r.eps==null?'Not available':fmtNum(r.eps)}</td><td class="num">${finResultsPeCell1339(r)}</td><td class="num">${finResultsPriceCell1339(r)}</td><td class="num">${finResultsPctCell1339(r.cash_pct)}</td><td class="num">${finResultsPctCell1339(r.bonus_pct)}</td><td class="num">${finResultsPctCell1339(r.right_pct)}</td><td class="num">Not available</td><td class="num">Not available</td><td class="num">Not available</td><td>${h(fmtDate(r.announcement_date))}</td></tr>`;
+ return `<tr><td><button class="text-button" onclick="finResultsDetail1339(${idx})"><b>${h(r.symbol)}</b></button></td><td>${finResultsPeriodCell1339(r)}</td><td>${finResultsEndedCell1339(r)}</td><td>${finResultsBasisCell1339(r)}</td><td class="num">${r.pbt_mn==null?'N/A':fmtNum(r.pbt_mn)}</td><td class="num">${r.pat_mn==null?'N/A':fmtNum(r.pat_mn)}</td><td class="num">${r.eps==null?'N/A':fmtNum(r.eps)}</td><td class="num">${finResultsPeCell1339(r)}</td><td class="num">${finResultsPriceCell1339(r)}</td><td class="num">${finResultsPctCell1339(r.cash_pct)}</td><td class="num">${finResultsPctCell1339(r.bonus_pct)}</td><td class="num">${finResultsPctCell1339(r.right_pct)}</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>${h(fmtDate(r.announcement_date))}</td></tr>`;
 }
 function finResultsDetailHtml1339(d){
  const rows=[
   ['Symbol',`<b>${h(d.symbol)}</b>`],['Company',h(d.company)],
   ['Period',finResultsPeriodCell1339(d)],['Period Ended',finResultsEndedCell1339(d)],
   ['Basis',finResultsBasisCell1339(d)],
-  ['Profit Before Tax',d.pbt_mn==null?'Not available':'Rs. '+fmtNum(d.pbt_mn)+' mn'],
-  ['Profit After Tax',d.pat_mn==null?'Not available':'Rs. '+fmtNum(d.pat_mn)+' mn'],
-  ['EPS',d.eps==null?'Not available':'Rs. '+fmtNum(d.eps)],
-  ['P/E',d.pe_ratio==null?'Not available':fmtNum(d.pe_ratio)+' (price Rs. '+fmtNum(d.pe_close)+' on '+h(fmtDate(d.pe_close_date))+')'],
-  ['Price (announcement close)',d.pe_close==null?'Not available':`Rs. ${fmtNum(d.pe_close)} (${h(fmtDate(d.pe_close_date))})`],
+  ['Profit Before Tax',d.pbt_mn==null?'N/A':'Rs. '+fmtNum(d.pbt_mn)+' mn'],
+  ['Profit After Tax',d.pat_mn==null?'N/A':'Rs. '+fmtNum(d.pat_mn)+' mn'],
+  ['EPS',d.eps==null?'N/A':'Rs. '+fmtNum(d.eps)],
+  ['P/E',d.pe_ratio==null?'N/A':fmtNum(d.pe_ratio)+' (price Rs. '+fmtNum(d.pe_close)+' on '+h(fmtDate(d.pe_close_date))+')'],
+  ['Price (announcement close)',d.pe_close==null?'N/A':`Rs. ${fmtNum(d.pe_close)} (${h(fmtDate(d.pe_close_date))})`],
   ['Cash Dividend',d.cash_pct==null?'—':finResultsPctCell1339(d.cash_pct)+(d.div_type?' ('+h(d.div_type)+')':'')],
   ['Bonus',d.bonus_pct==null?'—':finResultsPctCell1339(d.bonus_pct)],
   ['Right',d.right_pct==null?'—':finResultsPctCell1339(d.right_pct)],
-  ['Revenue','Not available'],['Gross Profit','Not available'],['Operating Profit','Not available'],
+  ['Revenue','N/A'],['Gross Profit','N/A'],['Operating Profit','N/A'],
   ['Announced',h(fmtDate(d.announcement_date))],
   ['Source',h(d.source)],['Verification Status',h(d.status)],
   ['Note',h(d.note||'')],
@@ -79,7 +79,7 @@ function renderFinResults1339(container){
  const rows=finResultsFiltered1339(),pages=Math.max(1,Math.ceil(rows.length/50)),page=Math.min(s.page,pages);s.page=page;
  const companies=finResultsCompanies1339();
  const byYear={};for(const r of all)byYear[r.announcement_date.slice(0,4)]=(byYear[r.announcement_date.slice(0,4)]||0)+1;
- const byPeriod={};for(const r of all)byPeriod[r.period_type||'Not available']=(byPeriod[r.period_type||'Not available']||0)+1;
+ const byPeriod={};for(const r of all)byPeriod[r.period_type||'N/A']=(byPeriod[r.period_type||'N/A']||0)+1;
  const withDiv=all.filter(r=>r.cash_pct!=null||r.bonus_pct!=null||r.right_pct!=null).length;
  const withPe=all.filter(r=>r.pe_ratio!=null).length;
  const companyOptions=['<option value="">All companies</option>'].concat(companies.map(([sym,name])=>`<option value="${h(sym)}"${s.company===sym?' selected':''}>${h(sym)} — ${h(name)}</option>`)).join('');

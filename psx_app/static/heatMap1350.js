@@ -95,9 +95,9 @@ function heatMapTileEl1350(m,rect,periodLabel){
  el.className='heat-leaf1350';
  el.style.left=Math.round(rect.x+1)+'px';el.style.top=Math.round(rect.y+1)+'px';
  el.style.width=Math.max(0,Math.round(rect.w-2))+'px';el.style.height=Math.max(0,Math.round(rect.h-2))+'px';
- const title=`${m.symbol}${m.company?' · '+m.company:''} · Close ${m.close==null?'Not available':fmtNum(m.close)} · ${periodLabel} change ${label}${m.baseline_date?' · vs '+fmtDate(m.baseline_date):''} · Volume ${m.volume==null?'Not available':fmtInt(m.volume)+' shares'} · Value ${m.value==null?'Not available':'PKR '+fmtInt(m.value)}`;
+ const title=`${m.symbol}${m.company?' · '+m.company:''} · Close ${m.close==null?'N/A':fmtNum(m.close)} · ${periodLabel} change ${label}${m.baseline_date?' · vs '+fmtDate(m.baseline_date):''} · Volume ${m.volume==null?'N/A':fmtInt(m.volume)+' shares'} · Value ${m.value==null?'N/A':'PKR '+fmtInt(m.value)}`;
  el.setAttribute('aria-label',title);
- const tipHtml=`<b>${h(m.symbol)}</b>${m.company?' · '+h(m.company):''}<br>Close ${m.close==null?'Not available':h(fmtNum(m.close))} · ${h(periodLabel)} change ${h(label)}${m.baseline_date?' · vs '+h(fmtDate(m.baseline_date)):''}<br>Volume ${m.volume==null?'Not available':h(fmtInt(m.volume))+' shares'} · Value ${m.value==null?'Not available':'PKR '+h(fmtInt(m.value))}`;
+ const tipHtml=`<b>${h(m.symbol)}</b>${m.company?' · '+h(m.company):''}<br>Close ${m.close==null?'N/A':h(fmtNum(m.close))} · ${h(periodLabel)} change ${h(label)}${m.baseline_date?' · vs '+h(fmtDate(m.baseline_date)):''}<br>Volume ${m.volume==null?'N/A':h(fmtInt(m.volume))+' shares'} · Value ${m.value==null?'N/A':'PKR '+h(fmtInt(m.value))}`;
  el.onmouseenter=e=>heatMapShowTip1350(e,tipHtml);
  el.onmousemove=e=>heatMapMoveTip1350(e);
  el.onmouseleave=()=>heatMapHideTip1350();
