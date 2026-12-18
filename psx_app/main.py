@@ -75,7 +75,7 @@ async def lifespan(app_instance: FastAPI):
 app = FastAPI(
     title="PSX Trading Intelligence Dashboard",
     description="PostgreSQL / Legacy Turso / Local Development Pakistan Stock Exchange Trading, Futures, Volume Register & Technical Intelligence Platform",
-    version="1.3.152",
+    version="1.3.153",
     lifespan=lifespan,
 )
 
@@ -156,10 +156,10 @@ def api_health(diagnose: bool = Query(False)):
         readiness.check()
         integrity = BackupService(DB_PATH).run_integrity_check()
         return {"status": "ok", "app": "PSX Trading Intelligence Dashboard",
-                "version": "1.3.152", "db_integrity": integrity}
+                "version": "1.3.153", "db_integrity": integrity}
     except DatabaseUnavailable as exc:
         payload = {"status": "database_unavailable", "app": "PSX Trading Intelligence Dashboard",
-                   "version": "1.3.152", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
+                   "version": "1.3.153", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
         if diagnose:
             payload["read_only_diagnostic"] = http_read_diagnostic()
         return JSONResponse(payload, status_code=503, headers={"Retry-After": "10", "Cache-Control": "no-store"})
@@ -168,7 +168,7 @@ def api_health(diagnose: bool = Query(False)):
 # ------------------------------------------------------------------
 # Live crude oil ticker (Brent + WTI), v1.3.146
 # Free source, no API key: Yahoo Finance chart API (delayed futures
-# quotes). Cached 60s server-side; on failure returns last cached
+# quotes). Cached 15s server-side (v1.3.153); on failure returns last cached
 # values or nulls — never fabricated prices.
 # ------------------------------------------------------------------
 _OIL_TICKER_CACHE: Dict[str, Any] = {}
@@ -202,7 +202,7 @@ def _fetch_oil_quote(symbol: str) -> Optional[Dict[str, Any]]:
 def api_oil_ticker():
     now = time.monotonic()
     cached = _OIL_TICKER_CACHE.get("result")
-    if cached and now - _OIL_TICKER_CACHE.get("at", 0) < 60:
+    if cached and now - _OIL_TICKER_CACHE.get("at", 0) < 15:
         return cached
     result: Dict[str, Any] = {"brent": None, "wti": None, "delayed": True,
                               "source": "Yahoo Finance (delayed)",
@@ -221,7 +221,7 @@ def api_oil_ticker():
 # ------------------------------------------------------------------
 # Gold + Bitcoin and world indices tickers, v1.3.151
 # Same Yahoo Finance delayed source as oil. Per-symbol failure omits
-# that symbol (null) — never fabricated. Cached 60s server-side.
+# that symbol (null) — never fabricated. Cached 15s server-side.
 # ------------------------------------------------------------------
 _MARKET_TICKER_CACHE: Dict[str, Any] = {}
 _MARKET_SYMBOLS = {
@@ -235,7 +235,7 @@ _MARKET_SYMBOLS = {
 def api_market_tickers():
     now = time.monotonic()
     cached = _MARKET_TICKER_CACHE.get("result")
-    if cached and now - _MARKET_TICKER_CACHE.get("at", 0) < 60:
+    if cached and now - _MARKET_TICKER_CACHE.get("at", 0) < 15:
         return cached
     result: Dict[str, Any] = {"delayed": True,
                               "source": "Yahoo Finance (delayed)",
@@ -257,7 +257,7 @@ async def api_system_freshness(force: bool = Query(False)):
     async with MUTATION_LOCK:
         now = time.monotonic()
         if not force and not CloudSyncService(DB_PATH).base_state().get("pending") and _READ_FRESHNESS and now - _READ_FRESHNESS.get("at", 0) < 30:
-            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.152"}
+            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.153"}
         result = await run_in_threadpool(check_cloud_freshness, DB_PATH)
         # First observation establishes the baseline; it cannot by itself prove
         # a change. On a cold worker _READ_FRESHNESS holds no snapshot id, so
@@ -274,7 +274,7 @@ async def api_system_freshness(force: bool = Query(False)):
                 await run_in_threadpool(init_db, DB_PATH)
             invalidate_api_cache()
         _READ_FRESHNESS.update(at=time.monotonic(), result=result)
-        return {**result, "version": "1.3.152"}
+        return {**result, "version": "1.3.153"}
 
 
 @app.middleware("http")
@@ -1168,7 +1168,7 @@ def api_date_normalization_apply(req: DateRepairApplyRequest) -> Dict[str, Any]:
 @app.get("/api/system/status")
 def api_system_status():
     from psx_app.services.data_guard import date_integrity
-    return {"version": "1.3.152", "dates": date_integrity(DB_PATH),
+    return {"version": "1.3.153", "dates": date_integrity(DB_PATH),
             "cloud_sync": CloudSyncService(DB_PATH).get_status(),
             "database_integrity": BackupService(DB_PATH, DATA_ROOT).run_integrity_check()}
 
