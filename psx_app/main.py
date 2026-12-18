@@ -75,7 +75,7 @@ async def lifespan(app_instance: FastAPI):
 app = FastAPI(
     title="PSX Trading Intelligence Dashboard",
     description="PostgreSQL / Legacy Turso / Local Development Pakistan Stock Exchange Trading, Futures, Volume Register & Technical Intelligence Platform",
-    version="1.3.147",
+    version="1.3.148",
     lifespan=lifespan,
 )
 
@@ -156,10 +156,10 @@ def api_health(diagnose: bool = Query(False)):
         readiness.check()
         integrity = BackupService(DB_PATH).run_integrity_check()
         return {"status": "ok", "app": "PSX Trading Intelligence Dashboard",
-                "version": "1.3.147", "db_integrity": integrity}
+                "version": "1.3.148", "db_integrity": integrity}
     except DatabaseUnavailable as exc:
         payload = {"status": "database_unavailable", "app": "PSX Trading Intelligence Dashboard",
-                   "version": "1.3.147", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
+                   "version": "1.3.148", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
         if diagnose:
             payload["read_only_diagnostic"] = http_read_diagnostic()
         return JSONResponse(payload, status_code=503, headers={"Retry-After": "10", "Cache-Control": "no-store"})
@@ -220,7 +220,7 @@ def api_oil_ticker():
 
 # ------------------------------------------------------------------
 # Live PSX ticker (KSE-100 / KSE-30 / All Share + Regular volume &
-# value), v1.3.147. Free source, no API key: PSX DPS public pages
+# value), v1.3.148. Free source, no API key: PSX DPS public pages
 # (server-rendered, delayed a few minutes, "As of" stamped).
 # Cached 60s server-side; on failure returns last cached values or
 # nulls — never fabricated figures. Outside market hours the pages
@@ -277,10 +277,67 @@ def _parse_psx_market(html: str) -> Dict[str, Any]:
     return out
 
 
-def _fetch_psx_page(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=8) as resp:
+_PSX_BROWSER_HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                   "AppleWebKit/537.36 (KHTML, like Gecko) "
+                   "Chrome/131.0.0.0 Safari/537.36"),
+    "Accept": ("text/html,application/xhtml+xml,application/xml;"
+               "q=0.9,image/avif,image/webp,*/*;q=0.8"),
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://dps.psx.com.pk/",
+    "Cache-Control": "no-cache",
+    "Pragma": "no-cache",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "same-origin",
+    "Upgrade-Insecure-Requests": "1",
+}
+
+
+def _fetch_psx_page(url: str, referer: str = "https://dps.psx.com.pk/") -> str:
+    headers = {**_PSX_BROWSER_HEADERS, "Referer": referer}
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=10) as resp:
         return resp.read().decode("utf-8", "ignore")
+
+
+def _parse_psx_main_site(html: str) -> Dict[str, Any]:
+    """Fallback: www.psx.com.pk/psx/market-summary indices carousel.
+
+    Each slide: <div class="item indices-single"> ... <h3>KSE100</h3>
+    <h4>168920.30</h4> ... <h5>20.86</h5> <h6>(0.01%)</h6> ...
+    plus a summary table with Status / Volume / Value.
+    """
+    out: Dict[str, Any] = {"kse100": None, "kse30": None, "allshare": None,
+                           "state": None, "volume": None, "value": None,
+                           "as_of_text": None}
+    codes = {"KSE100": "kse100", "KSE30": "kse30", "ALLSHR": "allshare"}
+    for m in re.finditer(
+            r'indices-single">\s*<div[^>]*>\s*<h3>([A-Z0-9]+)</h3>\s*'
+            r'<h4>([\d,]+\.\d+)</h4>.*?<h5[^>]*>(-?[\d,]+\.\d+)</h5>\s*'
+            r'<h6[^>]*>\((-?[\d.]+)%\)</h6>', html, re.S):
+        key = codes.get(m.group(1))
+        if not key:
+            continue
+        try:
+            level = float(m.group(2).replace(",", ""))
+            change = float(m.group(3).replace(",", ""))
+            pct = float(m.group(4))
+        except ValueError:
+            continue
+        if level <= 0:
+            continue
+        out[key] = {"level": round(level, 2), "change": round(change, 2),
+                    "change_pct": round(pct, 2), "high": None, "low": None}
+    text = re.sub(r"<[^>]+>", " ", html)
+    m = re.search(r"Status:\s*(Open|Closed|Pre-Open|Suspended)", text)
+    if m:
+        out["state"] = m.group(1)
+    m = re.search(r"Volume:\s*([\d,]+)\s+Value:\s*([\d,]+)", text)
+    if m:
+        out["volume"] = int(m.group(1).replace(",", ""))
+        out["value"] = round(float(m.group(2).replace(",", "")), 2)
+    return out
 
 
 @app.get("/api/psx-ticker")
@@ -292,18 +349,34 @@ def api_psx_ticker():
     result: Dict[str, Any] = {"kse100": None, "kse30": None, "allshare": None,
                               "state": None, "volume": None, "value": None,
                               "as_of_text": None, "delayed": True,
-                              "source": "PSX DPS (delayed)",
+                              "source": None,
                               "as_of": datetime.now(timezone.utc).isoformat()}
+    # Source 1: PSX DPS (indices + home for volume/value/state).
     try:
         result.update(_parse_psx_indices(
             _fetch_psx_page("https://dps.psx.com.pk/indices")))
+        if result["kse100"] is not None:
+            result["source"] = "PSX DPS (delayed)"
     except Exception:
         pass
-    try:
-        result.update(_parse_psx_market(
-            _fetch_psx_page("https://dps.psx.com.pk/")))
-    except Exception:
-        pass
+    if result["kse100"] is not None:
+        try:
+            result.update(_parse_psx_market(
+                _fetch_psx_page("https://dps.psx.com.pk/")))
+        except Exception:
+            pass
+    # Source 2 (fallback): PSX main site market summary. DPS appears to
+    # block some datacenter IPs (Vercel returned all nulls in v1.3.148).
+    if result["kse100"] is None:
+        try:
+            parsed = _parse_psx_main_site(_fetch_psx_page(
+                "https://www.psx.com.pk/psx/market-summary",
+                referer="https://www.psx.com.pk/"))
+            if parsed["kse100"] is not None:
+                result.update(parsed)
+                result["source"] = "PSX main site (delayed)"
+        except Exception:
+            pass
     if result["kse100"] is None and cached:
         return {**cached, "stale": True}
     _PSX_TICKER_CACHE.update(at=now, result=result)
@@ -316,7 +389,7 @@ async def api_system_freshness(force: bool = Query(False)):
     async with MUTATION_LOCK:
         now = time.monotonic()
         if not force and not CloudSyncService(DB_PATH).base_state().get("pending") and _READ_FRESHNESS and now - _READ_FRESHNESS.get("at", 0) < 30:
-            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.147"}
+            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.148"}
         result = await run_in_threadpool(check_cloud_freshness, DB_PATH)
         # First observation establishes the baseline; it cannot by itself prove
         # a change. On a cold worker _READ_FRESHNESS holds no snapshot id, so
@@ -333,7 +406,7 @@ async def api_system_freshness(force: bool = Query(False)):
                 await run_in_threadpool(init_db, DB_PATH)
             invalidate_api_cache()
         _READ_FRESHNESS.update(at=time.monotonic(), result=result)
-        return {**result, "version": "1.3.147"}
+        return {**result, "version": "1.3.148"}
 
 
 @app.middleware("http")
@@ -1226,7 +1299,7 @@ def api_date_normalization_apply(req: DateRepairApplyRequest) -> Dict[str, Any]:
 @app.get("/api/system/status")
 def api_system_status():
     from psx_app.services.data_guard import date_integrity
-    return {"version": "1.3.147", "dates": date_integrity(DB_PATH),
+    return {"version": "1.3.148", "dates": date_integrity(DB_PATH),
             "cloud_sync": CloudSyncService(DB_PATH).get_status(),
             "database_integrity": BackupService(DB_PATH, DATA_ROOT).run_integrity_check()}
 
