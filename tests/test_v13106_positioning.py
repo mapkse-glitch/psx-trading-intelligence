@@ -29,10 +29,10 @@ def test_positioning_route_and_tab():
     upgrade = (STATIC / 'upgrade139.js').read_text()
     assert "m.tab==='positioning'" in upgrade
     index = (STATIC / 'index.html').read_text()
-    assert '/positioning13106.js?v=1.3.165' in index
-    assert 'psx-build-version" content="1.3.165' in index
+    assert '/positioning13106.js?v=1.3.166' in index
+    assert 'psx-build-version" content="1.3.166' in index
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.165"') == 6
+    assert main.count('"1.3.166"') == 6
 
 
 def test_basis_odds_and_forecast_wiring():

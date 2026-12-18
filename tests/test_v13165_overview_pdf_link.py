@@ -1,4 +1,4 @@
-"""v1.3.165: Comprehensive Detail PDF linked from Overview (Muhammad, 18 Dec 2026).
+"""v1.3.166: Comprehensive Detail PDF linked from Overview (Muhammad, 18 Dec 2026).
 
 Standing rule: every future dashboard/schedule change also updates the
 Comprehensive Detail .md + PDF in the same round and redeploys the PDF
@@ -25,7 +25,7 @@ def test_overview_link_opens_pdf_new_tab():
 
 
 def test_version_13165():
-    assert 'version="1.3.165"' in (ROOT / "psx_app" / "main.py").read_text(encoding="utf-8")
+    assert 'version="1.3.166"' in (ROOT / "psx_app" / "main.py").read_text(encoding="utf-8")
     index = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert 'content="1.3.165"' in index
-    assert "app.js?v=1.3.165" in index
+    assert 'content="1.3.166"' in index
+    assert "app.js?v=1.3.166" in index

@@ -19,7 +19,7 @@ def test_no_days_filter_in_ui():
     assert 'daysCtrl' not in app and 'st.days' not in app
     assert 'Days auto to contract expiry' in app
     idx=Path('psx_app/static/index.html').read_text()
-    assert '1.3.165' in idx and '/app.js?v=1.3.165' in idx
+    assert '1.3.166' in idx and '/app.js?v=1.3.166' in idx
 
 def test_v13157_cache_namespaces_bumped():
     # Regression: v1.3.156 shipped auto-days without bumping persisted
