@@ -194,20 +194,20 @@ def test_tab_wiring_both_accounts():
     assert "Net worth (as printed)" not in js
     index = (STATIC / "index.html").read_text()
     assert '<script src="/brokerStatementsData1382.js?v=1.3.86"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.159"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.160"></script>' in index
 
 
 def test_version_bump_1386():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.159"') == 6
+    assert main.count('"1.3.160"') == 6
     assert '"1.3.83"' not in main
     assert '"1.3.84"' not in main
     assert '"1.3.85"' not in main
-    assert 'psx-build-version" content="1.3.159' in html
-    assert "Trading workspace · v1.3.159" in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.159" />' in html
-    assert '<script src="/app.js?v=1.3.159"></script>' in html
+    assert 'psx-build-version" content="1.3.160' in html
+    assert "Trading workspace · v1.3.160" in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.160" />' in html
+    assert '<script src="/app.js?v=1.3.160"></script>' in html
 
 
 # v1.3.83 verified figures: ledger Total as printed, CDC balance

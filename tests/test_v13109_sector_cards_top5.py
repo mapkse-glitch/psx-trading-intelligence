@@ -13,10 +13,10 @@ def test_sector_cards_wiring():
     assert "['sectorCards','Sector Cards']" in tabs
     assert tabs.index("'tradePlan'") < tabs.index("'sectorCards'") < tabs.index("'dailySummary'")
     index = (STATIC / 'index.html').read_text()
-    assert '/sectorCards13109.js?v=1.3.159' in index
-    assert 'psx-build-version" content="1.3.159' in index
+    assert '/sectorCards13109.js?v=1.3.160' in index
+    assert 'psx-build-version" content="1.3.160' in index
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.159"') == 6
+    assert main.count('"1.3.160"') == 6
     css = (STATIC / 'styles.css').read_text()
     assert 'grid-template-columns:repeat(4,1fr)' in css  # max 4 per row
     assert 'sc-up13109' in css and 'sc-down13109' in css

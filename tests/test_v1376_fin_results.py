@@ -152,15 +152,15 @@ def test_tab_replaces_dividend_history():
 def test_version_bump_1376():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.159"') == 6
+    assert main.count('"1.3.160"') == 6
     assert '"1.3.75"' not in main
-    assert 'psx-build-version" content="1.3.159' in html
-    assert "Trading workspace · v1.3.159" in html
-    assert '<script src="/app.js?v=1.3.159"></script>' in html
-    assert '<script src="/finResultsData1339.js?v=1.3.159"></script>' in html
-    assert '<script src="/finResults1339.js?v=1.3.159"></script>' in html
-    assert '<script src="/dividends1339.js?v=1.3.159"></script>' in html
-    assert '<script src="/records1339.js?v=1.3.159"></script>' in html
+    assert 'psx-build-version" content="1.3.160' in html
+    assert "Trading workspace · v1.3.160" in html
+    assert '<script src="/app.js?v=1.3.160"></script>' in html
+    assert '<script src="/finResultsData1339.js?v=1.3.160"></script>' in html
+    assert '<script src="/finResults1339.js?v=1.3.160"></script>' in html
+    assert '<script src="/dividends1339.js?v=1.3.160"></script>' in html
+    assert '<script src="/records1339.js?v=1.3.160"></script>' in html
     # the new scripts load before records1339.js (which calls the renderer)
     assert html.index("finResults1339.js") < html.index("records1339.js")
     assert html.index("finResultsData1339.js") < html.index("finResults1339.js")

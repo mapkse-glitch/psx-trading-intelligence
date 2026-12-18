@@ -117,7 +117,7 @@ def test_tabs_order_no_retention_tab_and_twelve_columns(last_db):
  html=front('lastFuturesData1324('+json.dumps(FuturesService(last_db).get_last_data())+')')
  assert html.count('<th')==14 # thead plus thirteen th cells (v1.3.157)
  for x in ['Current Value','Volume','Future Value','Future Volume','Annualized %','Same-date cash matches']:assert x in html
- assert '2026-10-16' in html and 'futures-fit13158' in html  # v1.3.159 fit-width, no h-scroll
+ assert '2026-10-16' in html and 'futures-fit13158' in html  # v1.3.160 fit-width, no h-scroll
  js=(ROOT/'psx_app/static/app.js').read_text()
  assert js.index("if(f.subtab==='last_data')")<js.index('const meta = await apiGet(`/api/futures/metadata')
  assert "apiGet('/api/futures/last-data',false)" in js
