@@ -23,4 +23,4 @@ def test_tab_wired_after_financials():
     assert '<script src="/rightsBonusData13141.js?v=1.3.142"></script>' in html
     assert '<script src="/rightsBonus13141.js?v=1.3.142"></script>' in html
 def test_version():
-    assert read('psx_app/main.py').count('"1.3.152"') >= 6
+    assert read('psx_app/main.py').count('"1.3.153"') >= 6
