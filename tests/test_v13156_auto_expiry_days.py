@@ -19,4 +19,20 @@ def test_no_days_filter_in_ui():
     assert 'daysCtrl' not in app and 'st.days' not in app
     assert 'Days auto to contract expiry' in app
     idx=Path('psx_app/static/index.html').read_text()
-    assert '1.3.156' in idx and '/app.js?v=1.3.156' in idx
+    assert '1.3.157' in idx and '/app.js?v=1.3.157' in idx
+
+def test_v13157_cache_namespaces_bumped():
+    # Regression: v1.3.156 shipped auto-days without bumping persisted
+    # cache namespaces, so stale Days=30 / 25-Dec payloads served live.
+    from psx_app.services.result_cache import CACHE_VERSION_OVERRIDES as C
+    for m in ('get_metadata','get_last_data','get_comparison_rows',
+              'get_future_symbol_summary','get_date_summary'):
+        assert C[f'psx_app.services.futures_service.FuturesService.{m}']=='1.3.157'
+    # Other expiry-rule consumers audited and busted too.
+    assert C['psx_app.services.positioning13106.Positioning13106.report']=='1.3.157'
+    assert C['psx_app.services.quick_view1343.QuickView.report']=='1.3.157'
+def test_last_data_dec_expiry_holiday_rule():
+    # 17 Dec 2026 -> DEC expiry Thu 24 Dec (not Fri 25 Dec) = 7 days.
+    r=contract_last_friday('DEC','2026-12-17')
+    assert r['rule_date']=='2026-12-24' and r['days']==7
+    assert contract_last_friday('JAN','2026-12-17')['days']==43

@@ -115,7 +115,7 @@ def test_tabs_order_no_retention_tab_and_twelve_columns(last_db):
  assert '2-Month Rolling Retention' not in nav and nav.index('Date Summary')<nav.index('Last Data')
  assert nav.count('aria-pressed="true"')==1 and nav.count('<button')==8
  html=front('lastFuturesData1324('+json.dumps(FuturesService(last_db).get_last_data())+')')
- assert html.count('<th')==14 # thead plus thirteen th cells (v1.3.156)
+ assert html.count('<th')==14 # thead plus thirteen th cells (v1.3.157)
  for x in ['Current Value','Volume','Future Value','Future Volume','Annualized %','Same-date cash matches']:assert x in html
  assert '2026-10-16' in html and 'last-data-table1324' in html
  js=(ROOT/'psx_app/static/app.js').read_text()
