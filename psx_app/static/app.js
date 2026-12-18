@@ -1328,12 +1328,35 @@ function renderTop5SvgChart(trend) {
 // ============================================================================
 // 04 & 05. MODULE B: ACCOUNT 91404 & ACCOUNT 91269 PERFORMANCE
 // ============================================================================
+
+// Basis Change (v1.3.166; moved inside Broker Statement v1.3.168,
+// before Daily History): Difference = futures close - ready close for
+// the held contract. Answer column = today difference minus yesterday
+// difference; Amount = answer x quantity. Difference kam (change < 0)
+// green #03D815, zyada (change > 0) red #F63131. Table carries
+// basis-change13167 so generic sign colouring cannot invert the rule.
+async function basisChangeFill13168(accountId) {
+  const slot = document.getElementById(`basisChange13168-${accountId}`);
+  if (!slot) return;
+  const bc = await apiGet(`/api/accounts/${accountId}/basis-change`, false).catch(() => null);
+  const slotNow = document.getElementById(`basisChange13168-${accountId}`);
+  if (!slotNow) return;
+  if (!bc || !bc.rows || !bc.rows.length) {
+    slotNow.innerHTML = `<section class="card"><div class="card-header"><div class="card-title">Basis Change — Ready-Future Difference Change</div></div><p class="muted">N/A — no holdings or market data available yet.</p></section>`;
+    return;
+  }
+  const signed = v => v == null ? "N/A" : (v > 0 ? "+" : "") + fmtNum(v);
+  const colour = v => v == null || v === 0 ? "" : (v < 0 ? "pos" : "neg");
+  const rowsHtml = bc.rows.map(r => `<tr><td><b>${escapeHtml(r.symbol || "N/A")}</b></td><td class="num">${r.quantity == null ? "N/A" : fmtInt(r.quantity)}</td><td class="num ${colour(r.difference_change)}"><b>${signed(r.difference_change)}</b></td><td class="num ${colour(r.amount)}"><b>${signed(r.amount)}</b></td></tr>`).join("");
+  slotNow.innerHTML = `<section class="card"><div class="card-header"><div class="card-title">Basis Change — Ready-Future Difference Change</div><span>${fmtDate(bc.today)} vs ${fmtDate(bc.yesterday)}</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Ready-future difference change"><table class="data-table basis-change13167"><thead><tr><th>Symbol</th><th class="num">Quantity</th><th class="num">Difference Change (Rs/share)</th><th class="num">Amount (Rs)</th></tr></thead><tbody>${rowsHtml}<tr class="total-row"><td><b>Total</b></td><td class="num"></td><td class="num"></td><td class="num ${colour(bc.total_amount)}"><b>${signed(bc.total_amount)}</b></td></tr></tbody></table></div><p class="muted">Difference = futures close − ready close (held contract). Difference Change = ${fmtDate(bc.today)} difference − ${fmtDate(bc.yesterday)} difference. Amount = Difference Change × Quantity. Green = difference decreased, red = difference increased. Holdings from Sherman statement ${fmtDate(bc.statement_date)}.</p></section>`;
+}
+
 async function renderAccountView(container, accountId) {
   const ticket = beginViewRender(container);
   const selDate = state.accDateManual[accountId] ? state.accSelectedDate[accountId] : null;
   const qs = selDate ? `?selected_date=${encodeURIComponent(selDate)}` : "";
   const rep = await apiGet(`/api/accounts/${accountId}${qs}`);
-  const activeTab = state.accTab[accountId] || "broker_statement";
+  const activeTab = (state.accTab[accountId] && state.accTab[accountId] !== "basis_change") ? state.accTab[accountId] : "broker_statement"; // v1.3.168: Basis Change tab removed, table moved into Broker Statement
   state.accSelectedDate[accountId] = rep.selected_date;
 
   const tDates = TableDisplay.newestFirst(rep.trading_dates || rep.available_dates);
@@ -1344,7 +1367,6 @@ async function renderAccountView(container, accountId) {
   }
   const tabs = [
     ["broker_statement", "Broker Statement"],
-    ["basis_change", "Basis Change"],
     ["dashboard", "Dashboard"],
     ["daily_summary", `Daily Summary (${tDates.length}d)`],
     ["daily_detail", `Daily Detail (${fmtDate(rep.selected_date)})`],
@@ -1854,22 +1876,9 @@ async function renderAccountView(container, accountId) {
   } else if (activeTab === "broker_statement") {
     bodyHtml = renderBrokerStatement1382(accountId);
     if (typeof brokerStmtRefresh1385 === "function") brokerStmtRefresh1385(accountId);
-  } else if (activeTab === "basis_change") {
-    // Basis Change (v1.3.166): Difference = futures close - ready
-    // close for the held contract. Answer column = today difference
-    // minus yesterday difference; Amount = answer x quantity.
-    // Difference kam (change < 0) green #03D815, zyada (change > 0) red #F63131.
-    // v1.3.167: table carries basis-change13167 so the generic sign
-    // colouring in display1311.js cannot invert this rule.
-    const bc = await apiGet(`/api/accounts/${accountId}/basis-change`, false).catch(() => null);
-    if (!bc || !bc.rows || !bc.rows.length) {
-      bodyHtml = `<section class="card"><div class="card-header"><div class="card-title">Ready-Future Difference Change — Account ${accountId}</div></div><p class="muted">N/A — no holdings or market data available yet.</p></section>`;
-    } else {
-      const signed = v => v == null ? "N/A" : (v > 0 ? "+" : "") + fmtNum(v);
-      const colour = v => v == null || v === 0 ? "" : (v < 0 ? "pos" : "neg");
-      const rowsHtml = bc.rows.map(r => `<tr><td><b>${escapeHtml(r.symbol || "N/A")}</b></td><td class="num">${r.quantity == null ? "N/A" : fmtInt(r.quantity)}</td><td class="num ${colour(r.difference_change)}"><b>${signed(r.difference_change)}</b></td><td class="num ${colour(r.amount)}"><b>${signed(r.amount)}</b></td></tr>`).join("");
-      bodyHtml = `<section class="card"><div class="card-header"><div class="card-title">Ready-Future Difference Change — Account ${accountId}</div><span>${fmtDate(bc.today)} vs ${fmtDate(bc.yesterday)}</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Ready-future difference change"><table class="data-table basis-change13167"><thead><tr><th>Symbol</th><th class="num">Quantity</th><th class="num">Difference Change (Rs/share)</th><th class="num">Amount (Rs)</th></tr></thead><tbody>${rowsHtml}<tr class="total-row"><td><b>Total</b></td><td class="num"></td><td class="num"></td><td class="num ${colour(bc.total_amount)}"><b>${signed(bc.total_amount)}</b></td></tr></tbody></table></div><p class="muted">Difference = futures close − ready close (held contract). Difference Change = ${fmtDate(bc.today)} difference − ${fmtDate(bc.yesterday)} difference. Amount = Difference Change × Quantity. Green = difference decreased, red = difference increased. Holdings from Sherman statement ${fmtDate(bc.statement_date)}.</p></section>`;
-    }
+    // v1.3.168: Basis Change table lives inside Broker Statement,
+    // before Daily History; filled async into its placeholder.
+    setTimeout(() => basisChangeFill13168(accountId), 0);
   }
 
   if (!currentViewRender(container, ticket)) return;
