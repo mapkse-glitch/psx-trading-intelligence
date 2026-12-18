@@ -2010,3 +2010,15 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .mkt-ticker13151{font-size:11.5px;padding:3px 0}
 .indices-track13151{animation-duration:36s}
 @media(max-width:650px){.ticker-stack13151{order:3;flex:1 1 100%;max-width:none;margin:2px 0 0}.ticker-stack13151 .oil-ticker13146{order:initial;flex:none;margin:0}}
+
+/* Static flip-on-update ticker rows (v1.3.152) — marquee CSS above
+   kept; remove .static-ticker13152 to restore scrolling. */
+.ticker-stack13151{flex:1 1 640px;max-width:980px}
+.static-ticker13152{-webkit-mask-image:none;mask-image:none;padding:5px 14px}
+.static-ticker13152 .oil-ticker-track13146{display:flex;width:100%;justify-content:space-evenly;align-items:center;gap:10px;animation:none}
+.indices-row13152{font-size:11px}
+.flip-item13152{display:inline-block;white-space:nowrap;transform-origin:center}
+.flip13152{animation:flip13152 .6s ease-in-out}
+@keyframes flip13152{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+@media(max-width:650px){.static-ticker13152{padding:5px 8px;font-size:11px}.static-ticker13152 .oil-ticker-track13146{gap:6px;flex-wrap:wrap;justify-content:center}.indices-row13152{font-size:10.5px}}
+@media(prefers-reduced-motion:reduce){.flip13152{animation:none}}
