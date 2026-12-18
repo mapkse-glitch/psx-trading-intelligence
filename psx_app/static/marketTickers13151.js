@@ -2,7 +2,10 @@
 // v1.3.152: static items (no scrolling marquee); an item flips
 // (rotateX) only when its value changes on a poll. Row order per
 // Muhammad: BITCOIN then GOLD; indices together in one line.
-// Polls /api/market-tickers every 60s; delayed Yahoo Finance
+// v1.3.153: smaller compact stack at the right of the top bar,
+// abbreviated index labels, indices 3 per line over two lines,
+// no 'delayed' label.
+// Polls /api/market-tickers every 15s; delayed Yahoo Finance
 // quotes. Failed symbols are hidden, never shown as 0; all failed
 // shows "Not available".
 (function () {
@@ -13,9 +16,10 @@
       ['BITCOIN', 'bitcoin', true], ['GOLD', 'gold', true]
     ],
     indicesTickerTrack13151: [
-      ['S&P 500', 'sp500', false], ['DOW', 'dow', false],
-      ['HANG SENG', 'hangseng', false], ['NIKKEI 225', 'nikkei', false],
-      ['BSE SENSEX', 'bse', false], ['FTSE 100', 'ftse', false]
+      ['S&P 500', 'sp500', false, 'S&P'], ['DOW', 'dow', false, 'DOW'],
+      ['HANG SENG', 'hangseng', false, 'HANG SENG'],
+      ['NIKKEI 225', 'nikkei', false, 'NIKKEI'],
+      ['BSE SENSEX', 'bse', false, 'BSE'], ['FTSE 100', 'ftse', false, 'FTSE']
     ]
   };
   function fmt(n) {
@@ -23,24 +27,24 @@
   }
   function build(track, defs, emptyLabel) {
     track.innerHTML = '';
-    defs.forEach(function (d) {
+    defs.forEach(function (d, i) {
+      if (i === 3) {  // indices: 3 per line, two lines (v1.3.153)
+        var br = document.createElement('span');
+        br.className = 'idx-break13153';
+        track.appendChild(br);
+      }
       var s = document.createElement('span');
       s.className = 'oil-ticker-item13146 flip-item13152';
       s.textContent = d[0] + ': loading…';
       track.appendChild(s);
       els[d[1]] = s;
     });
-    var note = document.createElement('span');
-    note.className = 'oil-ticker-item13146 oil-ticker-note13146';
-    note.textContent = 'delayed';
-    track.appendChild(note);
     var empty = document.createElement('span');
     empty.className = 'oil-ticker-item13146';
     empty.textContent = emptyLabel + ': Not available';
     empty.style.display = 'none';
     track.appendChild(empty);
     els[track.id + ':empty'] = empty;
-    els[track.id + ':note'] = note;
   }
   function setItem(def, q) {
     var label = def[0], key = def[1], dollar = def[2];
@@ -55,7 +59,11 @@
     var up = q.change_pct >= 0;
     var pct = (up ? '+' : '') + q.change_pct.toFixed(2) + '%';
     var text = label + ' ' + (dollar ? '$' : '') + fmt(q.price) + ' ' + pct;
-    var html = label + ' <strong>' + (dollar ? '$' : '') + fmt(q.price) +
+    var labelHtml = def[3] && def[3] !== label
+      ? '<span class="idx-full13153">' + label + '</span>' +
+        '<span class="idx-abbr13153">' + def[3] + '</span>'
+      : label;
+    var html = labelHtml + ' <strong>' + (dollar ? '$' : '') + fmt(q.price) +
       '</strong> <span class="' + (up ? 'oil-up13146' : 'oil-down13146') +
       '">' + (up ? '▲' : '▼') + pct + '</span>';
     if (prev[key] && prev[key] !== text) {
@@ -76,7 +84,6 @@
     var any = false;
     defs.forEach(function (d) { if (setItem(d, data[d[1]])) any = true; });
     els[trackId + ':empty'].style.display = any ? 'none' : '';
-    els[trackId + ':note'].style.display = any ? '' : 'none';
   }
   function renderAll(data) {
     data = data || {};
@@ -92,5 +99,5 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', poll);
   } else { poll(); }
-  setInterval(poll, 60000);
+  setInterval(poll, 15000);
 })();

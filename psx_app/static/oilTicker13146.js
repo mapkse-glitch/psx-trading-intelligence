@@ -3,7 +3,7 @@
 // (rotateX) only when its value changes on a poll. To restore the
 // marquee, remove class static-ticker13152 from the rows in
 // index.html and restore the duplicated-half rendering.
-// Polls /api/oil-ticker every 60s; delayed futures quotes.
+// Polls /api/oil-ticker every 15s. v1.3.153: no 'delayed' label.
 // Missing data shows "Not available", never 0.
 (function () {
   var prev = {};
@@ -17,10 +17,6 @@
       track.appendChild(s);
       els[label] = s;
     });
-    var note = document.createElement('span');
-    note.className = 'oil-ticker-item13146 oil-ticker-note13146';
-    note.textContent = 'delayed';
-    track.appendChild(note);
   }
   function setItem(label, q) {
     var el = els[label];
@@ -64,5 +60,5 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', poll);
   } else { poll(); }
-  setInterval(poll, 60000);
+  setInterval(poll, 15000);
 })();
