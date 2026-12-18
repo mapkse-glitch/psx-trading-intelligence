@@ -75,7 +75,7 @@ async def lifespan(app_instance: FastAPI):
 app = FastAPI(
     title="PSX Trading Intelligence Dashboard",
     description="PostgreSQL / Legacy Turso / Local Development Pakistan Stock Exchange Trading, Futures, Volume Register & Technical Intelligence Platform",
-    version="1.3.150",
+    version="1.3.151",
     lifespan=lifespan,
 )
 
@@ -156,10 +156,10 @@ def api_health(diagnose: bool = Query(False)):
         readiness.check()
         integrity = BackupService(DB_PATH).run_integrity_check()
         return {"status": "ok", "app": "PSX Trading Intelligence Dashboard",
-                "version": "1.3.150", "db_integrity": integrity}
+                "version": "1.3.151", "db_integrity": integrity}
     except DatabaseUnavailable as exc:
         payload = {"status": "database_unavailable", "app": "PSX Trading Intelligence Dashboard",
-                   "version": "1.3.150", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
+                   "version": "1.3.151", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
         if diagnose:
             payload["read_only_diagnostic"] = http_read_diagnostic()
         return JSONResponse(payload, status_code=503, headers={"Retry-After": "10", "Cache-Control": "no-store"})
@@ -218,13 +218,46 @@ def api_oil_ticker():
     return result
 
 
+# ------------------------------------------------------------------
+# Gold + Bitcoin and world indices tickers, v1.3.151
+# Same Yahoo Finance delayed source as oil. Per-symbol failure omits
+# that symbol (null) — never fabricated. Cached 60s server-side.
+# ------------------------------------------------------------------
+_MARKET_TICKER_CACHE: Dict[str, Any] = {}
+_MARKET_SYMBOLS = {
+    "gold": "GC=F", "bitcoin": "BTC-USD",
+    "sp500": "^GSPC", "dow": "^DJI", "hangseng": "^HSI",
+    "nikkei": "^N225", "bse": "^BSESN", "ftse": "^FTSE",
+}
+
+
+@app.get("/api/market-tickers")
+def api_market_tickers():
+    now = time.monotonic()
+    cached = _MARKET_TICKER_CACHE.get("result")
+    if cached and now - _MARKET_TICKER_CACHE.get("at", 0) < 60:
+        return cached
+    result: Dict[str, Any] = {"delayed": True,
+                              "source": "Yahoo Finance (delayed)",
+                              "as_of": datetime.now(timezone.utc).isoformat()}
+    for key, symbol in _MARKET_SYMBOLS.items():
+        try:
+            result[key] = _fetch_oil_quote(symbol)
+        except Exception:
+            result[key] = None
+    if all(result[k] is None for k in _MARKET_SYMBOLS) and cached:
+        return {**cached, "stale": True}
+    _MARKET_TICKER_CACHE.update(at=now, result=result)
+    return result
+
+
 @app.get("/api/system/freshness")
 async def api_system_freshness(force: bool = Query(False)):
     # One shared verification per worker/30 seconds; never a GitHub call per row or tab.
     async with MUTATION_LOCK:
         now = time.monotonic()
         if not force and not CloudSyncService(DB_PATH).base_state().get("pending") and _READ_FRESHNESS and now - _READ_FRESHNESS.get("at", 0) < 30:
-            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.150"}
+            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.151"}
         result = await run_in_threadpool(check_cloud_freshness, DB_PATH)
         # First observation establishes the baseline; it cannot by itself prove
         # a change. On a cold worker _READ_FRESHNESS holds no snapshot id, so
@@ -241,7 +274,7 @@ async def api_system_freshness(force: bool = Query(False)):
                 await run_in_threadpool(init_db, DB_PATH)
             invalidate_api_cache()
         _READ_FRESHNESS.update(at=time.monotonic(), result=result)
-        return {**result, "version": "1.3.150"}
+        return {**result, "version": "1.3.151"}
 
 
 @app.middleware("http")
@@ -250,7 +283,8 @@ async def verify_data_read_worker(request: Request, call_next):
     # actually serves the read, not just the one that answered the UI heartbeat.
     path = request.url.path
     if request.method == "GET" and path.startswith("/api/") and path not in {
-        "/api/health", "/api/system/freshness", "/api/oil-ticker"
+        "/api/health", "/api/system/freshness", "/api/oil-ticker",
+        "/api/market-tickers"
     }:
         result = await api_system_freshness(force=False)
         response = await call_next(request)
@@ -1134,7 +1168,7 @@ def api_date_normalization_apply(req: DateRepairApplyRequest) -> Dict[str, Any]:
 @app.get("/api/system/status")
 def api_system_status():
     from psx_app.services.data_guard import date_integrity
-    return {"version": "1.3.150", "dates": date_integrity(DB_PATH),
+    return {"version": "1.3.151", "dates": date_integrity(DB_PATH),
             "cloud_sync": CloudSyncService(DB_PATH).get_status(),
             "database_integrity": BackupService(DB_PATH, DATA_ROOT).run_integrity_check()}
 
