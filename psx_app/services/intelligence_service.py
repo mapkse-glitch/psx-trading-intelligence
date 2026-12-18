@@ -485,7 +485,7 @@ class IntelligenceService:
             "price_vs_daily_pivot": "ABOVE Daily Pivot" if c_val >= dp["P"] else "BELOW Daily Pivot",
             "ma_alignment": f"{bullish_mas}/{len(ma_list)} MAs Bullish",
             "rsi_zone": f"RSI {shown(lat.get('rsi14'), 1)} — {lat['rsi_zone']}",
-            "adx_strength": f"ADX {shown(lat.get('adx14'), 1)} ({'Unavailable' if lat.get('adx14') is None else 'Trending' if lat['adx14'] >= 20 else 'Weak/Range'})",
+            "adx_strength": f"ADX {shown(lat.get('adx14'), 1)} ({'N/A' if lat.get('adx14') is None else 'Trending' if lat['adx14'] >= 20 else 'Weak/Range'})",
             "macd_momentum": "Unavailable (MACD signal not initialized)" if lat.get("macd_hist") is None else f"{'Rising' if macd_h2 > 0 else 'Fading'} (Hist {macd_h2:+.3f})",
         }
 

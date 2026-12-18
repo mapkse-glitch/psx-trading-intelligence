@@ -45,7 +45,7 @@ CACHE_VERSION_OVERRIDES = {
     # v1.3.157: bumped — v1.3.156 auto-expiry Days (and the 25 Dec -> 24 Dec
     # holiday rule in Last Data) shipped without a namespace bump, so
     # same-day/same-revision payloads cached by older code (Days=30,
-    # 'Expiry unavailable', DEC expiry 25 Dec/8 days) kept serving live.
+    # 'Expiry: N/A', DEC expiry 25 Dec/8 days) kept serving live.
     # get_metadata added: it had no override (default '1.3.17') and its
     # stale default_days/contracts fed the comparison views.
     'psx_app.services.futures_service.FuturesService.get_metadata': '1.3.157',
@@ -56,6 +56,11 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.market_explorer.MarketExplorer.symbol': '1.3.39-ath',
     'psx_app.services.symbol_insights.SymbolInsights.report_v1333': '1.3.39-ath',
     'psx_app.services.market_analytics1335.MarketAnalytics1335.sector_monthly': '1.3.38',
+    # v1.3.158: missing-value display strings became 'N/A' in these
+    # payloads; bump so same-day cached payloads do not keep serving
+    # the old full wording.
+    'psx_app.services.kse100_contribution1380.Kse100Contribution.report': '1.3.158',
+    'psx_app.services.intelligence_service.IntelligenceService.run_automated_technical_analyst': '1.3.158',
 }
 
 def persisted_result(fn):

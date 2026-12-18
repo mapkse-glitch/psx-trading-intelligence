@@ -14,7 +14,7 @@ official PSX lock records, and the tab says so.
 
 Base price: the last stored close on or before 1 Oct 2023 (normally Fri
 29 Sep 2023). A symbol listed later has no base price and shows
-Not available for the base and the two gain columns, but still appears
+N/A for the base and the two gain columns, but still appears
 when it qualifies on locks. High: the highest session high in sessions
 after 1 Oct 2023; ties keep the first date. Current: the latest stored
 close for that symbol. Prices are as imported, not split-adjusted — a

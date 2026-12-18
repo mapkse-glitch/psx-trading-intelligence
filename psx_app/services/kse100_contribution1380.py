@@ -366,7 +366,7 @@ class Kse100Contribution:
             draggers = [r for r in with_data if r["contribution"] < 0]
             sectors = {}
             for r in with_data:
-                sec = r["sector"] or "Not available"
+                sec = r["sector"] or "N/A"
                 bucket = sectors.setdefault(
                     sec, {"sector": sec, "points": 0.0, "gainers": 0, "draggers": 0, "flat": 0, "symbols": 0}
                 )
