@@ -37,8 +37,8 @@ def _node_render(expression):
     setup = (
         "const vm=require('node:vm');const context={state:{technical:{},market:{tab:'smallcards',card_sessions:14}},VIEW_TITLES:{},"
         "escapeHtml:x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;'),"
-        "fmtDate:x=>String(x),fmtNum:x=>x==null?'Not available':Number(x).toFixed(2),fmtInt:x=>String(x),"
-        "fmtPct:x=>x==null?'Not available':Number(x).toFixed(2)+'%',"
+        "fmtDate:x=>String(x),fmtNum:x=>x==null?'N/A':Number(x).toFixed(2),fmtInt:x=>String(x),"
+        "fmtPct:x=>x==null?'N/A':Number(x).toFixed(2)+'%',"
         "plural1339:(n,singular,plural)=>Number(n)===1?singular:(plural||singular+'s'),"
         "pnlClass:x=>x>0?'pos':x<0?'neg':'',"
         "document:{addEventListener:()=>{},querySelectorAll:()=>[],getElementById:()=>null,body:{}},"
@@ -113,7 +113,7 @@ def test_even_gap_and_both_breakpoint_layouts_unchanged():
 
 def test_styles_pin_bumped_to_1389_only():
     html = (STATIC / 'index.html').read_text()
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.157" />' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.158" />' in html
     assert '<link rel="stylesheet" href="/styles.css?v=1.3.88" />' not in html
 
 

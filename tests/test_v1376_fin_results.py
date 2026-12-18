@@ -14,7 +14,7 @@ History tab (v1.3.74), which only showed dividend announcements.
 - P/E = the dashboard's own close on the last stored session on/before the
   announcement date (within 30 days) / EPS; null when EPS is zero or negative.
 - Revenue / Gross Profit / Operating Profit are NOT on the announcement sheet
-  (they live in each company's full accounts): null everywhere (Not available).
+  (they live in each company's full accounts): null everywhere (N/A).
 - No exact-duplicate rows; a (symbol, period_ended, announcement_date) group
   has at most 2 rows (the Consolidated/Unconsolidated pair).
 """
@@ -125,7 +125,7 @@ def test_spot_rows_mari_and_lotchem():
 def test_full_accounts_columns_not_available():
     rows = _load_data_file()
     # Revenue / Gross Profit / Operating Profit are not on the announcement
-    # sheet: every row shows them as Not available (null), never zero.
+    # sheet: every row shows them as N/A (null), never zero.
     for col in ("revenue_mn", "gross_profit_mn", "operating_profit_mn"):
         assert all(r[col] is None for r in rows), col
 
@@ -152,15 +152,15 @@ def test_tab_replaces_dividend_history():
 def test_version_bump_1376():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.157"') == 6
+    assert main.count('"1.3.158"') == 6
     assert '"1.3.75"' not in main
-    assert 'psx-build-version" content="1.3.157' in html
-    assert "Trading workspace · v1.3.157" in html
-    assert '<script src="/app.js?v=1.3.157"></script>' in html
-    assert '<script src="/finResultsData1339.js?v=1.3.76"></script>' in html
-    assert '<script src="/finResults1339.js?v=1.3.79"></script>' in html
-    assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
-    assert '<script src="/records1339.js?v=1.3.142"></script>' in html
+    assert 'psx-build-version" content="1.3.158' in html
+    assert "Trading workspace · v1.3.158" in html
+    assert '<script src="/app.js?v=1.3.158"></script>' in html
+    assert '<script src="/finResultsData1339.js?v=1.3.158"></script>' in html
+    assert '<script src="/finResults1339.js?v=1.3.158"></script>' in html
+    assert '<script src="/dividends1339.js?v=1.3.158"></script>' in html
+    assert '<script src="/records1339.js?v=1.3.158"></script>' in html
     # the new scripts load before records1339.js (which calls the renderer)
     assert html.index("finResults1339.js") < html.index("records1339.js")
     assert html.index("finResultsData1339.js") < html.index("finResults1339.js")

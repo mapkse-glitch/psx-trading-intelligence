@@ -6,9 +6,9 @@ def test_three_ticker_rows_stacked():
     html = read('psx_app/static/index.html')
     assert 'ticker-stack13151' in html and html.count('static-ticker13152') == 3
     assert html.index('oilTicker13146') < html.index('goldBtcTicker13151') < html.index('indicesTicker13151') < html.index('topbar-right')
-    assert '<script src="/marketTickers13151.js?v=1.3.157"></script>' in html
-    assert 'psx-build-version" content="1.3.157' in html
-    assert 'Trading workspace · v1.3.157' in html
+    assert '<script src="/marketTickers13151.js?v=1.3.158"></script>' in html
+    assert 'psx-build-version" content="1.3.158' in html
+    assert 'Trading workspace · v1.3.158' in html
 
 def test_css_stack_and_colours():
     css = read('psx_app/static/styles.css')
@@ -19,7 +19,7 @@ def test_css_stack_and_colours():
 def test_js_labels_and_polling():
     js = read('psx_app/static/marketTickers13151.js')
     assert "fetch('/api/market-tickers'" in js and 'setInterval(poll, 15000)' in js
-    for label in ['GOLD','BITCOIN','S&P 500','DOW','HANG SENG','NIKKEI 225','BSE SENSEX','FTSE 100','Not available']:
+    for label in ['GOLD','BITCOIN','S&P 500','DOW','HANG SENG','NIKKEI 225','BSE SENSEX','FTSE 100','N/A']:
         assert label in js
     # Muhammad's order: Bitcoin before Gold; flip only on change
     assert js.index("'BITCOIN'") < js.index("'GOLD'")
@@ -46,7 +46,7 @@ def test_backend_symbols_and_version():
     assert '@app.get("/api/market-tickers")' in main
     for sym in ['"GC=F"','"BTC-USD"','"^GSPC"','"^DJI"','"^HSI"','"^N225"','"^BSESN"','"^FTSE"']:
         assert sym in main
-    assert main.count('"1.3.157"') == 6
+    assert main.count('"1.3.158"') == 6
     assert main.count('< 15:') == 2  # 15s server cache, both tickers
     assert '"/api/market-tickers"' in main  # middleware exemption
 

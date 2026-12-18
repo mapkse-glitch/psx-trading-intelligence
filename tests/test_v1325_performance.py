@@ -141,7 +141,7 @@ def test_backend_read_only_and_single_batched_scan(market_db):
 def test_frontend_navigation_theme_race_guards_and_no_external_assets():
  js=(ROOT/'psx_app/static/performance1325.js').read_text();html=(ROOT/'psx_app/static/index.html').read_text();app=(ROOT/'psx_app/static/app.js').read_text()
  assert html.index('data-view="market"')<html.index('data-view="performance"')<html.index('data-view="settings"')
- assert 'performance1325.js?v=1.3.38' in html and 'renderPerformance1325(container)' in app
+ assert 'performance1325.js?v=1.3.158' in html and 'renderPerformance1325(container)' in app
  for text in ['panelGet1322','currentViewRender','beginViewRender','prefers']:
   if text!='prefers':assert text in js
  assert 'https://' not in js and 'http://' not in js
@@ -184,7 +184,7 @@ def perf_node(expression,extra=''):
  source=(ROOT/'psx_app/static/performance1325.js').read_text()
  code='''const vm=require('node:vm');const context={state:{apiCache:{}},
  h:x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),
- fmtDate:x=>String(x??'—'),fmtNum:(x,d=2)=>x==null?'Not available':Number(x).toFixed(d),fmtInt:x=>String(x),fmtPct:x=>String(x)+'%',
+ fmtDate:x=>String(x??'—'),fmtNum:(x,d=2)=>x==null?'N/A':Number(x).toFixed(d),fmtInt:x=>String(x),fmtPct:x=>String(x)+'%',
  pnlClass:x=>x>0?'pos':x<0?'neg':'',number1321:x=>String(x),clearCalendarNotice1311:()=>{},enhanceWorkspace:()=>{},
  URLSearchParams,console};vm.createContext(context);'''
  code+='vm.runInContext('+json.dumps(source+'\n'+extra)+',context);console.log(JSON.stringify(vm.runInContext('+json.dumps(expression)+',context)));'

@@ -12,7 +12,7 @@ def test_quote_units_correct_for_equity_and_index():
  assert 'PKR per share' in share and 'DoD Change (PKR)' in share
  assert 'Index points' in index and 'DoD Change (points)' in index and 'PKR' not in index
  assert 'latest-close1317 neg' in share and 'latest-close1317 neg' in index
- assert 'Not available' in frontend("latestMarketCard1317('Latest Index Close',null,'Imported index')")
+ assert 'N/A' in frontend("latestMarketCard1317('Latest Index Close',null,'Imported index')")
 
 def test_opaque_range_gradient_and_useful_reduced_motion_hover():
  s=(ROOT/'psx_app/static/styles.css').read_text()

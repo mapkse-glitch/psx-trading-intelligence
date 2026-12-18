@@ -41,8 +41,8 @@ def test_small_symbol_card_content_unchanged_in_node():
     setup = (
         "const vm=require('node:vm');const context={state:{technical:{},market:{tab:'smallcards',card_sessions:14}},VIEW_TITLES:{},"
         "escapeHtml:x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;'),"
-        "fmtDate:x=>String(x),fmtNum:x=>x==null?'Not available':Number(x).toFixed(2),fmtInt:x=>String(x),"
-        "fmtPct:x=>x==null?'Not available':Number(x).toFixed(2)+'%',"
+        "fmtDate:x=>String(x),fmtNum:x=>x==null?'N/A':Number(x).toFixed(2),fmtInt:x=>String(x),"
+        "fmtPct:x=>x==null?'N/A':Number(x).toFixed(2)+'%',"
         "plural1339:(n,singular,plural)=>Number(n)===1?singular:(plural||singular+'s'),"
         "pnlClass:x=>x>0?'pos':x<0?'neg':'',"
         "document:{addEventListener:()=>{},querySelectorAll:()=>[],getElementById:()=>null,body:{}},"
@@ -90,18 +90,18 @@ def test_finresults_intro_removed_heading_and_controls_kept():
 def test_version_bump_1379():
     main = (ROOT / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.157"') == 6
+    assert main.count('"1.3.158"') == 6
     assert '"1.3.78"' not in main
-    assert 'psx-build-version" content="1.3.157' in html
-    assert "Trading workspace · v1.3.157" in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.157" />' in html
-    assert '<script src="/market1321.js?v=1.3.125"></script>' in html
-    assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
-    assert '<script src="/finResults1339.js?v=1.3.79"></script>' in html
+    assert 'psx-build-version" content="1.3.158' in html
+    assert "Trading workspace · v1.3.158" in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.158" />' in html
+    assert '<script src="/market1321.js?v=1.3.158"></script>' in html
+    assert '<script src="/dividends1339.js?v=1.3.158"></script>' in html
+    assert '<script src="/finResults1339.js?v=1.3.158"></script>' in html
     # Unchanged files keep their pins; app.js and abnormal1377.js
     # changed in v1.3.84, so their pins move to 1.3.86.
-    assert '<script src="/abnormal1377.js?v=1.3.86"></script>' in html
-    assert '<script src="/app.js?v=1.3.157"></script>' in html
+    assert '<script src="/abnormal1377.js?v=1.3.158"></script>' in html
+    assert '<script src="/app.js?v=1.3.158"></script>' in html
 
 
 # --- v1.3.79 refinements: no Company column in the tables, aligned filters ---
@@ -115,7 +115,7 @@ def _node_eval(source_file, call_expr, extra_context=""):
     setup = (
         "const vm=require('node:vm');const context={"
         "h:x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;'),"
-        "fmtNum:x=>x==null?'Not available':Number(x).toFixed(2),"
+        "fmtNum:x=>x==null?'N/A':Number(x).toFixed(2),"
         "fmtDate:x=>String(x),fmtInt:x=>String(x),"
         "plural1339:(n,s,p)=>Number(n)===1?s:(p||s+'s'),"
         "DIVIDENDS_1339:[],FINRESULTS_1339:[],"

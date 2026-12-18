@@ -445,8 +445,8 @@ def _node_render(expression):
     setup = (
         "const vm=require('node:vm');const context={state:{technical:{},market:{tab:'smallcards',card_sessions:14}},VIEW_TITLES:{},"
         "escapeHtml:x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;'),"
-        "fmtDate:x=>String(x),fmtNum:x=>x==null?'Not available':Number(x).toFixed(2),fmtInt:x=>String(x),"
-        "fmtPct:x=>x==null?'Not available':Number(x).toFixed(2)+'%',"
+        "fmtDate:x=>String(x),fmtNum:x=>x==null?'N/A':Number(x).toFixed(2),fmtInt:x=>String(x),"
+        "fmtPct:x=>x==null?'N/A':Number(x).toFixed(2)+'%',"
         "plural1339:(n,singular,plural)=>Number(n)===1?singular:(plural||singular+'s'),"
         "pnlClass:x=>x>0?'pos':x<0?'neg':'',"
         "document:{addEventListener:()=>{},querySelectorAll:()=>[],getElementById:()=>null,body:{}},"
@@ -481,7 +481,7 @@ def test_futures_volume_pct_missing_shows_not_available_never_zero():
     card = {**_FUT_CARD, 'volume_pct': None}
     html = _node_render('smallSymbolCard1321(' + json.dumps(card) + ', {}, {hideSelectedSessions:true,futuresCard:true,quickViewRows:true})')
     assert 'Futures volume as % of Ready volume (latest day)' in html
-    assert 'Not available' in html and '0.00%' not in html
+    assert 'N/A' in html and '0.00%' not in html
 
 
 def test_ready_card_quick_view_row_order_without_futures_option():
@@ -548,18 +548,18 @@ def test_futures_layout_grid_and_tightening():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.157"') == 6
+    assert main.count('"1.3.158"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.157' in html
-    assert 'Trading workspace · v1.3.157' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.157" />' in html
+    assert 'psx-build-version" content="1.3.158' in html
+    assert 'Trading workspace · v1.3.158' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.158" />' in html
     # market1321.js and quickView1343.js both changed this round (v1.3.89
     # Quick View row order), so their pins move to v1.3.89.
-    assert '<script src="/market1321.js?v=1.3.125"></script>' in html
+    assert '<script src="/market1321.js?v=1.3.158"></script>' in html
     assert '<script src="/quickView1343.js?v=1.3.105"></script>' in html
     # app.js is unchanged this round, so its pin stays at v1.3.86.
-    assert '<script src="/app.js?v=1.3.157"></script>' in html
+    assert '<script src="/app.js?v=1.3.158"></script>' in html
 
 
 def test_stale_variant_does_not_shadow_live_variant():

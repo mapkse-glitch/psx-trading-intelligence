@@ -97,7 +97,7 @@ assert.equal(resolveCalendar1311('2026-02-30',dates),null);
 assert.equal(resolveCalendar1311('not-a-date',dates),null);
 assert.equal(numericValue1311('-2,500.20%'),-2500.2);
 assert.equal(numericValue1311('2026-10-23'),null);
-assert.equal(numericValue1311('Not available'),null);
+assert.equal(numericValue1311('N/A'),null);
 assert.equal(numericValue1311('0.00'),0);
 '''
     subprocess.run(['node','-e',script],check=True,capture_output=True)

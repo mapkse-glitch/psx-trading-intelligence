@@ -277,20 +277,20 @@ def test_tab_wired_into_records_and_index():
     assert "renderDividends1339(container)" in records
     assert "s.tab==='financials'" in records
     html = (STATIC / "index.html").read_text()
-    assert '<script src="/dividendsData1339.js?v=1.3.136"></script>' in html
+    assert '<script src="/dividendsData1339.js?v=1.3.158"></script>' in html
     # dividends1339.js and records1339.js changed in v1.3.76 (the
     # dividend-history tab was replaced), so their pins move to 1.3.76.
-    assert '<script src="/dividends1339.js?v=1.3.79"></script>' in html
-    assert '<script src="/records1339.js?v=1.3.142"></script>' in html
-    assert "dividendsData1339.js?v=1.3.136" in html
+    assert '<script src="/dividends1339.js?v=1.3.158"></script>' in html
+    assert '<script src="/records1339.js?v=1.3.158"></script>' in html
+    assert "dividendsData1339.js?v=1.3.158" in html
     # The new scripts load before records1339.js, like the splits files do.
     assert html.index("dividends1339.js") < html.index("records1339.js")
     assert html.index("dividendsData1339.js") < html.index("dividends1339.js")
     # Version bumped to 1.3.76; app.js pin moves to 1.3.76 (app.js changed
     # in this round — pins move only for files changed in the round).
-    assert '<script src="/app.js?v=1.3.157"></script>' in html
+    assert '<script src="/app.js?v=1.3.158"></script>' in html
     main = (REPO / "psx_app" / "main.py").read_text()
-    assert main.count('"1.3.157"') == 6
+    assert main.count('"1.3.158"') == 6
     assert '"1.3.88"' not in main
 
 
@@ -330,8 +330,8 @@ def test_renderer_output(tmp_path):
     assert "3.17%" in out["outSngp"]
     # SNGP paid six times in the window (2 verified + 4 continuation rows).
     assert "6 matching dividends" in out["outSngp"]
-    # GIL renders Not available for prices and yield.
-    assert "Not available" in out["outGil"]
+    # GIL renders N/A for prices and yield.
+    assert "N/A" in out["outGil"]
     # Detail card: announcement-day close, source, and the year's totals.
     assert "Announcement-Day Close" in out["outDetail"]
     assert "PSX Announcement Sheet, 2026-11-06" in out["outDetail"]

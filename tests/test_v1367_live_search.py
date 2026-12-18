@@ -116,8 +116,8 @@ def test_ideas_scheduler_runs_once_and_restores_focus():
         "focus(){this.focused=true;},setSelectionRange(a,b){this.sel=[a,b];}};\n"
         "const context={state:{technical:{},ideas:{}},VIEW_TITLES:{},calls:{n:0},\n"
         " escapeHtml:x=>String(x??''),\n"
-        " fmtDate:x=>String(x),fmtNum:x=>x==null?'Not available':Number(x).toFixed(2),"
-        "fmtInt:x=>String(x),fmtPct:x=>x==null?'Not available':Number(x).toFixed(2)+'%',"
+        " fmtDate:x=>String(x),fmtNum:x=>x==null?'N/A':Number(x).toFixed(2),"
+        "fmtInt:x=>String(x),fmtPct:x=>x==null?'N/A':Number(x).toFixed(2)+'%',"
         "plural1339:(n,s,p)=>Number(n)===1?s:(p||s+'s'),pnlClass:x=>x>0?'pos':x<0?'neg':'',\n"
         " setTimeout,clearTimeout,\n"
         " document:{addEventListener:()=>{},querySelectorAll:()=>[],"
@@ -141,13 +141,13 @@ def test_ideas_scheduler_runs_once_and_restores_focus():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.157"') == 6
+    assert main.count('"1.3.158"') == 6
     assert '"1.3.88"' not in main
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.157' in html
-    assert 'Trading workspace · v1.3.157' in html
-    assert '<script src="/app.js?v=1.3.157"></script>' in html
+    assert 'psx-build-version" content="1.3.158' in html
+    assert 'Trading workspace · v1.3.158' in html
+    assert '<script src="/app.js?v=1.3.158"></script>' in html
     # upgrade139.js changed in v1.3.80 (KSE-100 contribution dispatch),
     # so its pin moves to 1.3.80; matching1327.js is unchanged (1.3.67).
-    assert '<script src="/upgrade139.js?v=1.3.125"></script>' in html
-    assert '<script src="/matching1327.js?v=1.3.67"></script>' in html
+    assert '<script src="/upgrade139.js?v=1.3.158"></script>' in html
+    assert '<script src="/matching1327.js?v=1.3.158"></script>' in html

@@ -194,20 +194,20 @@ def test_tab_wiring_both_accounts():
     assert "Net worth (as printed)" not in js
     index = (STATIC / "index.html").read_text()
     assert '<script src="/brokerStatementsData1382.js?v=1.3.86"></script>' in index
-    assert '<script src="/brokerStatement1382.js?v=1.3.137"></script>' in index
+    assert '<script src="/brokerStatement1382.js?v=1.3.158"></script>' in index
 
 
 def test_version_bump_1386():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.157"') == 6
+    assert main.count('"1.3.158"') == 6
     assert '"1.3.83"' not in main
     assert '"1.3.84"' not in main
     assert '"1.3.85"' not in main
-    assert 'psx-build-version" content="1.3.157' in html
-    assert "Trading workspace · v1.3.157" in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.157" />' in html
-    assert '<script src="/app.js?v=1.3.157"></script>' in html
+    assert 'psx-build-version" content="1.3.158' in html
+    assert "Trading workspace · v1.3.158" in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.158" />' in html
+    assert '<script src="/app.js?v=1.3.158"></script>' in html
 
 
 # v1.3.83 verified figures: ledger Total as printed, CDC balance
@@ -283,7 +283,7 @@ FUTURES_1384_7DEC = {
 FUTURES_1384_7DEC_TOTAL = {"91269": ("-88,000", "280,540.00"),
                            "91404": ("-69,000", "68,225.00")}
 # 1 Dec has no previous statement: Previous Day Closing, Difference and
-# Difference Amount all show Not available — 3 per contract, plus 1 in
+# Difference Amount all show N/A — 3 per contract, plus 1 in
 # the totals row for the Difference Amount total.
 FUTURES_1384_1DEC_NA = {"91269": 25, "91404": 22}
 # v1.3.86: Profit Withheld and Net Worth cards show the previous
@@ -469,12 +469,12 @@ def test_futures_table_six_columns_with_difference_amount(tmp_path):
                 "<td class=\"num\"></td>"
                 f"<td class=\"num\"><b>{total_amt}</b></td>") in fut, acct
     # 1 Dec has no previous statement: Previous Day Closing, Difference
-    # and Difference Amount all show Not available (3 per contract,
+    # and Difference Amount all show N/A (3 per contract,
     # plus 1 in the totals row).
     for acct, count in FUTURES_1384_1DEC_NA.items():
         html = _render_tab(acct, "2026-12-01", tmp_path)
         fut = _section(html, "Futures (Hedge)")
-        assert fut.count("Not available") == count, acct
+        assert fut.count("N/A") == count, acct
 
 
 def test_margin_excess_card_removed_and_section_order(tmp_path):

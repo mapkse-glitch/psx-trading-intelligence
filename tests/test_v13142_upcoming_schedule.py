@@ -10,7 +10,7 @@ def test_tab_wired_after_rightsbonus():
     assert rec.index("'rightsbonus'") < rec.index("'upcoming'") < rec.index("'finresults'")
     assert 'renderUpcomingSchedule13142' in rec
     html = read('psx_app/static/index.html')
-    assert '<script src="/upcomingSchedule13142.js?v=1.3.143"></script>' in html
+    assert '<script src="/upcomingSchedule13142.js?v=1.3.158"></script>' in html
     assert '<script src="/rightsBonusData13141.js?v=1.3.142"></script>' in html
 def test_gcil_timetable_enriched():
     g = [x for x in rb_rows() if x['symbol'] == 'GCIL'][0]
@@ -26,7 +26,7 @@ def test_upcoming_only_logic():
     assert "dates[dates.length-1]<today" in js  # drops off when all dates pass
     assert 'Important Dates' in js
 def test_version():
-    assert read('psx_app/main.py').count('"1.3.157"') >= 6
+    assert read('psx_app/main.py').count('"1.3.158"') >= 6
 def test_held_flag_logic_synthetic():
     import subprocess
     js = read('psx_app/static/upcomingSchedule13142.js')
