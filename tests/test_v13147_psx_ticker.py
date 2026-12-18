@@ -8,9 +8,9 @@ def test_psx_ticker_below_oil_in_topbar():
     assert 'ticker-stack13147' in html
     # PSX ticker directly below oil ticker, both before the controls
     assert html.index('oilTicker13146') < html.index('psxTicker13147') < html.index('topbar-right')
-    assert '<script src="/psxTicker13147.js?v=1.3.147"></script>' in html
-    assert 'psx-build-version" content="1.3.147' in html
-    assert 'Trading workspace · v1.3.147' in html
+    assert '<script src="/psxTicker13147.js?v=1.3.148"></script>' in html
+    assert 'psx-build-version" content="1.3.148' in html
+    assert 'Trading workspace · v1.3.148' in html
 
 def test_psx_ticker_css_marquee_and_colours():
     css = read('psx_app/static/styles.css')
@@ -55,7 +55,7 @@ def test_backend_endpoint_and_parse():
     main = read('psx_app/main.py')
     assert '@app.get("/api/psx-ticker")' in main
     assert 'dps.psx.com.pk/indices' in main
-    assert main.count('"1.3.147"') == 6
+    assert main.count('"1.3.148"') == 6
     from psx_app.main import _parse_psx_indices, _parse_psx_market
     idx = _parse_psx_indices(INDICES_FIXTURE)
     assert idx['as_of_text'] == 'Dec 18, 2026 10:00 AM'
@@ -69,3 +69,37 @@ def test_backend_endpoint_and_parse():
     bad = _parse_psx_indices('<html>nope</html>')
     assert bad['kse100'] is None and bad['as_of_text'] is None
     assert _parse_psx_market('<html>nope</html>')['volume'] is None
+
+MAIN_SITE_FIXTURE = """
+<div class="item indices-single">
+ <div class="col-xs-6"><h3>KSE100</h3><h4>168920.30</h4></div>
+ <div class="col-xs-6"><h5 class="up">20.86</h5><h6 class="up">(0.01%)</h6></div>
+</div>
+<div class="item indices-single">
+ <div class="col-xs-6"><h3>ALLSHR</h3><h4>101543.34</h4></div>
+ <div class="col-xs-6"><h5 class="up">125.16</h5><h6 class="up">(0.12%)</h6></div>
+</div>
+<div class="item indices-single">
+ <div class="col-xs-6"><h3>KSE30</h3><h4>48925.87</h4></div>
+ <div class="col-xs-6"><h5 class="dwn">-31.20</h5><h6 class="dwn">(-0.06%)</h6></div>
+</div>
+<table><tr><td><p><span>Status:</span> Open</p></td>
+<td><p><span>Volume:</span> 43,442,144</p></td>
+<td><p><span>Value:</span> 1,453,786,024</p></td></tr></table>"""
+
+def test_main_site_fallback_parse_and_headers():
+    main = read('psx_app/main.py')
+    assert 'www.psx.com.pk/psx/market-summary' in main
+    assert 'PSX main site (delayed)' in main and 'PSX DPS (delayed)' in main
+    assert '_PSX_BROWSER_HEADERS' in main
+    assert 'Accept-Language' in main and 'Referer' in main
+    assert 'Chrome/131' in main
+    from psx_app.main import _parse_psx_main_site
+    out = _parse_psx_main_site(MAIN_SITE_FIXTURE)
+    assert out['kse100']['level'] == 168920.30 and out['kse100']['change'] == 20.86
+    assert out['kse30']['change'] == -31.20 and out['kse30']['change_pct'] == -0.06
+    assert out['allshare']['level'] == 101543.34
+    assert out['state'] == 'Open' and out['volume'] == 43442144
+    assert out['value'] == 1453786024.0
+    bad = _parse_psx_main_site('<html>blocked</html>')
+    assert bad['kse100'] is None and bad['volume'] is None
