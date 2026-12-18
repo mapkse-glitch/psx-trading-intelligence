@@ -2003,3 +2003,10 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 @keyframes oilTickerScroll13146{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(max-width:650px){.oil-ticker13146{order:3;flex:1 1 100%;max-width:none;margin:2px 0 0}}
 
+
+/* Gold/Bitcoin + world indices tickers below oil (v1.3.151) */
+.ticker-stack13151{flex:1 1 260px;max-width:560px;margin:0 14px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ticker-stack13151 .oil-ticker13146{flex:none;width:100%;max-width:none;margin:0}
+.mkt-ticker13151{font-size:11.5px;padding:3px 0}
+.indices-track13151{animation-duration:36s}
+@media(max-width:650px){.ticker-stack13151{order:3;flex:1 1 100%;max-width:none;margin:2px 0 0}.ticker-stack13151 .oil-ticker13146{order:initial;flex:none;margin:0}}
