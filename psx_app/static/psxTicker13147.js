@@ -29,9 +29,12 @@
     if (!data || !data.kse100) {
       html = '<span class="psx-ticker-item13147">PSX: Not available</span>';
     } else {
-      html = item('KSE-100', data.kse100) + sep() +
-        item('KSE-30', data.kse30) + sep() +
-        item('ALL SHARE', data.allshare);
+      // Aggregator fallbacks carry KSE-100 only: omit missing
+      // indices instead of showing Not available rows.
+      var parts = [item('KSE-100', data.kse100)];
+      if (data.kse30) parts.push(item('KSE-30', data.kse30));
+      if (data.allshare) parts.push(item('ALL SHARE', data.allshare));
+      html = parts.join(sep());
       if (typeof data.volume === 'number' && data.volume > 0) {
         html += sep() + '<span class="psx-ticker-item13147">Volume <strong>' +
           fmt(data.volume / 1000000, 2) + 'm</strong></span>';
