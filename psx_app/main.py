@@ -75,7 +75,7 @@ async def lifespan(app_instance: FastAPI):
 app = FastAPI(
     title="PSX Trading Intelligence Dashboard",
     description="PostgreSQL / Legacy Turso / Local Development Pakistan Stock Exchange Trading, Futures, Volume Register & Technical Intelligence Platform",
-    version="1.3.146",
+    version="1.3.147",
     lifespan=lifespan,
 )
 
@@ -156,10 +156,10 @@ def api_health(diagnose: bool = Query(False)):
         readiness.check()
         integrity = BackupService(DB_PATH).run_integrity_check()
         return {"status": "ok", "app": "PSX Trading Intelligence Dashboard",
-                "version": "1.3.146", "db_integrity": integrity}
+                "version": "1.3.147", "db_integrity": integrity}
     except DatabaseUnavailable as exc:
         payload = {"status": "database_unavailable", "app": "PSX Trading Intelligence Dashboard",
-                   "version": "1.3.146", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
+                   "version": "1.3.147", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
         if diagnose:
             payload["read_only_diagnostic"] = http_read_diagnostic()
         return JSONResponse(payload, status_code=503, headers={"Retry-After": "10", "Cache-Control": "no-store"})
@@ -218,13 +218,105 @@ def api_oil_ticker():
     return result
 
 
+# ------------------------------------------------------------------
+# Live PSX ticker (KSE-100 / KSE-30 / All Share + Regular volume &
+# value), v1.3.147. Free source, no API key: PSX DPS public pages
+# (server-rendered, delayed a few minutes, "As of" stamped).
+# Cached 60s server-side; on failure returns last cached values or
+# nulls — never fabricated figures. Outside market hours the pages
+# keep showing the last close with its date/time.
+# ------------------------------------------------------------------
+_PSX_TICKER_CACHE: Dict[str, Any] = {}
+_PSX_INDEX_CODES = {"kse100": "KSE100", "kse30": "KSE30", "allshare": "ALLSHR"}
+
+
+def _parse_psx_indices(html: str) -> Dict[str, Any]:
+    out: Dict[str, Any] = {"kse100": None, "kse30": None, "allshare": None,
+                           "as_of_text": None}
+    m = re.search(r"As of\s+([A-Z][a-z]{2} \d{1,2}, \d{4} \d{1,2}:\d{2} [AP]M)", html)
+    if m:
+        out["as_of_text"] = m.group(1)
+    for key, code in _PSX_INDEX_CODES.items():
+        row = re.search(r'data-code="%s".*?</tr>' % code, html, re.S)
+        if not row:
+            continue
+        vals = re.findall(r'data-order="(-?[\d.]+)"', row.group(0))
+        if len(vals) < 5:
+            continue
+        try:
+            high, low, current, change, pct = (float(v) for v in vals[:5])
+        except ValueError:
+            continue
+        if current <= 0:
+            continue
+        out[key] = {"level": round(current, 2), "change": round(change, 2),
+                    "change_pct": round(pct, 2),
+                    "high": round(high, 2), "low": round(low, 2)}
+    return out
+
+
+def _parse_psx_market(html: str) -> Dict[str, Any]:
+    out: Dict[str, Any] = {"state": None, "volume": None, "value": None}
+    slide = re.search(r'data-key="REG".*?(?=data-key="SHARIAH"|$)', html, re.S)
+    if not slide:
+        return out
+    seg = slide.group(0)
+    for label, key in (("State", "state"), ("Volume", "volume"), ("Value", "value")):
+        m = re.search(r'stat__label">%s</div><div>([^<]+)</div>' % label, seg)
+        if not m:
+            continue
+        raw = m.group(1).strip()
+        if key == "state":
+            out[key] = raw or None
+        else:
+            try:
+                num = float(raw.replace(",", ""))
+            except ValueError:
+                continue
+            out[key] = int(num) if key == "volume" else round(num, 2)
+    return out
+
+
+def _fetch_psx_page(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        return resp.read().decode("utf-8", "ignore")
+
+
+@app.get("/api/psx-ticker")
+def api_psx_ticker():
+    now = time.monotonic()
+    cached = _PSX_TICKER_CACHE.get("result")
+    if cached and now - _PSX_TICKER_CACHE.get("at", 0) < 60:
+        return cached
+    result: Dict[str, Any] = {"kse100": None, "kse30": None, "allshare": None,
+                              "state": None, "volume": None, "value": None,
+                              "as_of_text": None, "delayed": True,
+                              "source": "PSX DPS (delayed)",
+                              "as_of": datetime.now(timezone.utc).isoformat()}
+    try:
+        result.update(_parse_psx_indices(
+            _fetch_psx_page("https://dps.psx.com.pk/indices")))
+    except Exception:
+        pass
+    try:
+        result.update(_parse_psx_market(
+            _fetch_psx_page("https://dps.psx.com.pk/")))
+    except Exception:
+        pass
+    if result["kse100"] is None and cached:
+        return {**cached, "stale": True}
+    _PSX_TICKER_CACHE.update(at=now, result=result)
+    return result
+
+
 @app.get("/api/system/freshness")
 async def api_system_freshness(force: bool = Query(False)):
     # One shared verification per worker/30 seconds; never a GitHub call per row or tab.
     async with MUTATION_LOCK:
         now = time.monotonic()
         if not force and not CloudSyncService(DB_PATH).base_state().get("pending") and _READ_FRESHNESS and now - _READ_FRESHNESS.get("at", 0) < 30:
-            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.146"}
+            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.147"}
         result = await run_in_threadpool(check_cloud_freshness, DB_PATH)
         # First observation establishes the baseline; it cannot by itself prove
         # a change. On a cold worker _READ_FRESHNESS holds no snapshot id, so
@@ -241,7 +333,7 @@ async def api_system_freshness(force: bool = Query(False)):
                 await run_in_threadpool(init_db, DB_PATH)
             invalidate_api_cache()
         _READ_FRESHNESS.update(at=time.monotonic(), result=result)
-        return {**result, "version": "1.3.146"}
+        return {**result, "version": "1.3.147"}
 
 
 @app.middleware("http")
@@ -250,7 +342,7 @@ async def verify_data_read_worker(request: Request, call_next):
     # actually serves the read, not just the one that answered the UI heartbeat.
     path = request.url.path
     if request.method == "GET" and path.startswith("/api/") and path not in {
-        "/api/health", "/api/system/freshness", "/api/oil-ticker"
+        "/api/health", "/api/system/freshness", "/api/oil-ticker", "/api/psx-ticker"
     }:
         result = await api_system_freshness(force=False)
         response = await call_next(request)
@@ -1134,7 +1226,7 @@ def api_date_normalization_apply(req: DateRepairApplyRequest) -> Dict[str, Any]:
 @app.get("/api/system/status")
 def api_system_status():
     from psx_app.services.data_guard import date_integrity
-    return {"version": "1.3.146", "dates": date_integrity(DB_PATH),
+    return {"version": "1.3.147", "dates": date_integrity(DB_PATH),
             "cloud_sync": CloudSyncService(DB_PATH).get_status(),
             "database_integrity": BackupService(DB_PATH, DATA_ROOT).run_integrity_check()}
 
