@@ -34,6 +34,7 @@ function enhanceDisplay1311(root){
  let notice=root.querySelector('#calendarNotice1311');const msg=state.calendarNotices?.[state.currentView];
  if(msg){if(!notice){notice=document.createElement('p');notice.id='calendarNotice1311';notice.className='card calendar-notice';notice.setAttribute('role','status');root.prepend(notice);}if(notice.textContent!==msg)notice.textContent=msg;}else notice?.remove();
  root.querySelectorAll('table').forEach(table=>{
+  if(table.classList.contains('basis-change13167'))return; /* Basis Change: decreased=green, increased=red (Muhammad rule) — generic sign colouring must not invert it */
  const headers=[...(table.tHead?.rows[0]?.cells||[])].map(el=>el.textContent.trim());
  table.querySelectorAll('tbody tr,tfoot tr').forEach(row=>[...row.cells].forEach((cell,i)=>{
   const header=headers[i]||'';
