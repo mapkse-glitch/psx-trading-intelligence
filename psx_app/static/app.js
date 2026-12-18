@@ -689,7 +689,7 @@ async function renderOverview(container) {
   const source = status.dates.sources;
   if (!currentViewRender(container, ticket)) return;
   container.innerHTML = `
-    <section class="workspace-intro"><div><div class="eyebrow">PSX / TRADING WORKSPACE</div><h1>A clearer view of your market.</h1><p>Review your accounts, compare futures and keep imported data in one place.</p></div><button class="btn btn-primary" onclick="switchView('import')">+ Import daily files</button></section>
+    <section class="workspace-intro"><div><div class="eyebrow">PSX / TRADING WORKSPACE</div><h1>A clearer view of your market.</h1><p>Review your accounts, compare futures and keep imported data in one place.</p></div><div class="action-row"><a class="btn btn-secondary" href="/PSX-Dashboard-Comprehensive-Detail.pdf" target="_blank" rel="noopener noreferrer">Comprehensive Detail (PDF)</a><button class="btn btn-primary" onclick="switchView('import')">+ Import daily files</button></div></section>
     ${!status.dates.ok ? `<section class="notice card" role="alert"><h3>Date integrity needs attention</h3><p>${escapeHtml(status.dates.message)}</p><button class="btn btn-secondary" onclick="switchView('settings')">Review dates</button></section>` : ''}
     <div class="trust-strip"><span><b>Source</b> Imported end-of-day data</span><span><b>Cash as of</b> ${fmtDate(source.cash?.latest_date)}</span><span><b>Futures as of</b> ${fmtDate(source.futures?.latest_date)}</span><span><b>Cloud</b> ${escapeHtml(cloud.health)}</span></div>
     <div class="section-heading"><h2>Your accounts</h2><span>Current month within imported coverage · PKR · separate ledgers</span></div>
