@@ -14,7 +14,10 @@ _MONTHS_LAST_DATA = {name: i for i, name in enumerate(
 
 
 def contract_last_friday(contract_month: str, as_of: str) -> Dict[str, Any]:
-    """Requested calendar rule, not a holiday-adjusted exchange expiry calendar.
+    """Last-Friday rule with one known-holiday exception: 25 Dec (Christmas/
+    Quaid Day, PSX holiday every year) -> previous trading day Thu 24 Dec
+    (e.g. DFC-DEC-2026 closes Thu 24 Dec, settlement 28 Dec). No other
+    holiday calendar is invented.
 
     Preserve variant letters (OCT/OCTB are distinct rows), but both use the
     named month. Explicit YY/YYYY years win. A yearless month means its next
@@ -33,6 +36,8 @@ def contract_last_friday(contract_month: str, as_of: str) -> Dict[str, Any]:
         return {'rule_date':None,'days':None,'year_inferred':False,'days_status':'UNKNOWN_YEAR'}
     last = date(year, month, calendar.monthrange(year, month)[1])
     friday = last - timedelta(days=(last.weekday()-4) % 7)
+    if friday.month == 12 and friday.day == 25:  # 25 Dec PSX holiday
+        friday -= timedelta(days=1)  # Thu 24 Dec
     remaining = (friday-anchor).days
     return {'rule_date':friday.isoformat(),'days':max(0,remaining),
             'year_inferred':explicit is None,
@@ -93,7 +98,7 @@ class FuturesService:
                 'missing_same_date_spot_count':sum(r['current_value'] is None for r in rows),
                 'unavailable_annualized_count':sum(r['annualized_pct'] is None for r in rows),
                 'year_inferred_count':sum(r['year_inferred'] for r in rows),
-                'basis':'Latest imported futures date only; same-date cash joins. Calendar days = contract month last Friday minus data date (data day excluded). Yearless month uses next occurrence, current month included; explicit two-digit years mean 2000-2099. Days floor at zero for passed rule dates. Annualized % = Difference % * 365 / Days, unavailable for Days <= 0, unknown month/year or absent/nonpositive cash. High/Low are futures prices; Volume is cash volume. No holiday adjustment.'}
+                'basis':'Latest imported futures date only; same-date cash joins. Calendar days = contract expiry (last Friday; 25 Dec -> 24 Dec) minus data date (data day excluded). Yearless month uses next occurrence, current month included; explicit two-digit years mean 2000-2099. Days floor at zero for passed rule dates. Annualized % = Difference % * 365 / Days, unavailable for Days <= 0, unknown month/year or absent/nonpositive cash. High/Low are futures prices; Volume is cash volume. Only holiday adjustment: last Friday 25 Dec -> Thu 24 Dec.'}
 
     def _get_rolling_cutoff_month(self, max_date_str: Optional[str], rolling_months: int = 2) -> Optional[str]:
         if not max_date_str or rolling_months <= 0:
@@ -210,7 +215,10 @@ class FuturesService:
             view_name = view_mode
 
         meta = self.get_metadata(apply_rolling=apply_rolling)
-        eff_days = int(days) if (days is not None and int(days) > 0) else meta["default_days"]
+        # v1.3.156: no fixed Days filter. Days are automatic per row:
+        # calendar days from trade date to contract month's last Friday.
+        # `days` argument kept only for API compatibility and ignored.
+        eff_days = None
         cutoff = meta["cutoff_date"]
 
         # Defaults matching legacy Futures_Analysis (3).xlsx
@@ -303,7 +311,9 @@ class FuturesService:
             hi = item["high"]
             lo = item["low"]
 
-            if curr is None or curr <= 0 or fut is None or eff_days <= 0:
+            horizon = contract_last_friday(item["contract"], item["trade_date"])
+            row_days = horizon["days"]
+            if curr is None or curr <= 0 or fut is None or not row_days:
                 if curr is None or curr <= 0:
                     missing_spot_count += 1
                 rows.append({
@@ -321,14 +331,16 @@ class FuturesService:
                     "low": lo if lo not in (None, 0) else "N/A",
                     "difference": "N/A",
                     "difference_pct": "N/A",
-                    "days": eff_days,
+                    "days": row_days if row_days is not None else "N/A",
+                    "rule_date": horizon["rule_date"],
+                    "days_status": horizon["days_status"],
                     "annualized_pct": "N/A",
                     "_sort_key": float("inf"),
                 })
             else:
                 diff = fut - curr
                 diff_pct = (diff / curr) * 100.0
-                ann_pct = (diff / curr) * (365.0 / eff_days) * 100.0
+                ann_pct = (diff / curr) * (365.0 / row_days) * 100.0
                 rows.append({
                     "trade_date": item["trade_date"],
                     "symbol": item["symbol"],
@@ -344,7 +356,9 @@ class FuturesService:
                     "low": lo if lo not in (None, 0) else "N/A",
                     "difference": diff,
                     "difference_pct": diff_pct,
-                    "days": eff_days,
+                    "days": row_days,
+                    "rule_date": horizon["rule_date"],
+                    "days_status": horizon["days_status"],
                     "annualized_pct": ann_pct,
                     "_sort_key": ann_pct,
                 })

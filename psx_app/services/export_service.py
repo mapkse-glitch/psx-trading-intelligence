@@ -752,7 +752,7 @@ class ExportService:
             ws["C4"].font = BOLD_FONT
             ws["E4"] = "Days:"
             ws["E4"].font = BOLD_FONT
-            ws["F4"] = int(sheet_days)
+            ws["F4"] = "Auto (to expiry)"
             ws["F4"].fill = INPUT_FILL
             ws["F4"].font = BOLD_FONT
             if extra_filter_label:
@@ -798,11 +798,11 @@ class ExportService:
 
         # Every worksheet has independent state; Symbol Filter never inherits a date.
         defaults = {
-            "monthly_comparison": {"selected_date": sel_date, "days": days},
-            "month_filter": {"selected_date": sel_date, "days": days, "contract_month": sel_contract},
-            "symbol_filter": {"selected_date": "ALL", "days": days, "contract_month": selected_contract or ("OCTB" if "OCTB" in meta["contracts"] else sel_contract), "base_symbol": sel_symbol},
-            "annualized_comparison": {"selected_date": sel_date, "days": days},
-            "date_filter": {"selected_date": sel_date, "days": days},
+            "monthly_comparison": {"selected_date": sel_date, },
+            "month_filter": {"selected_date": sel_date, "contract_month": sel_contract},
+            "symbol_filter": {"selected_date": "ALL", "contract_month": selected_contract or ("OCTB" if "OCTB" in meta["contracts"] else sel_contract), "base_symbol": sel_symbol},
+            "annualized_comparison": {"selected_date": sel_date, },
+            "date_filter": {"selected_date": sel_date, },
         }
         for key, sheet_name in [("monthly_comparison", "Monthly Comparison"), ("month_filter", "Month Filter"),
                                 ("symbol_filter", "Symbol Filter"), ("annualized_comparison", "Annualized Comparison"),
@@ -817,7 +817,7 @@ class ExportService:
                 opts.get("contract_month") if symbol_sheet else result.get("selected_date"),
                 "Symbol:" if symbol_sheet else ("Month/Contract:" if key == "month_filter" else None),
                 opts.get("base_symbol") if symbol_sheet else opts.get("contract_month"),
-                sheet_days=opts["days"], requested_date=opts.get("selected_date"))
+                requested_date=opts.get("selected_date"))
 
         # Sheet 6: Future Symbol Summary
         ws_fss = wb.create_sheet("Future Symbol Summary")
