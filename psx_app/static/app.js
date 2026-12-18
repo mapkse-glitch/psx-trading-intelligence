@@ -70,11 +70,11 @@ const state = {
     subtab: "monthly_comparison",
     apply_rolling: true,
     meta: null,
-    monthly_comparison: { selected_date: null, days: 30 },
-    month_filter: { selected_date: null, days: 30, contract_month: "OCT" },
-    symbol_filter: { contract_month: "OCTB", days: 30, base_symbol: "OGDC", selected_date: "ALL" },
-    annualized_comparison: { selected_date: null, days: 30 },
-    date_filter: { selected_date: null, days: 30 },
+    monthly_comparison: { selected_date: null },
+    month_filter: { selected_date: null, contract_month: "OCT" },
+    symbol_filter: { contract_month: "OCTB", base_symbol: "OGDC", selected_date: "ALL" },
+    annualized_comparison: { selected_date: null },
+    date_filter: { selected_date: null },
     future_symbol_summary: { contract_symbol: "AGHA-OCT" },
     date_summary: { selected_date: null },
   },
@@ -1862,7 +1862,7 @@ function lastFuturesData1324(report){
  const text=escapeHtml;
  const price=v=>fmtNum(v),pct=v=>fmtPct(v,false),hiLo=v=>(v==null||v===0||v==='N/A')?'Not available':fmtNum(v);
  const cells=report.rows.map(r=>`<tr><td><b>${text(r.symbol)}</b></td><td><span class="badge badge-blue" title="${text(r.contract_symbol)}">${text(r.contract)}</span><small class="last-contract-date1324">${r.rule_date?'Last Fri '+fmtDate(r.rule_date):'Rule date unavailable'}</small></td><td class="num">${price(r.current_value)}</td><td class="num">${fmtInt(r.current_volume)}</td><td class="num">${price(r.future_value)}</td><td class="num">${fmtInt(r.future_volume)}</td><td class="num">${r.future_vs_ready_pct==null?'Not available':fmtPct(r.future_vs_ready_pct,false)}</td><td class="num pos">${hiLo(r.high)}</td><td class="num neg">${hiLo(r.low)}</td><td class="num ${pnlClass(r.difference)}">${price(r.difference)}</td><td class="num ${pnlClass(r.difference_pct)}">${pct(r.difference_pct)}</td><td class="num last-days1324" title="${text(r.rule_date?`${r.days_status==='EXPIRED'?'Passed rule date. ':''}Calendar days from ${fmtDate(r.trade_date)} to ${fmtDate(r.rule_date)}${r.year_inferred?' · Year inferred from data month':''}`:'Unrecognized contract month/year')}">${fmtInt(r.days)}</td><td class="num ${pnlClass(r.annualized_pct)}" title="${r.annualized_pct==null?'Unavailable: a positive cash close and positive Days with a known rule date are required.':'Difference % × 365 ÷ Days'}">${pct(r.annualized_pct)}</td></tr>`).join('');
- return `<div class="last-data-summary1324"><section class="card"><span class="eyebrow">Latest imported futures data</span><strong class="last-data-date1324">${report.latest_date?fmtDate(report.latest_date):'Not available'}</strong><span class="badge ${report.latest_date?'badge-green':'badge-amber'}">${report.latest_date?'Auto · latest available':'Awaiting import'}</span></section><section class="card"><span class="eyebrow">Contracts on this date</span><strong>${fmtInt(report.rows_count)}</strong><span>Symbol A–Z · each contract retained</span></section><section class="card"><span class="eyebrow">Same-date cash matches</span><strong>${fmtInt(report.same_date_spot_count)} / ${fmtInt(report.rows_count)}</strong><span>No earlier or later cash price substituted</span></section></div><section class="card"><div class="card-header"><div><h3 class="card-title">Last Data — Futures Comparison</h3><p class="card-subtitle">Prices in PKR · Volume = cash volume · High/Low = futures prices. Days count calendar days from the displayed data date to each contract month’s last Friday.</p></div><button class="btn btn-secondary" onclick="renderFuturesView(document.getElementById('viewContainer'))">Refresh latest</button></div>${!report.latest_date?'<p class="last-data-note1324">No imported futures data yet. Import your authentic futures file to populate this view.</p>':''}<div class="table-wrap last-data-table1324" tabindex="0" role="region" aria-label="Scrollable latest futures comparison"><table class="data-table"><thead><tr>${['Symbol','Contract/Month','Current Value','Ready Volume','Future Value','Future Volume','Future vs Ready Volume (%)','High','Low','Difference','Difference %','Days','Annualized %'].map((label,i)=>`<th${i>1?' class="num"':''}>${label}</th>`).join('')}</tr></thead><tbody>${cells||'<tr><td colspan="13">No futures records available.</td></tr>'}</tbody></table></div><p class="last-data-note1324">Annualized % = Difference % × 365 ÷ Days. Zero/expired Days or unknown rule dates are not annualized.${report.year_inferred_count?' Yearless months use the next occurrence from the data date, including the current month.':''}${report.missing_same_date_spot_count?' Missing cash matches remain unavailable.':''}</p></section>`;
+ return `<div class="last-data-summary1324"><section class="card"><span class="eyebrow">Latest imported futures data</span><strong class="last-data-date1324">${report.latest_date?fmtDate(report.latest_date):'Not available'}</strong><span class="badge ${report.latest_date?'badge-green':'badge-amber'}">${report.latest_date?'Auto · latest available':'Awaiting import'}</span></section><section class="card"><span class="eyebrow">Contracts on this date</span><strong>${fmtInt(report.rows_count)}</strong><span>Symbol A–Z · each contract retained</span></section><section class="card"><span class="eyebrow">Same-date cash matches</span><strong>${fmtInt(report.same_date_spot_count)} / ${fmtInt(report.rows_count)}</strong><span>No earlier or later cash price substituted</span></section></div><section class="card"><div class="card-header"><div><h3 class="card-title">Last Data — Futures Comparison</h3><p class="card-subtitle">Prices in PKR · Volume = cash volume · High/Low = futures prices. Days count calendar days from the displayed data date to each contract expiry (last Friday; 25 Dec → 24 Dec).</p></div><button class="btn btn-secondary" onclick="renderFuturesView(document.getElementById('viewContainer'))">Refresh latest</button></div>${!report.latest_date?'<p class="last-data-note1324">No imported futures data yet. Import your authentic futures file to populate this view.</p>':''}<div class="table-wrap last-data-table1324" tabindex="0" role="region" aria-label="Scrollable latest futures comparison"><table class="data-table"><thead><tr>${['Symbol','Contract/Month','Current Value','Ready Volume','Future Value','Future Volume','Future vs Ready Volume (%)','High','Low','Difference','Difference %','Days','Annualized %'].map((label,i)=>`<th${i>1?' class="num"':''}>${label}</th>`).join('')}</tr></thead><tbody>${cells||'<tr><td colspan="13">No futures records available.</td></tr>'}</tbody></table></div><p class="last-data-note1324">Annualized % = Difference % × 365 ÷ Days. Zero/expired Days or unknown rule dates are not annualized.${report.year_inferred_count?' Yearless months use the next occurrence from the data date, including the current month.':''}${report.missing_same_date_spot_count?' Missing cash matches remain unavailable.':''}</p></section>`;
 }
 
 async function renderFuturesView(container) {
@@ -1919,11 +1919,6 @@ async function renderFuturesView(container) {
       </div>
     `;
   };
-  const daysCtrl = (tabKey, st) => `
-      <div class="filter-group" title="Same as this sheet's 'Days:' filter cell in Excel (default 30).">
-        <label>Days:</label>
-        <input type="number" min="1" max="365" value="${st.days}" style="width:74px;" onchange="state.futures.${tabKey}.days=Number(this.value)||30;renderFuturesView(document.getElementById('viewContainer'))" />
-      </div>`;
   const resolvedNote = (res) => res.date_was_resolved && res.requested_date
     ? ` <span class="badge" style="background:#f59e0b;color:#111827;" title="${res.requested_date} is not a trading day in the active window">Picked ${fmtDate(res.requested_date)} → showing nearest trading day ${fmtDate(res.selected_date)}</span>`
     : "";
@@ -1933,7 +1928,6 @@ async function renderFuturesView(container) {
     const qs = new URLSearchParams({
       view_mode: "monthly_comparison",
       selected_date: st.selected_date,
-      days: String(st.days),
       apply_rolling: String(f.apply_rolling),
     });
     const comp = await apiGet(`/api/futures/comparison?${qs.toString()}`);
@@ -1941,13 +1935,12 @@ async function renderFuturesView(container) {
     filterBarHtml = `
       <div class="filter-bar">
         ${dateCtrl("monthly_comparison", st)}
-        ${daysCtrl("monthly_comparison", st)}
         ${exportBtnHtml}
       </div>
     `;
     contentHtml = renderFuturesComparisonTableCard(
       "MONTHLY COMPARISON — FUTURES vs CURRENT",
-      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
+      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days auto to contract expiry (last Friday; 25 Dec → 24 Dec)`,
       comp.rows
     );
   } else if (f.subtab === "month_filter") {
@@ -1956,7 +1949,6 @@ async function renderFuturesView(container) {
       view_mode: "month_filter",
       selected_date: st.selected_date,
       contract_month: st.contract_month,
-      days: String(st.days),
       apply_rolling: String(f.apply_rolling),
     });
     const comp = await apiGet(`/api/futures/comparison?${qs.toString()}`);
@@ -1964,7 +1956,6 @@ async function renderFuturesView(container) {
     filterBarHtml = `
       <div class="filter-bar">
         ${dateCtrl("month_filter", st)}
-        ${daysCtrl("month_filter", st)}
         <div class="filter-group" title="Same as this sheet's 'Month/Contract:' filter cell in Excel (e.g. OCT).">
           <label>Month/Contract:</label>
           <select onchange="state.futures.month_filter.contract_month=this.value;renderFuturesView(document.getElementById('viewContainer'))">
@@ -1977,7 +1968,7 @@ async function renderFuturesView(container) {
     `;
     contentHtml = renderFuturesComparisonTableCard(
       "MONTH / CONTRACT FILTER",
-      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} • Month/Contract: ${st.contract_month} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
+      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} • Month/Contract: ${st.contract_month} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days auto to contract expiry (last Friday; 25 Dec → 24 Dec)`,
       comp.rows
     );
   } else if (f.subtab === "symbol_filter") {
@@ -1988,7 +1979,6 @@ async function renderFuturesView(container) {
       selected_date: "ALL",
       contract_month: st.contract_month,
       base_symbol: st.base_symbol,
-      days: String(st.days),
       apply_rolling: String(f.apply_rolling),
     });
     const comp = await apiGet(`/api/futures/comparison?${qs.toString()}`);
@@ -2002,7 +1992,6 @@ async function renderFuturesView(container) {
             ${(meta.contracts || []).map((c) => `<option value="${c}" ${c === st.contract_month ? "selected" : ""}>${c}</option>`).join("")}
           </select>
         </div>
-        ${daysCtrl("symbol_filter", st)}
         <div class="filter-group" title="Same as this sheet's 'Symbol:' filter cell in Excel (e.g. OGDC).">
           <label>Symbol:</label>
           <select onchange="state.futures.symbol_filter.base_symbol=this.value;recordSymbolSearch(this.value);renderFuturesView(document.getElementById('viewContainer'))">
@@ -2015,7 +2004,7 @@ async function renderFuturesView(container) {
     `;
     contentHtml = renderFuturesComparisonTableCard(
       "SYMBOL FILTER — ALL DATES FOR SELECTED CONTRACT & SYMBOL",
-      `Month/Contract: ${st.contract_month} • Symbol: ${st.base_symbol} • Days: ${st.days} (${comp.rows_count} Date rows, Latest Trading Date First)`,
+      `Month/Contract: ${st.contract_month} • Symbol: ${st.base_symbol} • Days auto to contract expiry (last Friday; 25 Dec → 24 Dec) (${comp.rows_count} Date rows, Latest Trading Date First)`,
       comp.rows
     );
   } else if (f.subtab === "annualized_comparison") {
@@ -2023,7 +2012,6 @@ async function renderFuturesView(container) {
     const qs = new URLSearchParams({
       view_mode: "annualized_comparison",
       selected_date: st.selected_date,
-      days: String(st.days),
       apply_rolling: String(f.apply_rolling),
     });
     const comp = await apiGet(`/api/futures/comparison?${qs.toString()}`);
@@ -2031,13 +2019,12 @@ async function renderFuturesView(container) {
     filterBarHtml = `
       <div class="filter-bar">
         ${dateCtrl("annualized_comparison", st)}
-        ${daysCtrl("annualized_comparison", st)}
         ${exportBtnHtml}
       </div>
     `;
     contentHtml = renderFuturesComparisonTableCard(
       "ANNUALIZED COMPARISON — ALL SYMBOLS & CONTRACTS",
-      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
+      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days auto to contract expiry (last Friday; 25 Dec → 24 Dec)`,
       comp.rows
     );
   } else if (f.subtab === "date_filter") {
@@ -2045,7 +2032,6 @@ async function renderFuturesView(container) {
     const qs = new URLSearchParams({
       view_mode: "date_filter",
       selected_date: st.selected_date,
-      days: String(st.days),
       apply_rolling: String(f.apply_rolling),
     });
     const comp = await apiGet(`/api/futures/comparison?${qs.toString()}`);
@@ -2053,13 +2039,12 @@ async function renderFuturesView(container) {
     filterBarHtml = `
       <div class="filter-bar">
         ${dateCtrl("date_filter", st)}
-        ${daysCtrl("date_filter", st)}
         ${exportBtnHtml}
       </div>
     `;
     contentHtml = renderFuturesComparisonTableCard(
       "DATE FILTER — FULL DAY COMPARISON",
-      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days = ${st.days}`,
+      `Selected Date: ${fmtDate(comp.selected_date)}${resolvedNote(comp)} (${comp.rows_count} ${plural1339(comp.rows_count,'Row')}) • Latest trading date first; Annualized % ascending within each date • Days auto to contract expiry (last Friday; 25 Dec → 24 Dec)`,
       comp.rows
     );
   } else if (f.subtab === "future_symbol_summary") {
@@ -2216,7 +2201,7 @@ function renderFuturesComparisonTableCard(title, subtitle, rows) {
                 <td class="num">${fmtNum(r.low)}</td>
                 <td class="num ${pnlClass(r.difference)}">${r.difference > 0 ? "+" : ""}${fmtNum(r.difference)}</td>
                 <td class="num ${pnlClass(r.difference_pct)}">${fmtPct(r.difference_pct, false)}</td>
-                <td class="num">${r.days}</td>
+                <td class="num" title="${r.rule_date?'Expiry: '+fmtDate(r.rule_date):'Expiry unavailable'}">${r.days}${r.rule_date?`<small class="last-contract-date1324">${fmtDate(r.rule_date)}</small>`:``}</td>
                 <td class="num ${pnlClass(r.annualized_pct)}">${fmtPct(r.annualized_pct, false)}</td>
               </tr>
             `).join("")}
@@ -3025,7 +3010,6 @@ async function renderSettingsView(container) {
             <tr><td><b>Sell commission at or below PKR 54</b></td><td>PKR 0.0175 per share (fixed)</td></tr>
             <tr><td><b>Sell commission above PKR 54</b></td><td>0.0325% of sell value (fixed)</td></tr>
             <tr><td><label for="set_sst_rate"><b>Sindh Sales Tax (SST) Rate (Decimal, 0.13 = 13%)</b></label></td><td><input type="number" step="0.01" id="set_sst_rate" value="${s.sst_rate}" /></td></tr>
-            <tr><td><label for="set_fut_days"><b>Default Futures Days to Expiry</b></label></td><td><input type="number" step="1" id="set_fut_days" value="${s.default_futures_days ?? s.futures_default_days ?? 30}" /></td></tr>
             <tr><td><label for="set_fut_months"><b>Futures Rolling Retention Window (Months)</b></label></td><td><input type="number" step="1" id="set_fut_months" value="${s.futures_rolling_months ?? s.futures_rolling_retention_months ?? 2}" /></td></tr>
           </tbody>
         </table>
@@ -3109,7 +3093,6 @@ async function renderSettingsView(container) {
 async function saveSettings() {
   const updates = {
     sst_rate: Number(document.getElementById("set_sst_rate").value),
-    futures_default_days: Number(document.getElementById("set_fut_days").value),
     futures_rolling_retention_months: Number(document.getElementById("set_fut_months").value),
   };
   const saved = await checkedMutation("/api/settings", {
