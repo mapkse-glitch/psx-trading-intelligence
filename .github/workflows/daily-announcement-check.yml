@@ -1,0 +1,39 @@
+name: Daily PSX announcement self-check
+on:
+  schedule:
+    - cron: "15 12 * * 1-5"   # 17:15 PKT
+    - cron: "35 13 * * 1-5"   # 18:35 PKT re-check (sheet often late)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: daily-announcement-check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pypdf==7.3.0
+      - name: Fetch sheet, parse, dedupe, append high-confidence rows
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python tools/daily_announcement_check.py --dry-run
+          else
+            python tools/daily_announcement_check.py
+          fi
+      - name: Commit data files only (Vercel auto-deploys)
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git config user.name "psx-self-check"
+          git config user.email "actions@github.com"
+          git add psx_app/static/dividendsData1339.js psx_app/static/rightsBonusData13141.js psx_app/static/announcementXdData13161.js
+          git diff --cached --quiet && echo "Nothing new - silent" || git commit -m "Daily announcement self-check: Records updated from PSX sheet" && git push
