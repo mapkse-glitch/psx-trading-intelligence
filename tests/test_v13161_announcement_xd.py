@@ -29,7 +29,7 @@ def test_announcement_xd_data_last_3_years():
     assert all(r['xd_date'] is None or r['xd_date'] > r['announcement_date'] for r in rows)
 
 def test_version_13161():
-    assert '1.3.169' in (ROOT / 'psx_app' / 'main.py').read_text()
+    assert '1.3.170' in (ROOT / 'psx_app' / 'main.py').read_text()
     index = (STATIC / 'index.html').read_text()
-    assert 'announcementXd13161.js?v=1.3.169' in index
-    assert 'v1.3.169' in index
+    assert 'announcementXd13161.js?v=1.3.170' in index
+    assert 'v1.3.170' in index

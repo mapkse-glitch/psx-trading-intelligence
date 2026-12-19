@@ -20,7 +20,7 @@ def test_market_wrap_tab_wired():
     upgrade = (STATIC / 'upgrade139.js').read_text()
     assert "if(m.tab==='marketWrap'){await renderMarketWrap1399(container,ticket);return;}" in upgrade
     html = (STATIC / 'index.html').read_text()
-    assert '<script src="/marketWrap1399.js?v=1.3.169"></script>' in html
+    assert '<script src="/marketWrap1399.js?v=1.3.170"></script>' in html
     routes = (ROOT / 'psx_app' / 'upgrade_routes.py').read_text()
     assert "@router.get('/market/market-wrap')" in routes
 
@@ -48,14 +48,14 @@ def test_market_wrap_backend_shape():
 
 def test_version_and_pins():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
-    assert main.count('"1.3.169"') == 6
+    assert main.count('"1.3.170"') == 6
     html = (STATIC / 'index.html').read_text()
-    assert 'psx-build-version" content="1.3.169' in html
-    assert 'Trading workspace · v1.3.169' in html
-    assert '<script src="/market1321.js?v=1.3.169"></script>' in html
-    assert '<script src="/upgrade139.js?v=1.3.169"></script>' in html
-    assert '<link rel="stylesheet" href="/styles.css?v=1.3.169" />' in html
-    assert '<script src="/brokerStatement1382.js?v=1.3.169"></script>' in html
+    assert 'psx-build-version" content="1.3.170' in html
+    assert 'Trading workspace · v1.3.170' in html
+    assert '<script src="/market1321.js?v=1.3.170"></script>' in html
+    assert '<script src="/upgrade139.js?v=1.3.170"></script>' in html
+    assert '<link rel="stylesheet" href="/styles.css?v=1.3.170" />' in html
+    assert '<script src="/brokerStatement1382.js?v=1.3.170"></script>' in html
 
 
 def test_market_wrap_icons_and_fytd_points():

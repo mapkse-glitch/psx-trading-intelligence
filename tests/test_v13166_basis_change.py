@@ -8,7 +8,7 @@ SERVICE = (ROOT / "psx_app/services/basis_change13166.py").read_text()
 
 
 def test_version():
-    assert MAIN.count('"1.3.169"') >= 6
+    assert MAIN.count('"1.3.170"') >= 6
 
 
 def test_table_in_both_accounts_no_tab():

@@ -19,10 +19,10 @@ INDEX = (ROOT / "psx_app/static/index.html").read_text()
 
 
 def test_version():
-    assert MAIN.count('"1.3.169"') >= 6
-    assert 'content="1.3.169"' in INDEX
-    assert "/app.js?v=1.3.169" in INDEX
-    assert "/display1311.js?v=1.3.169" in INDEX
+    assert MAIN.count('"1.3.170"') >= 6
+    assert 'content="1.3.170"' in INDEX
+    assert "/app.js?v=1.3.170" in INDEX
+    assert "/display1311.js?v=1.3.170" in INDEX
 
 
 def test_exact_colour_mapping():
