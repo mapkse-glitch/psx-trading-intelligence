@@ -29,16 +29,20 @@
       text = label + ': N/A';
       el.innerHTML = text;
     } else {
-      var up = q.change_pct >= 0;
-      var pct = (up ? '+' : '') + q.change_pct.toFixed(2) + '%';
+      // v1.3.169: zero change is neutral (no arrow, no colour), and a
+      // missing change_pct shows N/A instead of throwing.
+      var dir = typeof q.change_pct !== 'number' ? 0 :
+        (q.change_pct > 0 ? 1 : q.change_pct < 0 ? -1 : 0);
+      var pct = typeof q.change_pct !== 'number' ? 'N/A' :
+        (dir > 0 ? '+' : '') + q.change_pct.toFixed(2) + '%';
       var amt = '';
       if (typeof q.change === 'number') {
-        amt = (q.change >= 0 ? '+$' : '-$') + Math.abs(q.change).toFixed(2) + ' ';
+        amt = (q.change > 0 ? '+$' : q.change < 0 ? '-$' : '$') + Math.abs(q.change).toFixed(2) + ' ';
       }
       text = label + ' $' + q.price.toFixed(2) + ' ' + amt + '(' + pct + ')';
       var html = label + ' <strong>$' + q.price.toFixed(2) +
-        '</strong> <span class="' + (up ? 'oil-up13146' : 'oil-down13146') +
-        '">' + (up ? '▲' : '▼') + ' ' + amt + '(' + pct + ')</span>';
+        '</strong> <span class="' + (dir > 0 ? 'oil-up13146' : dir < 0 ? 'oil-down13146' : '') +
+        '">' + (dir > 0 ? '▲ ' : dir < 0 ? '▼ ' : '') + amt + '(' + pct + ')</span>';
       if (prev[label] !== undefined && prev[label] !== text) {
         el.classList.remove('flip13152');
         void el.offsetWidth;

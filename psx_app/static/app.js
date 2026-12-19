@@ -99,6 +99,7 @@ const VIEW_TITLES = {
   acc91269: "05 • Account 91269 Performance",
   futures: "06 • Futures Comparison & Annualized Analysis",
   technical: "07 • Technical Analysis, Setup Generator & 36-Ticker",
+  market: "08 • Market Explorer",
   reconciliation: "11 • Data Quality & Legacy Reconciliation",
   exports: "09 • Exports & reports",
   performance: "10 • Market Performance",
@@ -112,7 +113,7 @@ const VIEW_TITLES = {
 };
 
 function fmtNum(v, decimals = 2) {
-  if (v === null || v === undefined || v === "N/A" || Number.isNaN(Number(v))) return "N/A";
+  if (v === null || v === undefined || v === "N/A" || (typeof v === "string" && v.trim() === "") || Number.isNaN(Number(v))) return "N/A";
   return Number(v).toLocaleString("en-US", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
@@ -144,12 +145,12 @@ function fmtMonthYear(v){
 function escapeHtml(v) { return String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
 
 function fmtInt(v) {
-  if (v === null || v === undefined || v === "N/A" || Number.isNaN(Number(v))) return "N/A";
+  if (v === null || v === undefined || v === "N/A" || (typeof v === "string" && v.trim() === "") || Number.isNaN(Number(v))) return "N/A";
   return Math.round(Number(v)).toLocaleString("en-US");
 }
 
 function fmtPct(v, isFraction = true) {
-  if (v === null || v === undefined || v === "N/A" || Number.isNaN(Number(v))) return "N/A";
+  if (v === null || v === undefined || v === "N/A" || (typeof v === "string" && v.trim() === "") || Number.isNaN(Number(v))) return "N/A";
   const pct = isFraction ? Number(v) * 100 : Number(v);
   const sign = pct > 0 ? "+" : "";
   return `${sign}${pct.toFixed(2)}%`;
@@ -217,7 +218,7 @@ async function apiGet(url, useCache = true) {
 
 function clearClientCache() {
   state.apiCache = {};
-  if (typeof brokerStmtApi1385 !== "undefined") { brokerStmtApi1385.data = null; brokerStmtApi1385.loading = null; }
+  if (typeof brokerStmtApi1385 !== "undefined") { brokerStmtApi1385.data = null; brokerStmtApi1385.loading = null; brokerStmtApi1385.failed = false; brokerStmtApi1385.failedAt = 0; }
   renderLatestBadge(state.currentView).catch(() => {});
 }
 

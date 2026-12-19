@@ -17,7 +17,8 @@
    withheld per date. The holdings table shows symbols only (no company
    names), matching the Financials and Financial Announcements tables:
    Symbol, Quantity, Closing Ready, Closing Future (the futures contract
-   for that symbol, matched by stripping the -DEC/-DECB/-DECC suffix)
+   for that symbol, matched by stripping the contract-month suffix, e.g. -DEC/-DECB/-JAN/-JANB;
+   v1.3.169: any month, so January/February rollover contracts match)
    and their Difference (Ready − Future).
    The futures table shows Contract, Quantity, Current Rate, Previous Day
    Closing, their Difference per contract and the Difference Amount
@@ -40,7 +41,15 @@
    current minus displayed previous, green when it increased and red
    when it decreased. Display only — the stored/API net_worth stays
    exactly as printed. */
-const brokerStmtApi1385={data:null,loading:null,lastAccount:null};
+const brokerStmtApi1385={data:null,loading:null,lastAccount:null,failed:false,failedAt:0};
+// v1.3.169: a failed/empty API load is not cached forever — the next
+// visit (after a short pause, or a manual Refresh) retries, and while
+// the baked saved copy is on screen it is labelled as such.
+function brokerStmtUsingSaved1385(accountId){
+ const api=brokerStmtApi1385.data;
+ const live=api&&api[accountId]&&api[accountId].dates&&api[accountId].dates.length;
+ return !live&&(brokerStmtApi1385.failed||!!api);
+}
 function brokerStmtData1385(accountId){
  const api=brokerStmtApi1385.data;
  if(api&&api[accountId]&&api[accountId].dates&&api[accountId].dates.length)return api[accountId];
@@ -50,13 +59,20 @@ async function brokerStmtLoad1385(){
  if(brokerStmtApi1385.data)return brokerStmtApi1385.data;
  if(brokerStmtApi1385.loading)return brokerStmtApi1385.loading;
  if(typeof panelGet1322!=='function')return null;
- brokerStmtApi1385.loading=panelGet1322('/api/broker-statements').then(d=>{brokerStmtApi1385.data=d;return d;}).catch(()=>null);
- return brokerStmtApi1385.loading;
+ if(brokerStmtApi1385.failed&&Date.now()-brokerStmtApi1385.failedAt<10000)return null;
+ const p=panelGet1322('/api/broker-statements').then(d=>{
+   const hasDates=d&&Object.values(d).some(a=>a&&a.dates&&a.dates.length);
+   if(hasDates){brokerStmtApi1385.data=d;brokerStmtApi1385.failed=false;return d;}
+   brokerStmtApi1385.failed=true;brokerStmtApi1385.failedAt=Date.now();return null;
+ }).catch(()=>{brokerStmtApi1385.failed=true;brokerStmtApi1385.failedAt=Date.now();return null;});
+ brokerStmtApi1385.loading=p;
+ p.then(()=>{if(brokerStmtApi1385.loading===p)brokerStmtApi1385.loading=null;});
+ return p;
 }
 async function brokerStmtRefresh1385(accountId){
- const before=brokerStmtApi1385.data;
+ const before=brokerStmtApi1385.data,beforeFailed=brokerStmtApi1385.failed;
  await brokerStmtLoad1385();
- if(!brokerStmtApi1385.data||brokerStmtApi1385.data===before)return;
+ if((!brokerStmtApi1385.data||brokerStmtApi1385.data===before)&&brokerStmtApi1385.failed===beforeFailed)return;
  if(brokerStmtApi1385.lastAccount!==accountId)return;
  if(typeof document!=='undefined'&&!document.querySelector('.broker-stmt1384'))return;
  if(typeof state==='undefined'||!state.accTab||state.accTab[accountId]!=='broker_statement')return;
@@ -73,6 +89,10 @@ function brokerStmtChange1382(cur,prev){
  return 'Rs '+sign+fmtNum(Math.abs(d))+pct;
 }
 function brokerStmtChangeClass1382(cur,prev){if(cur==null||prev==null)return '';return pnlClass(cur-prev);}
+// Ledger change colour (v1.3.169): Dr positive / Cr negative, so more
+// credit (a negative change) is green and more debit red — the reverse
+// of the generic change class, matching the Overview ledger figure.
+function brokerStmtLedgerChangeClass1382(cur,prev){if(cur==null||prev==null)return '';return pnlClass(prev-cur);}
 // Ledger balance colour (v1.3.86): the broker's sign convention is Dr
 // positive / Cr negative, so a Cr balance (negative signed value) is
 // green and a Dr balance (positive signed value) is red — the opposite
@@ -140,7 +160,7 @@ function renderBrokerStatement1382(accountId){
  const hedgeTotal=sel.futures.reduce((s,f)=>s+(f.diff||0),0);
  const options=[...dates].reverse().map(d=>`<option value="${d.date}"${d.date===sel.date?' selected':''}>${fmtDate(d.date)}</option>`).join('');
  const futBySymbol={};
- sel.futures.forEach(f=>{futBySymbol[f.ct.replace(/-DEC[BC]?$/,'')]=f;});
+ sel.futures.forEach(f=>{futBySymbol[f.ct.replace(/-(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]?$/,'')]=f;});
  const holdRows=sel.holdings.map(r=>{
    const f=futBySymbol[r.s];
    const diff=f?r.close-f.close:null;
@@ -175,9 +195,10 @@ function renderBrokerStatement1382(accountId){
     <button class="btn btn-secondary" onclick="brokerStmtLatest1382('${escapeHtml(accountId)}')">Latest statement</button>
     <span class="muted">${escapeHtml(data.name)} · CDC ${escapeHtml(data.cdc)} · ${dates.length} statements on file (${rangeTxt})</span>
   </div>
+  ${brokerStmtUsingSaved1385(accountId)?`<p class="notice card" role="status"><b>Saved copy — live statement data unavailable.</b> The figures below are from the saved statements on file (${rangeTxt}) and may be stale; the live data will be retried automatically.</p>`:''}
   <div class="grid-4">
     <div class="kpi-box"><div class="kpi-label">Net Worth</div><div class="kpi-value ${nwDisp==null?'':'pos'}">${fmtNum(nwDisp)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(nwPrevDisp):'—'} · Change: <span class="${brokerStmtChangeClass1382(nwDisp,nwPrevDisp)}">${brokerStmtChange1382(nwDisp,nwPrevDisp)}</span></div><div class="kpi-sub">CDC balance + Profit withheld − Statement Total</div></div>
-    <div class="kpi-box"><div class="kpi-label">Ledger balance — ${fmtDate(sel.date)}</div><div class="kpi-value ${brokerStmtLedgerClass1382(selActual)}">${brokerStmtActualSigned1382(selActual)}</div><div class="kpi-sub">Statement Total as printed: ${brokerStmtSigned1382(sel.ledger_total,sel.ledger_total_side)}${selDfc?' · DFC Demand: Rs '+fmtNum(selDfc):''}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtChangeClass1382(selActual,prevActual)}">${brokerStmtChange1382(selActual,prevActual)}</span></div></div>
+    <div class="kpi-box"><div class="kpi-label">Ledger balance — ${fmtDate(sel.date)}</div><div class="kpi-value ${brokerStmtLedgerClass1382(selActual)}">${brokerStmtActualSigned1382(selActual)}</div><div class="kpi-sub">Statement Total as printed: ${brokerStmtSigned1382(sel.ledger_total,sel.ledger_total_side)}${selDfc?' · DFC Demand: Rs '+fmtNum(selDfc):''}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtLedgerChangeClass1382(selActual,prevActual)}">${brokerStmtChange1382(selActual,prevActual)}</span></div></div>
     <div class="kpi-box"><div class="kpi-label">Total equity position (holdings market value)</div><div class="kpi-value">${fmtNum(sel.holdings_total.mv)}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtChangeClass1382(sel.holdings_total.mv,prev?prev.holdings_total.mv:null)}">${brokerStmtChange1382(sel.holdings_total.mv,prev?prev.holdings_total.mv:null)}</span></div><div class="kpi-sub">${sel.holdings.length} ${plural1339(sel.holdings.length,'symbol')} · ${fmtInt(sel.holdings_total.q)} shares</div></div>
     <div class="kpi-box"><div class="kpi-label">Futures outstanding (short)</div><div class="kpi-value">${fmtNum(sel.futures_total.out)}</div><div class="kpi-sub">${sel.futures.length} ${plural1339(sel.futures.length,'contract')} · ${fmtInt(sel.futures_total.q)} shares short</div></div>
     <div class="kpi-box"><div class="kpi-label">Hedge difference</div><div class="kpi-value ${hedgeOk?'pos':'neg'}">${hedgeOk?'Fully hedged':fmtInt(hedgeTotal)+' shares'}</div><div class="kpi-sub">Inventory ${fmtInt(sel.holdings_total.q)} shares = futures short ${fmtInt(sel.futures_total.q)} shares · diff ${fmtInt(hedgeTotal)}</div></div>
