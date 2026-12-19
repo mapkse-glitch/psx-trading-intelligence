@@ -325,8 +325,11 @@ def test_dashboard_opens_without_password_or_session(monkeypatch):
     client=TestClient(app)
     page=client.get('/')
     assert page.status_code==200 and 'ownerPassword' not in page.text and 'Sign out' not in page.text
-    for path in ['/api/overview','/api/accounts/91404','/api/settings','/openapi.json']:
+    for path in ['/api/overview','/api/accounts/91404','/api/settings']:
         assert client.get(path).status_code==200,path
+    # v1.3.169: FastAPI's public API map is disabled; nothing depends on it
+    for path in ['/docs','/redoc','/openapi.json']:
+        assert client.get(path).status_code==404,path
     assert client.get('/api/auth/status').status_code==404
     assert 'set-cookie' not in page.headers
 
