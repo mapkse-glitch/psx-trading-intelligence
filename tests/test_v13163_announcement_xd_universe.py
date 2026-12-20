@@ -15,7 +15,7 @@ def test_mrns_row_added_universe_widened():
     assert rows[2]['symbol'] == 'MRNS'  # JDWS/MIRKS 18 Dec 2026 are newer
 
 def test_version_13163():
-    assert '1.3.170' in (ROOT / 'psx_app' / 'main.py').read_text()
+    assert '1.3.171' in (ROOT / 'psx_app' / 'main.py').read_text()
     index = (STATIC / 'index.html').read_text()
-    assert 'announcementXdData13161.js?v=1.3.170' in index
-    assert 'v1.3.170' in index
+    assert 'announcementXdData13161.js?v=1.3.171' in index
+    assert 'v1.3.171' in index
