@@ -2097,3 +2097,45 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .grid-3.account-overview .account-broker13159{flex:1 1 auto}
 .grid-3.account-overview .account-footer{margin-top:auto}
 .grid-3.account-overview .account-note13160{min-height:2.6em;margin-top:10px;font-size:12px;line-height:1.3;color:var(--text-muted)}
+
+/* v1.3.171 Market Performance redesign */
+.perf-kpis171{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:16px 0}
+.perf-kpi171{background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.perf-kpi171 span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-weight:700}
+.perf-kpi171 strong{font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.perf-kpi171 small{font-size:12px;color:var(--text-muted);line-height:1.4}
+.perf-main171{margin:0 0 18px;padding:22px!important}
+.perf-main171 .performance-plot1325 svg{min-height:380px}
+.perf-zero171{stroke:var(--text-muted);stroke-opacity:.55;stroke-width:1}
+.perf-hit171{fill:transparent;cursor:pointer}
+.perf-hit171:hover,.perf-hit171:focus{fill:var(--accent-blue);fill-opacity:.08;outline:none}
+.perf-dot-pos171{fill:var(--pos-green)!important;stroke:var(--pos-green)}
+.perf-dot-neg171{fill:var(--neg-red)!important;stroke:var(--neg-red)}
+.perf-grid171{margin-top:2px}
+.perf-card171{border-radius:14px}
+.perf-row171{grid-template-columns:26px minmax(90px,34%) minmax(30px,1fr) minmax(62px,auto);padding:5px 6px;border-radius:8px;cursor:pointer}
+.perf-row171:hover,.perf-row171:focus-visible{background:var(--bg-card-alt)}
+.perf-rank171{width:22px;height:22px;border-radius:50%;background:var(--bg-card-alt);border:1px solid var(--border-color);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--text-muted)}
+.perf-row171 .perf-hlabel1328 small{display:block;color:var(--text-muted);font-size:10px;line-height:1.3;overflow-wrap:anywhere}
+.perf-row171 .perf-htrack1328{height:22px}
+.perf-row171 .perf-htrack1328 i{height:16px;border-radius:4px}
+.perf-tooltip171{position:fixed;z-index:9999;max-width:min(320px,calc(100vw - 16px));padding:10px 13px;border:1px solid var(--border-highlight);border-radius:10px;background:var(--bg-card);box-shadow:var(--card-hover-shadow1329);color:var(--text-main);font-size:12px;line-height:1.55;pointer-events:none;display:flex;flex-direction:column;gap:1px}
+.perf-tooltip171[hidden]{display:none}
+.perf-tooltip171 b{font-size:13px;margin-bottom:2px}
+.perf-tooltip171 span{color:var(--text-muted)}
+@media(max-width:1100px){.perf-kpis171{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.perf-kpis171{grid-template-columns:repeat(2,minmax(0,1fr))}.perf-kpi171 strong{font-size:17px}.perf-main171{padding:14px!important}.perf-row171{grid-template-columns:24px minmax(64px,36%) minmax(24px,1fr) minmax(50px,auto)}}
+.perf-donuts171{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:0 0 18px}
+.perf-donut-card171{margin:0;padding:20px!important;border-radius:14px}
+.perf-donut-wrap171{display:flex;align-items:center;gap:20px;min-width:0}
+.perf-donut-wrap171 svg{width:170px;height:170px;flex:none}
+.perf-donut-seg171{cursor:pointer;transition:opacity .14s ease}
+.perf-donut-seg171:hover,.perf-donut-seg171:focus{opacity:.72;outline:none}
+.perf-donut-centre171{fill:var(--text-main);font-size:19px;font-weight:800}
+.perf-donut-sub171{fill:var(--text-muted);font-size:11px}
+.perf-donut-legend171{display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-muted);min-width:0}
+.perf-donut-legend171 span{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.perf-donut-legend171 i{width:12px;height:12px;border-radius:3px;flex:none}
+.perf-donut-legend171 b{color:var(--text-main);font-variant-numeric:tabular-nums}
+@media(max-width:900px){.perf-donuts171{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){.perf-donut-wrap171{flex-direction:column;align-items:flex-start}}
