@@ -94,7 +94,7 @@ function perfBindTips171(root){
   tip.innerHTML=text.split('\n').map((line,i)=>i===0?`<b>${h(line)}</b>`:`<span>${h(line)}</span>`).join('');
   tip.hidden=false;const r=el.getBoundingClientRect();
   tip.style.left=Math.min(Math.max(8,r.left),innerWidth-tip.offsetWidth-8)+'px';
-  tip.style.top=(r.top>tip.offsetHeight+16?r.top-tip.offsetHeight-8:r.bottom+8)+'px';};
+  tip.style.top=Math.max(8,Math.min(r.top>tip.offsetHeight+16?r.top-tip.offsetHeight-8:r.bottom+8,innerHeight-tip.offsetHeight-8))+'px';};
  const hide=()=>{tip.hidden=true;};
  root.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip171]');el?show(el):hide();});
  root.addEventListener('mouseleave',hide);
@@ -127,13 +127,13 @@ function perfCardinal1340(points){
 }
 function perfCombo1325(combo,kind,report){
  if(!combo)return '';
- const rows=combo.buckets,W=Math.max(860,rows.length*56+170),H=420,L=88,R=W-92,T=42,B=320;
+ const rows=combo.buckets,phone=(typeof innerWidth!=='undefined'&&innerWidth<=650),W=phone?380:Math.max(860,rows.length*56+170),H=phone?380:420,L=phone?46:88,R=phone?W-46:W-92,T=phone?34:42,B=phone?300:320,labelEvery=phone?Math.max(1,Math.ceil(rows.length/6)):1;
  const maxV=Math.max(...rows.map(r=>r.volume||0),1)*1.12;
  const changes=rows.map(r=>r.index_change).filter(v=>v!=null),minP=Math.min(0,...changes),maxP=Math.max(0,...changes),pad=Math.max((maxP-minP)*.12,1),low=minP-pad,high=maxP+pad;
  const yP=v=>B-(v-low)/(high-low)*(B-T),yV=v=>B-v/maxV*(B-T),step=(R-L)/Math.max(1,rows.length);
  const totalVol=rows.reduce((a,r)=>a+(r.volume||0),0),avgVol=rows.length?totalVol/rows.length:null;
  let cum=0;const cums=rows.map(r=>r.index_change==null?null:(cum+=r.index_change));
- let svg=`<svg viewBox="0 0 ${W} ${H}" style="min-width:${W}px" role="img" aria-label="Index change in points as a line, and imported cash-market volume as stacked sector columns"><defs><linearGradient id="perfVol171" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B9BF8"/><stop offset="1" stop-color="#2F66C4"/></linearGradient></defs><text class="performance-axis1325" x="${L}" y="20">Volume · shares</text><text class="performance-axis1325" x="${R}" y="20" text-anchor="end">Index change · points</text>`;
+ let svg=`<svg viewBox="0 0 ${W} ${H}" style="${phone?'min-width:0;width:100%':`min-width:${W}px`}" role="img" aria-label="Index change in points as a line, and imported cash-market volume as stacked sector columns"><defs><linearGradient id="perfVol171" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B9BF8"/><stop offset="1" stop-color="#2F66C4"/></linearGradient></defs><text class="performance-axis1325" x="${L}" y="20">Volume · shares</text><text class="performance-axis1325" x="${R}" y="20" text-anchor="end">Index change · points</text>`;
  for(let i=0;i<=4;i++){const yy=T+(B-T)*i/4;svg+=`<line class="performance-grid1325" x1="${L}" x2="${R}" y1="${yy}" y2="${yy}"/><text class="performance-axis1325" x="${L-8}" y="${yy+4}" text-anchor="end">${h(perfCompact1325(maxV*(1-i/4)))}</text><text class="performance-axis1325" x="${R+8}" y="${yy+4}">${h(perfCompact1325(high-(high-low)*i/4))}</text>`;}
  if(low<0&&high>0)svg+=`<line class="perf-zero171" x1="${L}" x2="${R}" y1="${yP(0)}" y2="${yP(0)}"/>`;
  let segments=[],seg=[];
@@ -149,15 +149,15 @@ function perfCombo1325(combo,kind,report){
   else svg+=`<text class="performance-axis1325" x="${x}" y="${B-8}" text-anchor="middle">—</text>`;
   svg+=`<rect class="perf-hit171" tabindex="0" role="img" aria-label="${h(tip)}" data-tip171="${h(tip)}" x="${x-step/2}" y="${T}" width="${step}" height="${B-T}"><title>${h(tip)}</title></rect>`;
   if(r.index_change!=null){seg.push([x,yP(r.index_change)]);}else if(seg.length){segments.push(seg);seg=[];}
-  const label=['weekly','monthly'].includes(kind)?fmtDate(r.date).replace(/ \d{4}$/,''):fmtDate(r.date).replace(/^\d+ /,'');
-  svg+=`<text class="performance-category1325" transform="translate(${x},${B+24}) rotate(35)" text-anchor="start">${h(label)}</text>`;
+  if(i%labelEvery===0||i===rows.length-1){const label=['weekly','monthly'].includes(kind)?fmtDate(r.date).replace(/ \d{4}$/,''):fmtDate(r.date).replace(/^\d+ /,'');
+  svg+=`<text class="performance-category1325" transform="translate(${x},${B+24}) rotate(35)" text-anchor="start">${h(label)}</text>`;}
  });
  if(seg.length)segments.push(seg);const path=segments.map(perfCardinal1340).join(' ');
  svg+=`<path class="index-line-halo1340" d="${path}"/><path class="performance-line1325" d="${path}"/>`;
- rows.forEach((r,i)=>{if(r.index_change!=null)svg+=`<circle class="performance-dot1325 ${r.index_change>0?'perf-dot-pos171':r.index_change<0?'perf-dot-neg171':''}" cx="${L+step*(i+.5)}" cy="${yP(r.index_change)}" r="5"></circle>`;});
+ rows.forEach((r,i)=>{if(r.index_change!=null)svg+=`<circle class="performance-dot1325 ${r.index_change>0?'perf-dot-pos171':r.index_change<0?'perf-dot-neg171':''}" cx="${L+step*(i+.5)}" cy="${yP(r.index_change)}" r="${phone?3.5:5}"></circle>`;});
  svg+='</svg>';
  const obsLabel={weekly:'Daily',monthly:'Daily',quarterly:'Monthly'}[kind]||'Monthly';
- return `<article class="card performance-combo1325 perf-main171"><header class="performance-chart-head1325"><h3>Index change &amp; sector volume</h3><span>${obsLabel} observations · hover for detail</span></header><div class="performance-legend1325"><span><i class="performance-line-key1325"></i>Index change · points (right)</span>${combo.sectors.map((sec,j)=>`<span><i style="background:${perfStackColors1325[j%perfStackColors1325.length]}"></i>${h(sec)}</span>`).join('')}</div><p class="chart-scroll-hint1341">Swipe the chart to see more dates →</p><div class="performance-plot1325" tabindex="0" role="region" aria-label="Scrollable index change and volume chart">${svg}</div><p class="performance-note1325">${h(combo.volume_source)} (left axis). Missing observations are gaps, not zero. Hover a column: index move, cumulative, volume share, top sector.</p><details class="performance-data1325" data-chart="combo" ontoggle="perfData1325(this)"><summary>Chart data &amp; source dates</summary><div class="performance-table1325"></div></details></article>`;
+ return `<article class="card performance-combo1325 perf-main171"><header class="performance-chart-head1325"><h3>Index change &amp; sector volume</h3><span>${obsLabel} observations · hover for detail</span></header><div class="performance-legend1325"><span><i class="performance-line-key1325"></i>Index change · points (right)</span>${combo.sectors.map((sec,j)=>`<span><i style="background:${perfStackColors1325[j%perfStackColors1325.length]}"></i>${h(sec)}</span>`).join('')}</div><div class="performance-plot1325" tabindex="0" role="region" aria-label="Index change and volume chart">${svg}</div><p class="performance-note1325">${h(combo.volume_source)} (left axis). Missing observations are gaps, not zero. Hover a column: index move, cumulative, volume share, top sector.</p><details class="performance-data1325" data-chart="combo" ontoggle="perfData1325(this)"><summary>Chart data &amp; source dates</summary><div class="performance-table1325"></div></details></article>`;
 }
 // Horizontal sector stacks with an index-point line; weekly retains its original chart.
 function perfComboHorizontal1328(combo,kind){
