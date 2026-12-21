@@ -31,7 +31,11 @@ the strict validation below refuses the statement instead of guessing):
 
 Validation is strict and identical in spirit to the reference: holdings
 re-add to totals (qty exact, cost/value/M2M within 0.5 per row + 0.5),
-futures re-add, hedge difference zero per symbol, footer arithmetic
+futures re-add, footer arithmetic. The hedge difference per symbol is
+NOT an integrity check (v1.3.172): new trades, January hedges and
+variant contracts legitimately break exact December matching, so a
+mismatch is recorded as a warning flag and never refuses the statement
+(21 Dec 2026 both statements were wrongly rejected that way).
 (Net Worth = Ledger - CDC - Profit Withheld; Margin Excess =
 Ledger - CDC), statement Total present and equal to the footer ledger
 balance. ``parse_statement_pdf`` raises ValueError on a structural
@@ -221,9 +225,10 @@ def parse_statement_text(text, source_name="statement.pdf"):
     rec = {"source_file": source_name, "validation": []}
     errors = []
 
-    def check(name, ok, detail=""):
-        rec["validation"].append({"check": name, "ok": bool(ok), "detail": str(detail)})
-        if not ok:
+    def check(name, ok, detail="", severity="error"):
+        rec["validation"].append({"check": name, "ok": bool(ok),
+                                  "detail": str(detail), "severity": severity})
+        if not ok and severity != "warning":
             errors.append(f"{name}: {detail}")
 
     # ---- header: statement date + account ----
@@ -388,13 +393,48 @@ def parse_statement_text(text, source_name="statement.pdf"):
             sym_company.setdefault(m3.group(1), None)
 
     # ---- inventory position ----
+    def _inv_tokens(line):
+        toks = []
+        for t in line.split():
+            if re.fullmatch(r"\([\d,]+(\.\d+)?\)", t):
+                toks.append("-" + t[1:-1])
+            elif re.fullmatch(r"[\d,]+-[\d,]+", t):
+                toks.extend(_split_jammed_number(t))
+            else:
+                toks.append(t)
+        return toks
+
+    def _inv_row(toks):
+        if len(toks) < 8:
+            return None
+        last7 = toks[-7:]
+        if not all(re.match(r"^-?[\d,]+(\.\d+)?$", t) for t in last7):
+            return None
+        symbol = toks[0]
+        if not re.match(r"^[A-Z][A-Z0-9]{1,}$", symbol):
+            return None
+        return {
+            "symbol": symbol, "company": " ".join(toks[1:-7]),
+            "unsettled_qty": int(last7[0].replace(",", "")),
+            "qty": int(last7[1].replace(",", "")),
+            "avg_rate": float(last7[2].replace(",", "")),
+            "cost": _parse_amount_token(last7[3]),
+            "closing": float(last7[4].replace(",", "")),
+            "market_value": _parse_amount_token(last7[5]),
+            "m2m": _parse_amount_token(last7[6]),
+        }
+
     def parse_inventory(lines, start):
         out = []
-        raw_total_nums = None
-        for i in range(start, len(lines)):
+        total_candidates = []
+        i = start
+        while i < len(lines):
             l = lines[i]
+            i += 1
             if "FLOATING POSITION" in l:
                 break
+            if "INVENTORY POSITION" in l or "SHERMAN" in l.upper():
+                continue
             if re.search(r"Total\s*:", l):
                 toks = l.replace(":", " ").split()
                 nums = []
@@ -402,33 +442,46 @@ def parse_statement_text(text, source_name="statement.pdf"):
                     if re.match(r"^-?[\d,]+$", t) or re.match(r"^[\d,]+-[\d,]+$", t):
                         nums.extend(_split_jammed_number(t))
                 if len(nums) >= 4:
-                    raw_total_nums = nums[-4:]
+                    # Inventory can split across pages with a subtotal
+                    # per page; keep every candidate and resolve the
+                    # one that re-adds to all rows (below).
+                    total_candidates.append(nums[-4:])
                 continue
-            toks = l.split()
-            if len(toks) < 8:
-                continue
-            last7 = toks[-7:]
-            if not all(re.match(r"^-?[\d,]+(\.\d+)?$", t) for t in last7):
-                continue
-            symbol = toks[0]
-            if not re.match(r"^[A-Z][A-Z0-9]{1,}$", symbol):
-                continue
-            name = " ".join(toks[1:-7])
-            out.append({
-                "symbol": symbol, "company": name,
-                "unsettled_qty": int(last7[0].replace(",", "")),
-                "qty": int(last7[1].replace(",", "")),
-                "avg_rate": float(last7[2].replace(",", "")),
-                "cost": _parse_amount_token(last7[3]),
-                "closing": float(last7[4].replace(",", "")),
-                "market_value": _parse_amount_token(last7[5]),
-                "m2m": _parse_amount_token(last7[6]),
-            })
-        return out, raw_total_nums
+            row = _inv_row(_inv_tokens(l))
+            if row is None:
+                # Row split across a page break: symbol + company on
+                # one line, the seven numbers on the next non-header
+                # line (91404 TRG row, 21 Dec 2026).
+                toks = _inv_tokens(l)
+                if (len(toks) >= 2
+                        and toks[0] not in ("INVENTORY", "FLOATING",
+                                            "SYMBOL", "TOTAL", "SHERMAN")
+                        and re.match(r"^[A-Z][A-Z0-9]{1,}$", toks[0])
+                        and not any(re.match(r"^-?[\d,]+(\.\d+)?$", t)
+                                    for t in toks[1:])):
+                    j = i
+                    while j < len(lines) and (
+                            not lines[j].strip()
+                            or "INVENTORY POSITION" in lines[j]
+                            or "SHERMAN" in lines[j].upper()):
+                        j += 1
+                    if j < len(lines):
+                        row = _inv_row(toks + _inv_tokens(lines[j]))
+                        if row is not None:
+                            i = j + 1
+            if row is not None:
+                out.append(row)
+        return out, total_candidates
 
-    holdings, raw_total_nums = parse_inventory(lines, inv_idx)
+    holdings, total_candidates = parse_inventory(lines, inv_idx)
     rec["holdings"] = holdings
-    hold_total = _resolve_holdings_total(raw_total_nums, holdings) if raw_total_nums else None
+    raw_total_nums = total_candidates[-1] if total_candidates else None
+    hold_total = None
+    for cand in total_candidates:
+        hold_total = _resolve_holdings_total(cand, holdings)
+        if hold_total is not None:
+            raw_total_nums = cand
+            break
     rec["holdings_total"] = hold_total
     check("holdings_total_resolved", hold_total is not None,
           f"resolved {hold_total}" if hold_total is not None
@@ -521,45 +574,63 @@ def parse_statement_text(text, source_name="statement.pdf"):
               f"sum pl {sum(f['pl'] for f in futures)} vs {fut_total['pl']}")
 
     # ---- hedge mapping: contract name -> inventory symbol ----
+    # Contract codes carry any month + variant letter (DGKC-DECB,
+    # PPL-DECC, PSO-JAN, PSO-JANB); strip the whole month suffix.
+    _month_suffix = r"-(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*$"
     name_to_sym = {}
     for sym, comp in sym_company.items():
         if comp:
             name_to_sym[comp] = sym
     for f in futures:
+        # Floating rows print "<COMPANY> <MONTH[variant]>"; confirmation
+        # may carry the company with or without that month suffix.
+        base_name = re.sub(r"\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*$",
+                           "", f["contract_name"].strip())
+        month_m = re.search(r"\s+((?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*)$",
+                            f["contract_name"].strip())
         contract = None
-        for comp, s in name_to_sym.items():
-            if comp and _norm_name(comp) == _norm_name(f["contract_name"]):
-                contract = s
+        for comp, s_ in name_to_sym.items():
+            if comp and _norm_name(comp) in (_norm_name(f["contract_name"]),
+                                             _norm_name(base_name)):
+                contract = s_
                 break
-        if not contract:
-            for h in holdings:
-                hc = _norm_name(h["company"])
-                bc = _norm_name(f["contract_name"])
-                if hc.startswith(bc[:12]) or bc.startswith(hc[:12]):
-                    contract = h["symbol"] + "-DEC"
-                    break
-        f["contract"] = contract
-        inv_sym = re.sub(r"-DEC[A-Z]*$", "", contract) if contract else None
+        inv_sym = re.sub(_month_suffix, "", contract) if contract else None
         if inv_sym not in {h["symbol"] for h in holdings}:
             inv_sym = None
             for h in holdings:
                 hc = _norm_name(h["company"])
-                bc = _norm_name(f["contract_name"])
+                bc = _norm_name(base_name)
                 if hc.startswith(bc[:12]) or bc.startswith(hc[:12]):
                     inv_sym = h["symbol"]
                     break
+        if not contract and inv_sym:
+            contract = inv_sym + ("-" + month_m.group(1) if month_m else "")
+        f["contract"] = contract
         f["inventory_symbol"] = inv_sym
-        inv = next((h for h in holdings if h["symbol"] == inv_sym), None)
-        f["hedge_diff_qty"] = (inv["qty"] + f["qty"]) if inv else None  # futures qty is negative (short)
+    # Aggregate futures per inventory symbol (variants/months together)
+    # before judging the hedge; a long contract is not a short.
+    fut_by_sym = {}
+    for f in futures:
+        if f["inventory_symbol"]:
+            fut_by_sym[f["inventory_symbol"]] = (
+                fut_by_sym.get(f["inventory_symbol"], 0) + f["qty"])
+    for f in futures:
+        inv = next((h for h in holdings
+                    if h["symbol"] == f["inventory_symbol"]), None)
+        f["hedge_diff_qty"] = (
+            inv["qty"] + fut_by_sym[f["inventory_symbol"]]) if inv else None
     inv_qty = sum(h["qty"] for h in holdings)
-    fut_qty = sum(abs(x["qty"]) for x in futures)
-    rec["hedge"] = {"inventory_qty": inv_qty, "futures_short_qty": fut_qty,
-                    "diff_qty": inv_qty - fut_qty,
-                    "per_symbol_ok": all(x.get("hedge_diff_qty") == 0 for x in futures)}
-    check("hedge_per_symbol_zero", rec["hedge"]["per_symbol_ok"] and rec["hedge"]["diff_qty"] == 0,
-          f"inventory {inv_qty} vs futures short {fut_qty}; "
-          + ", ".join(f"{x.get('contract')}:{x.get('hedge_diff_qty')}" for x in futures
-                      if x.get("hedge_diff_qty") != 0))
+    short_qty = sum(-x["qty"] for x in futures if x["qty"] < 0)
+    rec["hedge"] = {"inventory_qty": inv_qty, "futures_short_qty": short_qty,
+                    "diff_qty": inv_qty - short_qty,
+                    "per_symbol_ok": all(x.get("hedge_diff_qty") == 0
+                                         for x in futures)}
+    check("hedge_per_symbol_zero",
+          rec["hedge"]["per_symbol_ok"] and rec["hedge"]["diff_qty"] == 0,
+          f"inventory {inv_qty} vs futures short {short_qty}; "
+          + ", ".join(f"{x.get('contract')}:{x.get('hedge_diff_qty')}"
+                      for x in futures if x.get("hedge_diff_qty") != 0),
+          severity="warning")
 
     # ---- footer figures ----
     foot = {}
@@ -606,7 +677,15 @@ def parse_statement_pdf(pdf_bytes, source_name="statement.pdf"):
 def validation_errors(record):
     """Failed validation checks of a parsed record (empty == valid)."""
     return [f"{v['check']}: {v['detail']}"
-            for v in record.get("validation", []) if not v.get("ok")]
+            for v in record.get("validation", [])
+            if not v.get("ok") and v.get("severity") != "warning"]
+
+
+def validation_warnings(record):
+    """Non-blocking validation flags (e.g. hedge mismatch, v1.3.172)."""
+    return [f"{v['check']}: {v['detail']}"
+            for v in record.get("validation", [])
+            if not v.get("ok") and v.get("severity") == "warning"]
 
 
 def record_is_valid(record):
