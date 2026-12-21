@@ -28,6 +28,14 @@ the strict validation below refuses the statement instead of guessing):
     resolved by matching them against the row sums (qty exact; cost /
     value / M2M within whole-rupee rounding). If no assignment matches,
     the statement is refused.
+  * a lone inventory row split onto the next page (91404 TRG row,
+    21 Dec 2026), whose avg/cost and closing/value pairs pypdf layout
+    emits swapped (``53.84 1,022,960 54.09 1,027,722-4,762`` for
+    printed avg 54.09 / cost 1,027,722 / closing 53.84 / value
+    1,022,960). The row's own M2M proves the orientation -- value
+    minus cost must equal M2M -- so a row matching only when swapped
+    is un-swapped; a row matching neither way still fails the totals
+    check and the statement is refused (v1.3.173).
 
 Validation is strict and identical in spirit to the reference: holdings
 re-add to totals (qty exact, cost/value/M2M within 0.5 per row + 0.5),
@@ -413,15 +421,28 @@ def parse_statement_text(text, source_name="statement.pdf"):
         symbol = toks[0]
         if not re.match(r"^[A-Z][A-Z0-9]{1,}$", symbol):
             return None
+        avg_rate = float(last7[2].replace(",", ""))
+        cost = _parse_amount_token(last7[3])
+        closing = float(last7[4].replace(",", ""))
+        market_value = _parse_amount_token(last7[5])
+        m2m = _parse_amount_token(last7[6])
+        # Page-split row artefact (see module docstring): pairs emitted
+        # swapped. M2M = value - cost decides; un-swap only when the
+        # printed orientation cannot be right and the swapped one is
+        # exact within whole-rupee rounding.
+        if (abs((market_value - cost) - m2m) > 1.0
+                and abs((cost - market_value) - m2m) <= 1.0):
+            avg_rate, closing = closing, avg_rate
+            cost, market_value = market_value, cost
         return {
             "symbol": symbol, "company": " ".join(toks[1:-7]),
             "unsettled_qty": int(last7[0].replace(",", "")),
             "qty": int(last7[1].replace(",", "")),
-            "avg_rate": float(last7[2].replace(",", "")),
-            "cost": _parse_amount_token(last7[3]),
-            "closing": float(last7[4].replace(",", "")),
-            "market_value": _parse_amount_token(last7[5]),
-            "m2m": _parse_amount_token(last7[6]),
+            "avg_rate": avg_rate,
+            "cost": cost,
+            "closing": closing,
+            "market_value": market_value,
+            "m2m": m2m,
         }
 
     def parse_inventory(lines, start):
