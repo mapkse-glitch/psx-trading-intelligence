@@ -348,7 +348,8 @@ class ImportOrchestrator:
                 # commit below then refuses the batch, exactly as it
                 # refuses files with no importable rows.
                 from psx_app.parsers.broker_statement_parser import (
-                    parse_statement_pdf, validation_errors as _bs_errors)
+                    parse_statement_pdf, validation_errors as _bs_errors,
+                    validation_warnings as _bs_warnings)
                 from psx_app.services.broker_statement_service import (
                     BrokerStatementService as _BsSvc, record_to_tab_date as _bs_tab)
                 f_rows_read = 1
@@ -369,6 +370,13 @@ class ImportOrchestrator:
                                                         "Not imported; check the PDF."})
                         f_rejected = 1
                     else:
+                        # Hedge mismatch etc. (v1.3.172): flag, never
+                        # block -- totals above already re-added.
+                        for _msg in _bs_warnings(_record):
+                            f_issues.append({"severity": "WARNING",
+                                             "issue_type": "BROKER_STATEMENT_HEDGE",
+                                             "message": f"Hedge does not match inventory exactly -- {_msg}. "
+                                                        "Statement imported; totals re-add."})
                         _tab = _bs_tab(_record)
                         f_accepted = 1
                         f_dates = [_record["statement_date"]]
@@ -405,6 +413,7 @@ class ImportOrchestrator:
                             "withdrawals_total": round(sum(
                                 w["amount"] for w in _record["withdrawals"]), 2),
                             "action": _action,
+                            "hedge_warning": bool(_bs_warnings(_record)),
                         }
 
             else:
