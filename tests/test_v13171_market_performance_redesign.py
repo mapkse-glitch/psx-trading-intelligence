@@ -32,7 +32,7 @@ def test_leader_hover_deep_not_repeat():
 def test_version_and_colours():
     html=(ROOT/'psx_app/static/index.html').read_text()
     css=(ROOT/'psx_app/static/styles.css').read_text()
-    assert 'performance1325.js?v=1.3.171' in html
+    assert 'performance1325.js?v=1.3.174' in html
     assert '#03D815' in css and '#F63131' in css
 
 def test_doughnuts_share_and_deep_hover():

@@ -23,8 +23,8 @@ def test_jdws_mirks_announcements_added():
     assert rows[1] == {'symbol': 'MIRKS', 'company': 'Mirpurkhas Sugar Mills Limited', 'period': 'Annual', 'year_ended': '2026-09-30', 'announcement_date': '2026-12-18', 'xd_date': None, 'cash_pct': None}
 
 def test_version_13164():
-    assert '1.3.171' in (ROOT / 'psx_app' / 'main.py').read_text()
+    assert '1.3.174' in (ROOT / 'psx_app' / 'main.py').read_text()
     index = (STATIC / 'index.html').read_text()
-    assert 'dividendsData1339.js?v=1.3.171' in index
-    assert 'announcementXdData13161.js?v=1.3.171' in index
-    assert 'v1.3.171' in index
+    assert 'dividendsData1339.js?v=1.3.174' in index
+    assert 'announcementXdData13161.js?v=1.3.174' in index
+    assert 'v1.3.174' in index

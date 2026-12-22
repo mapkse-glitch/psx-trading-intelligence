@@ -47,13 +47,13 @@ const plural1339=(n,s,p)=>Number(n)===1?s:(p||s+'s');
 
 
 def test_version():
-    assert MAIN.count('"1.3.171"') == 6
-    assert 'content="1.3.171"' in INDEX
-    assert "Trading workspace · v1.3.171" in INDEX
+    assert MAIN.count('"1.3.174"') == 6
+    assert 'content="1.3.174"' in INDEX
+    assert "Trading workspace · v1.3.174" in INDEX
     for asset in ("app.js", "brokerStatement1382.js", "oilTicker13146.js",
                   "marketTickers13151.js", "sectorIntelligence1336.js",
                   "analytics1335.js"):
-        assert f"/{asset}?v=1.3.171" in INDEX, asset
+        assert f"/{asset}?v=1.3.174" in INDEX, asset
 
 
 def test_broker_jan_feb_matching_ledger_colour_and_saved_label():

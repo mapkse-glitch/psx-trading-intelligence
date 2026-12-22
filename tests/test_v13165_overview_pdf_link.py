@@ -25,7 +25,7 @@ def test_overview_link_opens_pdf_new_tab():
 
 
 def test_version_13165():
-    assert 'version="1.3.171"' in (ROOT / "psx_app" / "main.py").read_text(encoding="utf-8")
+    assert 'version="1.3.174"' in (ROOT / "psx_app" / "main.py").read_text(encoding="utf-8")
     index = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert 'content="1.3.171"' in index
-    assert "app.js?v=1.3.171" in index
+    assert 'content="1.3.174"' in index
+    assert "app.js?v=1.3.174" in index

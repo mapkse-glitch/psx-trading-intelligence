@@ -33,6 +33,6 @@ def test_yellow_lines_aligned_css():
 def test_version_13160():
     main = (REPO / "psx_app" / "main.py").read_text()
     html = (STATIC / "index.html").read_text()
-    assert main.count('"1.3.171"') == 6
-    assert 'psx-build-version" content="1.3.171' in html
-    assert "/app.js?v=1.3.171" in html and "/styles.css?v=1.3.171" in html
+    assert main.count('"1.3.174"') == 6
+    assert 'psx-build-version" content="1.3.174' in html
+    assert "/app.js?v=1.3.174" in html and "/styles.css?v=1.3.174" in html
