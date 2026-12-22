@@ -18,9 +18,14 @@ the strict validation below refuses the statement instead of guessing):
   * a balance and its Dr/Cr side jammed into one token (``- 4,157,175.77Cr``);
   * the CDC id printed before its label (``24168CDC ID :`` instead of
     ``CDC ID : 24168``);
-  * the ``FT3`` floating-position marker jammed onto the outstanding
-    amount (``-1,046,710.00FT3``), which would otherwise drop that
-    contract's row entirely;
+  * a floating-position group marker (``FT1``/``FT2``/``FT3``...) jammed
+    onto the outstanding amount (``-1,046,710.00FT3``), which would
+    otherwise drop that contract's row entirely. In futures' last week
+    Sherman prints the next-month group (``FT1``, January) BEFORE the
+    current-month group (``FT3``, December); every group is read and
+    the futures total is the sum across groups (v1.3.174 -- reading
+    only ``FT3`` dropped the whole January leg and manufactured a
+    hedge mismatch);
   * the INVENTORY POSITION Total line, whose numbers pypdf lays out in a
     different column order than pdftotext (market value before cost) and
     with the cost and M2M jammed into one token (``18,684,084-605,139``).
@@ -39,11 +44,17 @@ the strict validation below refuses the statement instead of guessing):
 
 Validation is strict and identical in spirit to the reference: holdings
 re-add to totals (qty exact, cost/value/M2M within 0.5 per row + 0.5),
-futures re-add, footer arithmetic. The hedge difference per symbol is
-NOT an integrity check (v1.3.172): new trades, January hedges and
-variant contracts legitimately break exact December matching, so a
-mismatch is recorded as a warning flag and never refuses the statement
-(21 Dec 2026 both statements were wrongly rejected that way).
+futures re-add against the combined all-groups total, footer
+arithmetic. The hedge difference per symbol is NOT an integrity check
+(v1.3.172): a mismatch is recorded as a warning flag and never refuses
+the statement (21 Dec 2026 both statements were wrongly rejected that
+way). The hedge itself is judged the way Muhammad trades the last
+week (22 Dec 2026, v1.3.174): per symbol, ready quantity + signed
+futures quantity across ALL months/variants (current month and next
+month together) must net to zero -- e.g. 91269 DGKC 21 Dec: ready
++3,500, December +5,000, January -8,500 = 0. A symbol with futures
+but no ready inventory (91404 PPL: December +30,000, January -30,000)
+nets the same way with ready = 0.
 (Net Worth = Ledger - CDC - Profit Withheld; Margin Excess =
 Ledger - CDC), statement Total present and equal to the footer ledger
 balance. ``parse_statement_pdf`` raises ValueError on a structural
@@ -113,9 +124,10 @@ def normalize_statement_text(text):
         line = re.sub(r"(\d)(Dr|Cr)(?=\s|$)", r"\1 \2", line)
         # '24168CDC ID :' -> 'CDC ID : 24168' (id printed before its label)
         line = re.sub(r"(\d+)CDC ID\s*:", r"CDC ID : \1", line)
-        # '-1,046,710.00FT3' -> '-1,046,710.00 FT3'; 'FT3-19,000' -> 'FT3 -19,000'
-        line = re.sub(r"(\d)FT3", r"\1 FT3", line)
-        line = re.sub(r"FT3(-?\d)", r"FT3 \1", line)
+        # '-1,046,710.00FT3' -> '-1,046,710.00 FT3'; 'FT1-8,500' -> 'FT1 -8,500'
+        # (any FT<digit> group marker, v1.3.174)
+        line = re.sub(r"(\d)FT(\d)", r"\1 FT\2", line)
+        line = re.sub(r"\bFT(\d)(-?\d)", r"FT\1 \2", line)
         out.append(line)
     return "\n".join(out)
 
@@ -531,8 +543,13 @@ def parse_statement_text(text, source_name="statement.pdf"):
 
     # ---- floating position ----
     def parse_floating(lines, start):
+        """All FT<digit> groups (FT1 next month, FT3 current month...).
+        Returns (rows, combined_total) where combined_total sums the
+        per-group subtotals; a group whose subtotal is missing leaves
+        the combined total short, so the re-add checks below refuse
+        the statement instead of guessing (fail-closed)."""
         out = []
-        total = None
+        group_totals = []
         for i in range(start, len(lines)):
             l = lines[i]
             if "Turnover" in l or "Ledger Balance" in l:
@@ -540,19 +557,23 @@ def parse_statement_text(text, source_name="statement.pdf"):
             toks = l.split()
             if not toks:
                 continue
-            if toks[0] == "FT3" and len(toks) >= 4:
-                total = {"qty": int(toks[1].replace(",", "")),
-                         "outstanding": _parse_amount_token(toks[2]),
-                         "pl": _parse_amount_token(toks[3])}
+            marker = next((t for t in toks if re.fullmatch(r"FT\d+", t)),
+                          None)
+            if marker is None:
                 continue
-            if "FT3" not in toks:
+            if toks[0] == marker and len(toks) >= 4:
+                group_totals.append(
+                    {"qty": int(toks[1].replace(",", "")),
+                     "outstanding": _parse_amount_token(toks[2]),
+                     "pl": _parse_amount_token(toks[3])})
                 continue
-            fi = toks.index("FT3")
+            fi = toks.index(marker)
             after = toks[fi + 1:]
             before = toks[:fi]
-            # Trailing numbers immediately before FT3: pypdf layout can jam
-            # the marker onto the outstanding amount ('-1,046,710.00FT3'),
-            # leaving qty/outstanding before FT3 and avg/close/pl after it.
+            # Trailing numbers immediately before the marker: pypdf
+            # layout can jam the marker onto the outstanding amount
+            # ('-1,046,710.00FT3'), leaving qty/outstanding before it
+            # and avg/close/pl after it.
             before_nums = []
             for t in reversed(before):
                 if re.match(r"^-?[\d,]+(\.\d+)?$", t):
@@ -578,6 +599,12 @@ def parse_statement_text(text, source_name="statement.pdf"):
                 "closing": float(close.replace(",", "")),
                 "pl": _parse_amount_token(pl),
             })
+        total = None
+        if group_totals:
+            total = {"qty": sum(g["qty"] for g in group_totals),
+                     "outstanding": sum(g["outstanding"]
+                                        for g in group_totals),
+                     "pl": sum(g["pl"] for g in group_totals)}
         return out, total
 
     futures, fut_total = parse_floating(lines, flt_idx)
@@ -597,27 +624,41 @@ def parse_statement_text(text, source_name="statement.pdf"):
     # ---- hedge mapping: contract name -> inventory symbol ----
     # Contract codes carry any month + variant letter (DGKC-DECB,
     # PPL-DECC, PSO-JAN, PSO-JANB); strip the whole month suffix.
+    # Floating names print the month as 'DEC', 'DEC B', '(DEC).',
+    # '(DEC) B', '-DECEMBER', '(JAN)' or '-JANUARY' (21 Dec 2026);
+    # confirmation headings carry the same name, or the bare company.
     _month_suffix = r"-(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*$"
+    _name_month = re.compile(
+        r"\b(JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|"
+        r"OCTOBER|NOVEMBER|DECEMBER|JAN|FEB|MAR|APR|JUN|JUL|AUG|SEP|OCT|"
+        r"NOV|DEC)([A-Z])?\b\.?\s*\)?\s*([A-Z])?$")
     name_to_sym = {}
     for sym, comp in sym_company.items():
         if comp:
             name_to_sym[comp] = sym
     for f in futures:
-        # Floating rows print "<COMPANY> <MONTH[variant]>"; confirmation
-        # may carry the company with or without that month suffix.
-        base_name = re.sub(r"\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*$",
-                           "", f["contract_name"].strip())
-        month_m = re.search(r"\s+((?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*)$",
-                            f["contract_name"].strip())
+        name = f["contract_name"].strip()
+        month_m = _name_month.search(name)
+        base_name = name[:month_m.start()].strip(" (-.") if month_m else name
+        month_tag = (month_m.group(1)[:3]
+                     + (month_m.group(2) or month_m.group(3) or "")
+                     ) if month_m else None
+        # Exact floating name first: the bare-company confirmation
+        # ('D. G. KHAN CEMENT CO. LIMITED' -> DGKC) must not win over
+        # the month heading ('... (JAN)' -> DGKC-JAN).
         contract = None
-        for comp, s_ in name_to_sym.items():
-            if comp and _norm_name(comp) in (_norm_name(f["contract_name"]),
-                                             _norm_name(base_name)):
-                contract = s_
+        for wanted in (_norm_name(name), _norm_name(base_name)):
+            for comp, s_ in name_to_sym.items():
+                if comp and _norm_name(comp) == wanted:
+                    contract = s_
+                    break
+            if contract:
                 break
+        # The stripped contract symbol IS the inventory symbol, even
+        # when the account holds no ready shares of it (91404 PPL
+        # 21 Dec: December +30,000 vs January -30,000, ready 0).
         inv_sym = re.sub(_month_suffix, "", contract) if contract else None
-        if inv_sym not in {h["symbol"] for h in holdings}:
-            inv_sym = None
+        if not inv_sym:
             for h in holdings:
                 hc = _norm_name(h["company"])
                 bc = _norm_name(base_name)
@@ -625,32 +666,39 @@ def parse_statement_text(text, source_name="statement.pdf"):
                     inv_sym = h["symbol"]
                     break
         if not contract and inv_sym:
-            contract = inv_sym + ("-" + month_m.group(1) if month_m else "")
+            contract = inv_sym + ("-" + month_tag if month_tag else "")
         f["contract"] = contract
         f["inventory_symbol"] = inv_sym
-    # Aggregate futures per inventory symbol (variants/months together)
-    # before judging the hedge; a long contract is not a short.
+    # Hedge net per symbol (Muhammad, 22 Dec 2026): ready quantity
+    # (0 when none held) + signed futures quantity across ALL months
+    # and variants. In the last week the next-month leg is hedged
+    # through ready + current month, so all three must net to zero;
+    # after expiry the single remaining month nets plainly again.
+    ready_by_sym = {}
+    for h in holdings:
+        ready_by_sym[h["symbol"]] = ready_by_sym.get(h["symbol"], 0) + h["qty"]
     fut_by_sym = {}
     for f in futures:
         if f["inventory_symbol"]:
             fut_by_sym[f["inventory_symbol"]] = (
                 fut_by_sym.get(f["inventory_symbol"], 0) + f["qty"])
+    net_by_sym = {sym: ready_by_sym.get(sym, 0) + fut_by_sym.get(sym, 0)
+                  for sym in set(ready_by_sym) | set(fut_by_sym)}
     for f in futures:
-        inv = next((h for h in holdings
-                    if h["symbol"] == f["inventory_symbol"]), None)
-        f["hedge_diff_qty"] = (
-            inv["qty"] + fut_by_sym[f["inventory_symbol"]]) if inv else None
+        f["hedge_diff_qty"] = net_by_sym.get(f["inventory_symbol"])
     inv_qty = sum(h["qty"] for h in holdings)
     short_qty = sum(-x["qty"] for x in futures if x["qty"] < 0)
-    rec["hedge"] = {"inventory_qty": inv_qty, "futures_short_qty": short_qty,
-                    "diff_qty": inv_qty - short_qty,
-                    "per_symbol_ok": all(x.get("hedge_diff_qty") == 0
-                                         for x in futures)}
+    signed_fut_qty = sum(x["qty"] for x in futures)
+    rec["hedge"] = {"inventory_qty": inv_qty,
+                    "futures_short_qty": short_qty,
+                    "diff_qty": inv_qty + signed_fut_qty,
+                    "per_symbol_ok": all(net == 0
+                                         for net in net_by_sym.values())}
     check("hedge_per_symbol_zero",
           rec["hedge"]["per_symbol_ok"] and rec["hedge"]["diff_qty"] == 0,
-          f"inventory {inv_qty} vs futures short {short_qty}; "
-          + ", ".join(f"{x.get('contract')}:{x.get('hedge_diff_qty')}"
-                      for x in futures if x.get("hedge_diff_qty") != 0),
+          f"ready {inv_qty} + signed futures {signed_fut_qty}; "
+          + ", ".join(f"{sym}:{net}" for sym, net in
+                      sorted(net_by_sym.items()) if net != 0),
           severity="warning")
 
     # ---- footer figures ----
