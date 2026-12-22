@@ -672,7 +672,7 @@ function overviewBrokerRowsHtml13159(t){
  const rs=v=>'Rs '+fmtNum(v);
  const ledger='Rs '+fmtNum(Math.abs(t.ledger))+(t.ledger<0?' Cr':t.ledger>0?' Dr':'');
  const row=(label,value,cls)=>`<div class="account-broker-row13159"><span>${label}</span><b class="${cls||''}">${value}</b></div>`;
- return `<div class="account-broker13159">${row('Net Worth',rs(t.netWorth),'pos')}${row('Ledger Balance',ledger,t.ledger<0?'pos':t.ledger>0?'neg':'')}${row('Total Equity Position',rs(t.equity))}${row('Futures Outstanding (Short)',rs(t.futures))}${row('Hedge Difference',rs(Math.abs(t.equity-t.futures)))}${row('Profit Withheld',rs(t.withheld))}${row('DFC Demand',rs(t.demand))}<div class="account-broker-date13159">Broker statement ${fmtDate(t.date)}</div></div>`;
+ return `<div class="account-broker13159">${row('Net Worth',rs(t.netWorth),'pos')}${row('Ledger Balance',ledger,t.ledger<0?'pos':t.ledger>0?'neg':'')}${row('Total Equity Position',rs(t.equity))}${row('Futures Outstanding',rs(t.futures))}${row('Hedge Difference',rs(Math.abs(t.equity-t.futures)))}${row('Profit Withheld',rs(t.withheld))}${row('DFC Demand',rs(t.demand))}<div class="account-broker-date13159">Broker statement ${fmtDate(t.date)}</div></div>`;
 }
 function overviewCombinedCardHtml13159(a,b,brokerRowsHtml){
  const month=(a.latest_trading_day||b.latest_trading_day)?fmtMonthYear(a.latest_trading_day||b.latest_trading_day):'';

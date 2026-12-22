@@ -28,7 +28,9 @@
    .broker-stmt1384 styling so they fit the page width.
    v1.3.86: the KPI row is 6 cards — Ledger Balance (green when the
    balance is Cr, red when Dr, per the broker's Dr-positive/Cr-negative
-   sign convention), Total Equity Position, Futures Outstanding (Short),
+   sign convention), Total Equity Position, Futures Outstanding
+   (v1.3.174: not '(short)' -- in futures' last week the current-month
+   leg can be long while the next-month leg is short),
    Hedge Difference, Profit Withheld (with the previous statement date's
    withheld and the difference) and Net Worth (with the previous
    statement date's net worth and the difference). Two KPI cards were
@@ -156,11 +158,28 @@ function renderBrokerStatement1382(accountId){
  const prevActual=prev?brokerStmtActualLedger1382(prev):null;
  const selDfc=brokerStmtDfcDemand1382(sel);
  const prevDfc=prev?brokerStmtDfcDemand1382(prev):null;
- const hedgeOk=sel.futures.every(f=>f.diff===0);
- const hedgeTotal=sel.futures.reduce((s,f)=>s+(f.diff||0),0);
+ // Hedge net per symbol (Muhammad, 22 Dec 2026): ready quantity +
+ // signed futures quantity across ALL months (current + next month
+ // together) must net to zero per symbol. Computed from holdings +
+ // futures, never by summing per-contract diffs (a symbol with two
+ // contracts would double-count).
+ const hedgeNetBySymbol={};
+ sel.holdings.forEach(r=>{hedgeNetBySymbol[r.s]=(hedgeNetBySymbol[r.s]||0)+(r.q||0);});
+ sel.futures.forEach(f=>{const sym=f.s||f.ct.replace(/-(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]?$/,'');hedgeNetBySymbol[sym]=(hedgeNetBySymbol[sym]||0)+(f.q||0);});
+ const hedgeNets=Object.values(hedgeNetBySymbol);
+ const hedgeOk=hedgeNets.every(n=>n===0);
+ const hedgeTotal=hedgeNets.reduce((s,n)=>s+n,0);
+ const futSignedQty=sel.futures.reduce((s,f)=>s+(f.q||0),0);
  const options=[...dates].reverse().map(d=>`<option value="${d.date}"${d.date===sel.date?' selected':''}>${fmtDate(d.date)}</option>`).join('');
+ // Holdings Closing Future: the current-month contract (statement
+ // month) when both current and next month exist, whichever row
+ // order Sherman prints; after expiry the next month is the only
+ // contract and shows. Plain month beats a variant letter, then
+ // contract name, so the pick is deterministic.
+ const stmtMonth=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][Number(sel.date.slice(5,7))-1];
+ const futRank=f=>{const m=f.ct.match(/-(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)([A-Z]?)$/);return (m&&m[1]===stmtMonth?'0':'1')+'|'+(m&&m[2]?'1':'0')+'|'+f.ct;};
  const futBySymbol={};
- sel.futures.forEach(f=>{futBySymbol[f.ct.replace(/-(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]?$/,'')]=f;});
+ sel.futures.forEach(f=>{const sym=f.s||f.ct.replace(/-(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]?$/,'');if(!futBySymbol[sym]||futRank(f)<futRank(futBySymbol[sym]))futBySymbol[sym]=f;});
  const holdRows=sel.holdings.map(r=>{
    const f=futBySymbol[r.s];
    const diff=f?r.close-f.close:null;
@@ -200,15 +219,15 @@ function renderBrokerStatement1382(accountId){
     <div class="kpi-box"><div class="kpi-label">Net Worth</div><div class="kpi-value ${nwDisp==null?'':'pos'}">${fmtNum(nwDisp)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(nwPrevDisp):'—'} · Change: <span class="${brokerStmtChangeClass1382(nwDisp,nwPrevDisp)}">${brokerStmtChange1382(nwDisp,nwPrevDisp)}</span></div><div class="kpi-sub">CDC balance + Profit withheld − Statement Total</div></div>
     <div class="kpi-box"><div class="kpi-label">Ledger balance — ${fmtDate(sel.date)}</div><div class="kpi-value ${brokerStmtLedgerClass1382(selActual)}">${brokerStmtActualSigned1382(selActual)}</div><div class="kpi-sub">Statement Total as printed: ${brokerStmtSigned1382(sel.ledger_total,sel.ledger_total_side)}${selDfc?' · DFC Demand: Rs '+fmtNum(selDfc):''}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtLedgerChangeClass1382(selActual,prevActual)}">${brokerStmtChange1382(selActual,prevActual)}</span></div></div>
     <div class="kpi-box"><div class="kpi-label">Total equity position (holdings market value)</div><div class="kpi-value">${fmtNum(sel.holdings_total.mv)}</div><div class="kpi-sub">Change vs ${prev?fmtDate(prev.date):'—'}: <span class="${brokerStmtChangeClass1382(sel.holdings_total.mv,prev?prev.holdings_total.mv:null)}">${brokerStmtChange1382(sel.holdings_total.mv,prev?prev.holdings_total.mv:null)}</span></div><div class="kpi-sub">${sel.holdings.length} ${plural1339(sel.holdings.length,'symbol')} · ${fmtInt(sel.holdings_total.q)} shares</div></div>
-    <div class="kpi-box"><div class="kpi-label">Futures outstanding (short)</div><div class="kpi-value">${fmtNum(sel.futures_total.out)}</div><div class="kpi-sub">${sel.futures.length} ${plural1339(sel.futures.length,'contract')} · ${fmtInt(sel.futures_total.q)} shares short</div></div>
-    <div class="kpi-box"><div class="kpi-label">Hedge difference</div><div class="kpi-value ${hedgeOk?'pos':'neg'}">${hedgeOk?'Fully hedged':fmtInt(hedgeTotal)+' shares'}</div><div class="kpi-sub">Inventory ${fmtInt(sel.holdings_total.q)} shares = futures short ${fmtInt(sel.futures_total.q)} shares · diff ${fmtInt(hedgeTotal)}</div></div>
+    <div class="kpi-box"><div class="kpi-label">Futures outstanding</div><div class="kpi-value">${fmtNum(sel.futures_total.out)}</div><div class="kpi-sub">${sel.futures.length} ${plural1339(sel.futures.length,'contract')} · ${fmtInt(sel.futures_total.q)} shares outstanding</div></div>
+    <div class="kpi-box"><div class="kpi-label">Hedge difference</div><div class="kpi-value ${hedgeOk?'pos':'neg'}">${hedgeOk?'Fully hedged':fmtInt(hedgeTotal)+' shares'}</div><div class="kpi-sub">Ready + current/next-month futures (signed), per symbol · net diff ${fmtInt(hedgeTotal)} shares</div></div>
     <div class="kpi-box"><div class="kpi-label">H Difference Amount</div><div class="kpi-value">${fmtNum(Math.abs(hDiff))}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(Math.abs(hDiffPrev)):'—'} · Change: <span class="${brokerStmtHDiffClass1382(hDiff,hDiffPrev)}">${brokerStmtChange1382(hDiff,hDiffPrev)}</span></div><div class="kpi-sub">CDC balance − Futures outstanding</div></div>
     <div class="kpi-box"><div class="kpi-label">Profit withheld</div><div class="kpi-value">${fmtNum(sel.withheld)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(prev.withheld):'—'} · Change: <span class="${brokerStmtChangeClass1382(sel.withheld,prev?prev.withheld:null)}">${brokerStmtChange1382(sel.withheld,prev?prev.withheld:null)}</span></div><div class="kpi-sub">As printed on the statement</div></div>
     <div class="kpi-box"><div class="kpi-label">DFC Demand</div><div class="kpi-value">${fmtNum(selDfc)}</div><div class="kpi-sub">Previous day: ${prev?fmtNum(prevDfc):'—'} · Change: <span class="${brokerStmtChangeClass1382(selDfc,prevDfc)}">${brokerStmtChange1382(selDfc,prevDfc)}</span></div><div class="kpi-sub">Demand narration included in the statement Total</div></div>
   </div>
   <div class="grid-2">
     <section class="card"><div class="card-header"><div class="card-title">CDC Holdings — ${fmtDate(sel.date)}</div><span>${sel.holdings.length} symbols · ${fmtInt(sel.holdings_total.q)} shares</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="CDC holdings"><table class="data-table"><thead><tr><th>Symbol</th><th class="num">Quantity</th><th class="num">Closing Ready (Rs)</th><th class="num">Closing Future (Rs)</th><th class="num">Difference (Rs)</th></tr></thead><tbody>${holdRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(sel.holdings_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td></tr></tbody></table></div></section>
-    <section class="card"><div class="card-header"><div class="card-title">Futures (Hedge) — ${fmtDate(sel.date)}</div><span>${sel.futures.length} contracts · ${fmtInt(sel.futures_total.q)} shares short</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Futures hedge"><table class="data-table"><thead><tr><th>Contract</th><th class="num">Quantity</th><th class="num">Current Rate (Rs)</th><th class="num">Previous Day Closing (Rs)</th><th class="num">Difference (Rs)</th><th class="num">Difference Amount (Rs)</th></tr></thead><tbody>${futRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(-sel.futures_total.q)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>${futAmtAny?fmtNum(futAmtTotal):'N/A'}</b></td></tr></tbody></table></div><p class="muted">Hedge check: ${hedgeOk?'every contract\u2019s short quantity matches the CDC inventory quantity for that symbol — fully hedged (total diff 0 shares).':'MISMATCH — total diff '+fmtInt(hedgeTotal)+' shares.'}</p></section>
+    <section class="card"><div class="card-header"><div class="card-title">Futures (Hedge) — ${fmtDate(sel.date)}</div><span>${sel.futures.length} contracts · ${fmtInt(sel.futures_total.q)} shares outstanding</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Futures hedge"><table class="data-table"><thead><tr><th>Contract</th><th class="num">Quantity</th><th class="num">Current Rate (Rs)</th><th class="num">Previous Day Closing (Rs)</th><th class="num">Difference (Rs)</th><th class="num">Difference Amount (Rs)</th></tr></thead><tbody>${futRows}<tr><td><b>Total</b></td><td class="num"><b>${fmtInt(futSignedQty)}</b></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>${futAmtAny?fmtNum(futAmtTotal):'N/A'}</b></td></tr></tbody></table></div><p class="muted">Hedge check: ${hedgeOk?'ready + current-month + next-month futures (signed) = 0 for every symbol — fully hedged (net diff 0 shares).':'MISMATCH — ready + current/next-month futures (signed) does not net to zero for every symbol; net diff '+fmtInt(hedgeTotal)+' shares.'}</p></section>
   </div>
   <div id="basisChange13168-${escapeHtml(accountId)}"></div>
   <section class="card"><div class="card-header"><div class="card-title">Daily History</div><span>One row per statement date — select a date to view it above</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Daily history"><table class="data-table"><thead><tr><th>Date</th><th class="num">Ledger Balance (Rs)</th><th class="num">CDC Balance (Rs)</th><th class="num">Futures Outstanding (Rs)</th><th class="num">CDC − Futures Difference (Rs)</th><th class="num">Equity Position (Rs)</th><th class="num">Profit Withheld (Rs)</th></tr></thead><tbody>${histRows}</tbody></table></div></section>
