@@ -7,13 +7,18 @@ minus yesterday's, and that answer x Quantity. Difference decreased
 
 Difference per share = futures close - ready close (basis) for the
 contract actually held (DEC/DECB/DECC variant from the latest Sherman
-statement), on the latest two imported market dates. Quantity is the
+statement), on the latest two imported market dates. In futures'
+last week the statement also carries the next-month leg (January,
+v1.3.174); the basis stays on the CURRENT-month contract (statement
+month), picked deterministically, never last-row-wins. After expiry
+the next month is the only contract and is used. Quantity is the
 CDC quantity from the latest statement. Everything is read live at
 render from the dashboard's imported ready/futures data and the latest
 broker statement; nothing is baked. A missing ready or futures close
 on either date leaves the row N/A, never zero.
 """
 import math
+import re
 
 from psx_app.database.schema import get_connection
 from psx_app.services.broker_statement_service import BrokerStatementService
@@ -37,10 +42,33 @@ class BasisChange13166:
                     "yesterday": None, "rows": [], "total_amount": None}
         latest = dates[-1]
         holdings = latest.get("holdings") or []
+        # Current-month contract wins deterministically (statement
+        # month; plain month before a variant letter, then contract
+        # name) so the January leg printed in the last week cannot
+        # silently replace the December basis. After expiry only the
+        # next month remains and it is used.
+        _months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+                   "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+        stmt_date = latest.get("date") or ""
+        stmt_month = (_months[int(stmt_date[5:7]) - 1]
+                      if len(stmt_date) >= 7 and stmt_date[5:7].isdigit()
+                      else None)
+
+        def _contract_rank(contract):
+            m = re.search(
+                r"-(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)"
+                r"([A-Z]?)$", contract or "")
+            return (0 if m and m.group(1) == stmt_month else 1,
+                    1 if m and m.group(2) else 0,
+                    contract or "")
+
         contract_by_symbol = {}
         for fut in latest.get("futures") or []:
             if fut.get("s") and fut.get("ct"):
-                contract_by_symbol[fut["s"]] = fut["ct"]
+                current = contract_by_symbol.get(fut["s"])
+                if (current is None or _contract_rank(fut["ct"])
+                        < _contract_rank(current)):
+                    contract_by_symbol[fut["s"]] = fut["ct"]
 
         with get_connection(self.db_path) as c:
             market_dates = [r[0] for r in c.execute(
