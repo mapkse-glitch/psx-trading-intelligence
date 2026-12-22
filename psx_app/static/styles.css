@@ -2139,3 +2139,6 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .perf-donut-legend171 b{color:var(--text-main);font-variant-numeric:tabular-nums}
 @media(max-width:900px){.perf-donuts171{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){.perf-donut-wrap171{flex-direction:column;align-items:flex-start}}
+
+/* v1.3.175: top-bar tickers removed (Vercel CPU limit) — no empty gap */
+.topbar{min-height:0}
