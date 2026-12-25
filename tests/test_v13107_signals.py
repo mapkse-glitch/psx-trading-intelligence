@@ -29,7 +29,7 @@ def test_signals_route_and_tab():
     main = (ROOT / 'psx_app' / 'main.py').read_text()
     assert main.count('"1.3.174"') == 6
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
-    assert "'psx_app.services.signals13107.Signals13107.report': '1.3.128'" in cache
+    assert "'psx_app.services.signals13107.Signals13107.report': '1.3.178'" in cache
 
 
 def test_lock_side_estimate():

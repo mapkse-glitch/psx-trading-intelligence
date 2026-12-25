@@ -27,9 +27,9 @@ def test_v13157_cache_namespaces_bumped():
     from psx_app.services.result_cache import CACHE_VERSION_OVERRIDES as C
     for m in ('get_metadata','get_last_data','get_comparison_rows',
               'get_future_symbol_summary','get_date_summary'):
-        assert C[f'psx_app.services.futures_service.FuturesService.{m}']=='1.3.157'
+        assert C[f'psx_app.services.futures_service.FuturesService.{m}']=='1.3.178'
     # Other expiry-rule consumers audited and busted too.
-    assert C['psx_app.services.positioning13106.Positioning13106.report']=='1.3.157'
+    assert C['psx_app.services.positioning13106.Positioning13106.report']=='1.3.178'
     assert C['psx_app.services.quick_view1343.QuickView.report']=='1.3.157'
 def test_last_data_dec_expiry_holiday_rule():
     # 17 Dec 2026 -> DEC expiry Thu 24 Dec (not Fri 25 Dec) = 7 days.

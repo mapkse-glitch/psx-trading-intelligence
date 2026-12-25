@@ -42,8 +42,8 @@ def test_basis_odds_and_forecast_wiring():
     tech = (ROOT / 'psx_app' / 'services' / 'technical_service.py').read_text()
     assert 'basis_odds' in tech and '"basis": basis' in tech
     cache = (ROOT / 'psx_app' / 'services' / 'result_cache.py').read_text()
-    assert "'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.128'" in cache
-    assert "'psx_app.services.positioning13106.Positioning13106.report': '1.3.157'" in cache
+    assert "'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.178'" in cache
+    assert "'psx_app.services.positioning13106.Positioning13106.report': '1.3.178'" in cache
     app = (STATIC / 'app.js').read_text()
     assert 'Basis (z-score)' in app and 'basisCell' in app
 
