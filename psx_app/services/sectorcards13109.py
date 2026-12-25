@@ -39,9 +39,8 @@ class SectorCards13109:
                 name = None
             if not name:
                 return {"status": "NO_REFERENCE", "sectors": [], "cards": []}
-            as_of_row = c.execute(
-                "SELECT MAX(trade_date) FROM equity_ohlcv WHERE volume>0").fetchone()
-            as_of = as_of_row[0] if as_of_row else None
+            # v1.3.177: as_of = newest traded session below (one query less;
+            # partial index idx_eq_vol_date serves the sessions scan).
             # v1.3.112 (Muhammad, 14 Dec 2026): do not show cards for
             # symbols that have not traded, are suspended/delisted, or
             # are old names after a rename (e.g. SHEL -> WAFI, DHPL
@@ -50,6 +49,7 @@ class SectorCards13109:
             sessions = [r[0] for r in c.execute(
                 "SELECT DISTINCT trade_date FROM equity_ohlcv "
                 "WHERE volume>0 ORDER BY trade_date DESC LIMIT 3")]
+            as_of = sessions[0] if sessions else None
             cutoff = sessions[-1] if sessions else None
             sectors = [dict(r) for r in c.execute(
                 "SELECT sector, COUNT(*) AS symbols FROM company_reference cr "
