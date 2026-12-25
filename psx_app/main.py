@@ -82,7 +82,7 @@ app = FastAPI(
     openapi_url=None,
     title="PSX Trading Intelligence Dashboard",
     description="PostgreSQL / Legacy Turso / Local Development Pakistan Stock Exchange Trading, Futures, Volume Register & Technical Intelligence Platform",
-    version="1.3.177",
+    version="1.3.178",
     lifespan=lifespan,
 )
 
@@ -163,10 +163,10 @@ def api_health(diagnose: bool = Query(False)):
         readiness.check()
         integrity = BackupService(DB_PATH).run_integrity_check()
         return {"status": "ok", "app": "PSX Trading Intelligence Dashboard",
-                "version": "1.3.177", "db_integrity": integrity}
+                "version": "1.3.178", "db_integrity": integrity}
     except DatabaseUnavailable as exc:
         payload = {"status": "database_unavailable", "app": "PSX Trading Intelligence Dashboard",
-                   "version": "1.3.177", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
+                   "version": "1.3.178", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
         if diagnose:
             payload["read_only_diagnostic"] = http_read_diagnostic()
         return JSONResponse(payload, status_code=503, headers={"Retry-After": "10", "Cache-Control": "no-store"})
@@ -243,7 +243,7 @@ async def api_system_freshness(force: bool = Query(False)):
     async with MUTATION_LOCK:
         now = time.monotonic()
         if not force and not CloudSyncService(DB_PATH).base_state().get("pending") and _READ_FRESHNESS and now - _READ_FRESHNESS.get("at", 0) < 120:
-            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.177"}
+            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.178"}
         result = await run_in_threadpool(check_cloud_freshness, DB_PATH)
         # First observation establishes the baseline; it cannot by itself prove
         # a change. On a cold worker _READ_FRESHNESS holds no snapshot id, so
@@ -260,7 +260,7 @@ async def api_system_freshness(force: bool = Query(False)):
                 await run_in_threadpool(init_db, DB_PATH)
             invalidate_api_cache()
         _READ_FRESHNESS.update(at=time.monotonic(), result=result)
-        return {**result, "version": "1.3.177"}
+        return {**result, "version": "1.3.178"}
 
 
 @app.middleware("http")
@@ -316,7 +316,7 @@ def api_data_dates():
 
 @persisted_result
 def _compute_overview(brief: bool = False) -> Dict[str, Any]:
-    # v1.3.177: persisted in Postgres analysis_cache (revision+Karachi-day
+    # v1.3.178: persisted in Postgres analysis_cache (revision+Karachi-day
     # keyed) so first Overview after Railway sleep/wake or restart serves
     # the saved payload instead of recomputing everything (~113s measured
     # 25 Dec 2026). Any data commit advances revision -> recompute.
@@ -747,7 +747,7 @@ def api_account_report(account_id: str, selected_date: Optional[str] = Query(Non
 # ------------------------------------------------------------------
 @persisted_result
 def _compute_broker_statements() -> Dict[str, Any]:
-    # v1.3.177: same persisted cache as overview; revision advances on
+    # v1.3.178: same persisted cache as overview; revision advances on
     # Sherman import, so a new statement date still appears immediately.
     return BrokerStatementService(DB_PATH).list_statements()
 
@@ -923,15 +923,20 @@ def api_technical_ticker(symbol: str, tail_bars: int = Query(120)) -> Dict[str, 
 # ------------------------------------------------------------------
 # 8. Data Quality & Reconciliation Endpoints
 # ------------------------------------------------------------------
+@persisted_result
+def _compute_reconciliation(db_path=None) -> Dict[str, Any]:
+    svc = ReconciliationService(DB_PATH)
+    return {
+        "data_quality": svc.get_data_quality_report(),
+        "legacy_reconciliation": svc.reconcile_against_legacy_workbooks(),
+    }
+
+
 @app.get("/api/reconciliation")
 def api_reconciliation() -> Dict[str, Any]:
     if "reconciliation" in _API_CACHE:
         return _API_CACHE["reconciliation"]
-    svc = ReconciliationService(DB_PATH)
-    res = {
-        "data_quality": svc.get_data_quality_report(),
-        "legacy_reconciliation": svc.reconcile_against_legacy_workbooks(),
-    }
+    res = _compute_reconciliation(DB_PATH)
     _API_CACHE["reconciliation"] = res
     return res
 
@@ -1182,10 +1187,16 @@ def api_date_normalization_apply(req: DateRepairApplyRequest) -> Dict[str, Any]:
 
 @app.get("/api/system/status")
 def api_system_status():
+    import time as _time
+    hit = _API_CACHE.get("_status13178")
+    if hit and _time.time() - hit[0] < 120:
+        return hit[1]
     from psx_app.services.data_guard import date_integrity
-    return {"version": "1.3.177", "dates": date_integrity(DB_PATH),
+    res = {"version": "1.3.178", "dates": date_integrity(DB_PATH),
             "cloud_sync": CloudSyncService(DB_PATH).get_status(),
             "database_integrity": BackupService(DB_PATH, DATA_ROOT).run_integrity_check()}
+    _API_CACHE["_status13178"] = (_time.time(), res)
+    return res
 
 class CloudReloadRequest(BaseModel):
     confirm: bool = False
