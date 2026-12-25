@@ -3425,11 +3425,18 @@ function progressiveReveal13178(root){
 async function renderLatestBadge(view) {
   const dates = await apiGet('/api/data-dates');
   if (state.currentView !== view) return;
-  const key = ({top5:'top5',futures:'futures',technical:'cash',market:'cash',performance:'cash',highlow:'cash',monthlysector:'cash',monthlyindex:'cash',acc91404:'acc91404',acc91269:'acc91269'})[view] || 'latest';
+  const key = ({top5:'top5',futures:'futures',technical:'cash',market:'cash',performance:'cash',highlow:'cash',monthlysector:'cash',monthlyindex:'cash',acc91404:'broker91404',acc91269:'broker91269'})[view] || 'latest';
   let badge = document.getElementById('moduleLatestBadge');
   if (!badge) {badge = document.createElement('span');badge.id='moduleLatestBadge';badge.className='badge badge-green';document.getElementById('viewTitle').after(badge);}
-  badge.textContent = dates[key] ? 'Auto → Latest: '+fmtDate(dates[key]) : 'No imported data';
-  badge.title = 'Latest imported date for this module (not the computer date). Each dataset retains its own coverage.';
+  const accId = view==='acc91404' ? '91404' : view==='acc91269' ? '91269' : null;
+  if (accId) {
+    const broker = dates['broker'+accId], trade = dates['acc'+accId];
+    badge.textContent = broker ? 'Broker '+fmtDate(broker)+(trade ? ' · Trade summary '+fmtDate(trade) : '') : 'No imported data';
+    badge.title = 'Broker statement latest date (primary) and account trade-summary latest date. Each dataset retains its own coverage.';
+  } else {
+    badge.textContent = dates[key] ? 'Auto → Latest: '+fmtDate(dates[key]) : 'No imported data';
+    badge.title = 'Latest imported date for this module (not the computer date). Each dataset retains its own coverage.';
+  }
 }
 
 async function verifyWorkspaceFreshness(force=false) {
@@ -3465,7 +3472,7 @@ async function refreshIfCloudChanged() {
   // dates fetch failed) re-renders, as before — the only change then is that
   // the automatic refresh stays silent (no toast). Toasts remain for the
   // user-initiated refreshCurrentView and for real errors.
-  const key = ({top5:'top5',futures:'futures',technical:'cash',market:'cash',performance:'cash',highlow:'cash',monthlysector:'cash',monthlyindex:'cash',acc91404:'acc91404',acc91269:'acc91269'})[state.currentView] || 'latest';
+  const key = ({top5:'top5',futures:'futures',technical:'cash',market:'cash',performance:'cash',highlow:'cash',monthlysector:'cash',monthlyindex:'cash',acc91404:'broker91404',acc91269:'broker91269'})[state.currentView] || 'latest';
   const beforeDates = state.apiCache['/api/data-dates'];
   const beforeKeyDate = beforeDates ? beforeDates[key] : undefined;
   const result = await verifyWorkspaceFreshness(false);
