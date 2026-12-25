@@ -11,7 +11,7 @@ function from52Table13134(title,subtitle,rows){
   +`<tbody>${body||'<tr><td colspan="7">N/A</td></tr>'}</tbody></table></div></section>`;
 }
 async function renderFrom52WeekHigh13132(container,ticket){
- container.innerHTML=marketTabs1321('from52High')+'<section class="card"><div class="card-header"><h3>From 52 Week High</h3></div><p>Loading…</p></section>';
+ container.innerHTML=marketTabs1321('from52High')+(typeof skeleton139==='function'?skeleton139('Loading From 52 Week High…'):'<section class="card"><p>Loading…</p></section>');
  let r;
  try{
   const res=await fetch('/api/v139/market/from-52-week-high');

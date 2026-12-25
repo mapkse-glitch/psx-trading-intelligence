@@ -244,7 +244,7 @@ async function switchView(view) {
   const previous = document.getElementById("viewContainer");
   const container = document.createElement('div');
   container.id = 'viewContainer'; container.className = 'view-container'; container.tabIndex = -1; container.dataset.view = view;
-  container.innerHTML = '<p class="loading" role="status">Loading workspace…</p>';
+  container.innerHTML = typeof skeleton139==='function'?skeleton139('Loading workspace…'):'<p class="loading" role="status">Loading workspace…</p>';
   previous.replaceWith(container);
 
   container.style.animation = "none";
@@ -1934,7 +1934,7 @@ async function renderFuturesView(container) {
   const f = state.futures;
   if(f.subtab==='rolling_window')f.subtab='last_data';
   container.setAttribute('aria-busy','true');
-  if(container.dataset.futuresTab!==f.subtab){container.dataset.futuresTab=f.subtab;container.innerHTML=futuresTabs1324(f.subtab)+'<section class="card loading" role="status">Loading futures data…</section>';}
+  if(container.dataset.futuresTab!==f.subtab){container.dataset.futuresTab=f.subtab;container.innerHTML=futuresTabs1324(f.subtab)+(typeof skeleton139==='function'?skeleton139('Loading futures data…'):'<section class="card loading" role="status">Loading futures data…</section>');}
   try {
   if(f.subtab==='last_data'){
     // Always request the current snapshot; one small report, no metadata waterfall.
@@ -3406,6 +3406,20 @@ function enhanceWorkspace() {
   }
   edits.forEach(([n,text])=>n.nodeValue=text);
   if (typeof enhanceDisplay1311==='function') enhanceDisplay1311(root);
+  progressiveReveal13178(root);
+}
+// v1.3.178: top cards paint first; below-fold cards reveal in rAF
+// batches (data already in DOM, so scrolling down is instant) and
+// long tables get content-visibility via CSS. No data is deferred.
+function progressiveReveal13178(root){
+  const cards=[...root.querySelectorAll(':scope > .card, :scope > section.card')].filter(c=>!c.dataset.prog13178);
+  cards.forEach((c,i)=>{c.dataset.prog13178='1'; if(i>=2)c.classList.add('prog-pending13178');});
+  const pending=cards.filter(c=>c.classList.contains('prog-pending13178'));
+  if(!pending.length)return;
+  let i=0; const step=()=>{const end=Math.min(i+3,pending.length);
+    for(;i<end;i++)pending[i].classList.remove('prog-pending13178');
+    if(i<pending.length)requestAnimationFrame(step);};
+  requestAnimationFrame(step);
 }
 
 async function renderLatestBadge(view) {

@@ -2142,3 +2142,13 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 
 /* v1.3.175: top-bar tickers removed (Vercel CPU limit) — no empty gap */
 .topbar{min-height:0}
+
+/* v1.3.178 skeleton + progressive loading (both themes, colours unchanged) */
+.skeleton13178{display:grid;gap:14px}
+.sk-kpis13178{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.sk-kpis13178 i{display:block;height:84px;border-radius:10px;border:1px solid var(--border-color);background:linear-gradient(90deg,var(--bg-card) 25%,var(--bg-card-alt) 50%,var(--bg-card) 75%);background-size:1200px 100%;animation:shimmer 1.6s infinite linear}
+@media(max-width:650px){.sk-kpis13178{grid-template-columns:repeat(2,1fr)}}
+.prog-pending13178{content-visibility:hidden;contain-intrinsic-size:auto 320px}
+#viewContainer .card{content-visibility:auto;contain-intrinsic-size:auto 320px}
+#viewContainer .table-wrap{content-visibility:auto;contain-intrinsic-size:auto 240px}
+@media(prefers-reduced-motion:reduce){.sk-kpis13178 i{animation:none}}

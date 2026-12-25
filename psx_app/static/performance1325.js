@@ -180,7 +180,7 @@ function perfData1325(details){if(!details.open||details.dataset.ready)return;co
 async function renderPerformance1325(container){
  const ticket=beginViewRender(container),s=state.performance,kind=s.kind,key=s.keys[kind]||null;
  const current=()=>currentViewRender(container,ticket)&&s.kind===kind&&(s.keys[kind]||null)===key;
- s.report=null;container.innerHTML=perfTabsHtml1325()+'<section class="card performance-loading1325" role="status">Loading imported market performance…</section>';
+ s.report=null;container.innerHTML=perfTabsHtml1325()+(typeof skeleton139==='function'?skeleton139('Loading market performance…'):'<section class="card performance-loading1325" role="status">Loading imported market performance…</section>');
  try{
   const params=new URLSearchParams({period:kind});if(key)params.set('key',key);
   const r=await panelGet1322('/api/v139/market-performance?'+params);if(!current())return;
