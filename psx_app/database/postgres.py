@@ -7,6 +7,7 @@ import os
 import re
 import tempfile
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -15,10 +16,22 @@ from urllib.parse import urlsplit
 from psx_app.database.availability import DatabaseUnavailable, safe_failure
 from psx_app.database.turso import Row
 
-SCHEMA_VERSION = '1.3.16'
+SCHEMA_VERSION = '1.3.177'
 _READY = False
 _READY_LOCK = threading.Lock()
-_SLOTS = threading.BoundedSemaphore(2)  # process-local ceiling, NOT a global pool
+def _env_int(name, default, lo, hi):
+    try: return max(lo, min(hi, int(os.getenv(name, default))))
+    except Exception: return default
+# v1.3.177: host-agnostic connection handling. More slots (parallel tabs
+# queued behind 2 and timed out), bounded retry on transient connect
+# failure (cold wake / DB restart), small idle-expiring reuse pool so
+# every query does not pay a fresh TLS handshake. No ping/polling:
+# pooled sockets sit idle and expire, so free hosts can still sleep.
+_SLOTS = threading.BoundedSemaphore(_env_int('PSX_PG_SLOTS', 4, 1, 16))
+_POOL_MAX = _env_int('PSX_PG_POOL', 2, 0, 8)
+_POOL_IDLE_SECS = _env_int('PSX_PG_POOL_IDLE_SECS', 90, 5, 600)
+_POOL = []  # [(idle_since, raw_connection)]
+_POOL_LOCK = threading.Lock()
 _LOCK_KEY = 731314
 _NO_REVISION = {'indicator_cache','analysis_cache','psx_blob_parts','psx_runtime',
                 'forecast_ledger','forecast_observations','learning_runs','reference_previews'}
@@ -40,7 +53,7 @@ def settings():
         raise RuntimeError('PSX_POSTGRES_DATABASE must be a valid lowercase database name.')
     override = {'dbname':database} if database else {}
     if os.getenv('PSX_PG_LOOPBACK_TEST')=='1' and p.hostname in ('127.0.0.1','localhost','::1'):
-        return {'conninfo':uri,'sslmode':'disable','connect_timeout':5,**override}
+        return {'conninfo':uri,'sslmode':'disable','connect_timeout':_env_int('PSX_PG_CONNECT_TIMEOUT',10,2,60),**override}
     cert = os.getenv('DATABASE_CA_CERT','').strip().replace('\\n','\n')
     if not (cert.startswith('-----BEGIN CERTIFICATE-----') and cert.endswith('-----END CERTIFICATE-----')):
         raise RuntimeError('DATABASE_CA_CERT must contain the complete PEM CA certificate.')
@@ -53,7 +66,7 @@ def settings():
             os.replace(name,target)
         finally:
             if os.path.exists(name): os.unlink(name)
-    return {'conninfo':uri,'sslmode':'verify-full','sslrootcert':str(target),'connect_timeout':5,**override}
+    return {'conninfo':uri,'sslmode':'verify-full','sslrootcert':str(target),'connect_timeout':_env_int('PSX_PG_CONNECT_TIMEOUT',10,2,60),**override}
 
 
 def _bind(sql):
@@ -179,8 +192,19 @@ class Connection:
         finally: self.in_transaction=False;self.dirty=False;self.serialized=False
     def close(self):
         if not self.closed:
-            try: self.raw.close()
-            finally: self.closed=True;_SLOTS.release()
+            self.closed=True
+            pooled=False
+            if _POOL_MAX and not self.in_transaction and not self.dirty:
+                try:
+                    if not self.raw.closed and not self.raw.broken:
+                        with _POOL_LOCK:
+                            if len(_POOL)<_POOL_MAX:
+                                _POOL.append((time.monotonic(),self.raw));pooled=True
+                except Exception: pooled=False
+            if not pooled:
+                try: self.raw.close()
+                except Exception: pass
+            _SLOTS.release()
     def __enter__(self): return self
     def __exit__(self,kind,value,tb):
         try:
@@ -189,18 +213,45 @@ class Connection:
         finally: self.close()
 
 
-def connect():
-    if not _SLOTS.acquire(timeout=5): raise DatabaseUnavailable('CONNECTION_CAPACITY','connect')
-    raw=None
-    try:
-        import psycopg
-        raw=psycopg.connect(**settings(),autocommit=True,application_name='psx-dashboard-1.3.15',
-            options='-c client_encoding=UTF8 -c statement_timeout=90000 -c lock_timeout=15000 -c idle_in_transaction_session_timeout=120000',prepare_threshold=None)
-        return Connection(raw)
-    except Exception as exc:
-        if raw is not None: raw.close()
-        _SLOTS.release();raise safe_failure(exc,'connect') from None
+def _pool_checkout():
+    now=time.monotonic()
+    with _POOL_LOCK:
+        while _POOL:
+            since,raw=_POOL.pop()
+            if now-since<=_POOL_IDLE_SECS and not raw.closed and not raw.broken:
+                return raw
+            try: raw.close()
+            except Exception: pass
+    return None
 
+
+def connect():
+    if not _SLOTS.acquire(timeout=_env_int('PSX_PG_SLOT_WAIT_SECS',30,1,120)):
+        raise DatabaseUnavailable('CONNECTION_CAPACITY','connect')
+    try:
+        raw=_pool_checkout()
+        if raw is not None:
+            try:
+                raw.execute('SELECT 1').fetchone()
+                return Connection(raw)
+            except Exception:
+                try: raw.close()
+                except Exception: pass
+        import psycopg
+        last=None
+        for attempt in range(3):
+            try:
+                raw=psycopg.connect(**settings(),autocommit=True,application_name='psx-dashboard',
+                    options='-c client_encoding=UTF8 -c statement_timeout=90000 -c lock_timeout=15000 -c idle_in_transaction_session_timeout=120000',prepare_threshold=None)
+                return Connection(raw)
+            except Exception as exc:
+                last=exc
+                # Config errors will not heal by retrying.
+                if isinstance(exc,RuntimeError): break
+                if attempt<2: time.sleep(0.5*(attempt+1))
+        raise safe_failure(last,'connect') from None
+    except BaseException:
+        _SLOTS.release();raise
 
 def initialize():
     """Initialize a deliberately selected new PG database, never seed price data.
@@ -214,6 +265,7 @@ def initialize():
             if version and version[0]==SCHEMA_VERSION: return
         with c.raw.transaction():
             c.raw.execute('SELECT pg_advisory_xact_lock(%s)',(_LOCK_KEY,))
+            c.raw.execute('SET LOCAL statement_timeout=0')  # one-time index builds
             # Another cold worker may have completed initialization while we waited.
             if c.raw.execute("SELECT to_regclass('public.psx_schema_version')").fetchone()[0]:
                 v=c.raw.execute('SELECT version FROM psx_schema_version WHERE singleton=1').fetchone()

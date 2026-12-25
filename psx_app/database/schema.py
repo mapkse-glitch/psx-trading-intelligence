@@ -236,6 +236,12 @@ CREATE TABLE IF NOT EXISTS equity_ohlcv (
 );
 CREATE INDEX IF NOT EXISTS idx_eq_sym_date ON equity_ohlcv(symbol, trade_date);
 CREATE INDEX IF NOT EXISTS idx_eq_date_sym ON equity_ohlcv(trade_date, symbol);
+-- v1.3.177 speed: partial indexes for traded-session scans (MAX/DISTINCT
+-- trade_date WHERE volume>0 was a full table scan on Postgres) and
+-- latest-close lookups; company_reference sector listing.
+CREATE INDEX IF NOT EXISTS idx_eq_vol_date ON equity_ohlcv(trade_date DESC) WHERE volume>0;
+CREATE INDEX IF NOT EXISTS idx_eq_sym_close_date ON equity_ohlcv(symbol, trade_date DESC) WHERE close>0;
+CREATE INDEX IF NOT EXISTS idx_company_ref_sector ON company_reference(list_name, sector, symbol);
 
 CREATE TABLE IF NOT EXISTS futures_ohlcv (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
