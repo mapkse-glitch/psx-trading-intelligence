@@ -33,6 +33,7 @@ from psx_app.services.top5_service import Top5Service
 from psx_app.services.cloud_sync_service import CloudSyncService
 from psx_app.services.date_repair_service import DateRepairService
 from psx_app.services.freshness_service import check_cloud_freshness
+from psx_app.services.result_cache import persisted_result
 
 # Fast in-memory cache invalidated automatically on any data commit, settings update, or backup restore
 _API_CACHE: Dict[str, Any] = {}
@@ -81,7 +82,7 @@ app = FastAPI(
     openapi_url=None,
     title="PSX Trading Intelligence Dashboard",
     description="PostgreSQL / Legacy Turso / Local Development Pakistan Stock Exchange Trading, Futures, Volume Register & Technical Intelligence Platform",
-    version="1.3.175",
+    version="1.3.176",
     lifespan=lifespan,
 )
 
@@ -162,10 +163,10 @@ def api_health(diagnose: bool = Query(False)):
         readiness.check()
         integrity = BackupService(DB_PATH).run_integrity_check()
         return {"status": "ok", "app": "PSX Trading Intelligence Dashboard",
-                "version": "1.3.175", "db_integrity": integrity}
+                "version": "1.3.176", "db_integrity": integrity}
     except DatabaseUnavailable as exc:
         payload = {"status": "database_unavailable", "app": "PSX Trading Intelligence Dashboard",
-                   "version": "1.3.175", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
+                   "version": "1.3.176", "db_integrity": {"ok": False, "check_type": "connectivity"}, **exc.payload()}
         if diagnose:
             payload["read_only_diagnostic"] = http_read_diagnostic()
         return JSONResponse(payload, status_code=503, headers={"Retry-After": "10", "Cache-Control": "no-store"})
@@ -242,7 +243,7 @@ async def api_system_freshness(force: bool = Query(False)):
     async with MUTATION_LOCK:
         now = time.monotonic()
         if not force and not CloudSyncService(DB_PATH).base_state().get("pending") and _READ_FRESHNESS and now - _READ_FRESHNESS.get("at", 0) < 120:
-            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.175"}
+            return {**_READ_FRESHNESS["result"], "changed": False, "version": "1.3.176"}
         result = await run_in_threadpool(check_cloud_freshness, DB_PATH)
         # First observation establishes the baseline; it cannot by itself prove
         # a change. On a cold worker _READ_FRESHNESS holds no snapshot id, so
@@ -259,7 +260,7 @@ async def api_system_freshness(force: bool = Query(False)):
                 await run_in_threadpool(init_db, DB_PATH)
             invalidate_api_cache()
         _READ_FRESHNESS.update(at=time.monotonic(), result=result)
-        return {**result, "version": "1.3.175"}
+        return {**result, "version": "1.3.176"}
 
 
 @app.middleware("http")
@@ -313,12 +314,13 @@ def api_data_dates():
     return dates
 
 
-@app.get("/api/overview")
-def api_overview(brief: bool = False) -> Dict[str, Any]:
-    cache_key = "overview:brief" if brief else "overview"
-    if cache_key in _API_CACHE:
-        return _API_CACHE[cache_key]
-
+@persisted_result
+def _compute_overview(brief: bool = False) -> Dict[str, Any]:
+    # v1.3.176: persisted in Postgres analysis_cache (revision+Karachi-day
+    # keyed) so first Overview after Railway sleep/wake or restart serves
+    # the saved payload instead of recomputing everything (~113s measured
+    # 25 Dec 2026). Any data commit advances revision -> recompute.
+    # SQLite/local: persisted_result is a no-op, compute runs direct.
     repo = Repository(DB_PATH)
     acc_svc = AccountService(DB_PATH)
     top5_svc = Top5Service(DB_PATH)
@@ -330,9 +332,7 @@ def api_overview(brief: bool = False) -> Dict[str, Any]:
     acc_91404 = acc_svc.get_account_report("91404")["dashboard"]
     acc_91269 = acc_svc.get_account_report("91269")["dashboard"]
     if brief:
-        res = {"system": sys_ov, "account_91404": acc_91404, "account_91269": acc_91269}
-        _API_CACHE[cache_key] = res
-        return res
+        return {"system": sys_ov, "account_91404": acc_91404, "account_91269": acc_91269}
     top5_latest = top5_svc.get_register(
         start_date=sys_ov["top5"]["max_date"],
         end_date=sys_ov["top5"]["max_date"],
@@ -361,7 +361,16 @@ def api_overview(brief: bool = False) -> Dict[str, Any]:
         },
         "trading_ideas_default": ideas_preview,
     }
-    _API_CACHE["overview"] = res
+    return res
+
+
+@app.get("/api/overview")
+def api_overview(brief: bool = False) -> Dict[str, Any]:
+    cache_key = "overview:brief" if brief else "overview"
+    if cache_key in _API_CACHE:
+        return _API_CACHE[cache_key]
+    res = _compute_overview(brief)
+    _API_CACHE[cache_key] = res
     return res
 
 
@@ -736,12 +745,19 @@ def api_account_report(account_id: str, selected_date: Optional[str] = Query(Non
 # no redeploy and no version bump. The 10 verified 1-7 Dec 2026
 # statements are seeded from the bundled reference file on first read.
 # ------------------------------------------------------------------
+@persisted_result
+def _compute_broker_statements() -> Dict[str, Any]:
+    # v1.3.176: same persisted cache as overview; revision advances on
+    # Sherman import, so a new statement date still appears immediately.
+    return BrokerStatementService(DB_PATH).list_statements()
+
+
 @app.get("/api/broker-statements")
 def api_broker_statements() -> Dict[str, Any]:
     cache_key = "broker-statements"
     if cache_key in _API_CACHE:
         return _API_CACHE[cache_key]
-    res = BrokerStatementService(DB_PATH).list_statements()
+    res = _compute_broker_statements()
     _API_CACHE[cache_key] = res
     return res
 
@@ -1167,7 +1183,7 @@ def api_date_normalization_apply(req: DateRepairApplyRequest) -> Dict[str, Any]:
 @app.get("/api/system/status")
 def api_system_status():
     from psx_app.services.data_guard import date_integrity
-    return {"version": "1.3.175", "dates": date_integrity(DB_PATH),
+    return {"version": "1.3.176", "dates": date_integrity(DB_PATH),
             "cloud_sync": CloudSyncService(DB_PATH).get_status(),
             "database_integrity": BackupService(DB_PATH, DATA_ROOT).run_integrity_check()}
 
