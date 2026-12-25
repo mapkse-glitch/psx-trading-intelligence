@@ -22,6 +22,7 @@ import re
 
 from psx_app.database.schema import get_connection
 from psx_app.services.broker_statement_service import BrokerStatementService
+from psx_app.services.result_cache import persisted_result
 
 
 def _good(x):
@@ -32,6 +33,7 @@ class BasisChange13166:
     def __init__(self, db_path):
         self.db_path = db_path
 
+    @persisted_result
     def report(self, account_id):
         statements = BrokerStatementService(self.db_path).list_statements()
         account = statements.get(account_id) or {}
@@ -82,21 +84,38 @@ class BasisChange13166:
                         "total_amount": None}
             today, yesterday = market_dates
 
+            # v1.3.178: batch closes (was 4 queries per holding).
+            symbols = [h.get("s") for h in holdings if h.get("s")]
+            contracts = [contract_by_symbol[s] for s in symbols
+                         if contract_by_symbol.get(s)]
+            ready_map, futures_map = {}, {}
+            if symbols:
+                ph = ",".join("?" for _ in symbols)
+                for r in c.execute(
+                        "SELECT symbol, trade_date, close FROM equity_ohlcv "
+                        f"WHERE symbol IN ({ph}) AND trade_date IN (?,?)",
+                        (*symbols, today, yesterday)):
+                    d = dict(r)
+                    if _good(d["close"]):
+                        ready_map[(d["symbol"], d["trade_date"])] = d["close"]
+            if contracts:
+                ph = ",".join("?" for _ in contracts)
+                for r in c.execute(
+                        "SELECT contract_symbol, trade_date, close "
+                        "FROM futures_ohlcv "
+                        f"WHERE contract_symbol IN ({ph}) "
+                        "AND trade_date IN (?,?)",
+                        (*contracts, today, yesterday)):
+                    d = dict(r)
+                    if _good(d["close"]):
+                        futures_map[(d["contract_symbol"],
+                                     d["trade_date"])] = d["close"]
+
             def ready_close(symbol, day):
-                row = c.execute(
-                    "SELECT close FROM equity_ohlcv "
-                    "WHERE symbol=? AND trade_date=?",
-                    (symbol, day)).fetchone()
-                return row[0] if row and _good(row[0]) else None
+                return ready_map.get((symbol, day))
 
             def futures_close(contract, day):
-                if not contract:
-                    return None
-                row = c.execute(
-                    "SELECT close FROM futures_ohlcv "
-                    "WHERE contract_symbol=? AND trade_date=?",
-                    (contract, day)).fetchone()
-                return row[0] if row and _good(row[0]) else None
+                return futures_map.get((contract, day)) if contract else None
 
             rows = []
             total = 0.0

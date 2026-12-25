@@ -131,12 +131,26 @@ class Signals13107:
             "WHERE trade_date=? AND volume>0 AND close>0 AND pr_close>0",
             (market_date,))]
         out = {"climax_up": [], "climax_down": [], "dry_up": []}
+        # v1.3.178: one batched history query (was one per symbol).
+        from datetime import date as _date, timedelta as _td
+        cutoff = (_date.fromisoformat(market_date) - _td(days=70)).isoformat()
+        hist_by = {}
+        symbols = [r["symbol"] for r in rows]
+        if symbols:
+            ph = ",".join("?" for _ in symbols)
+            for r in c.execute(
+                    "SELECT symbol, trade_date, close, volume "
+                    "FROM equity_ohlcv "
+                    f"WHERE symbol IN ({ph}) AND trade_date<? "
+                    "AND trade_date>=? AND volume>0 "
+                    "ORDER BY symbol, trade_date DESC",
+                    (*symbols, market_date, cutoff)):
+                d = dict(r)
+                bucket = hist_by.setdefault(d["symbol"], [])
+                if len(bucket) < 20:
+                    bucket.append(d)
         for row in rows:
-            hist = [dict(r) for r in c.execute(
-                "SELECT trade_date, close, volume FROM equity_ohlcv "
-                "WHERE symbol=? AND trade_date<? AND volume>0 "
-                "ORDER BY trade_date DESC LIMIT 20",
-                (row["symbol"], market_date))]
+            hist = hist_by.get(row["symbol"]) or []
             if len(hist) < 15:
                 continue
             avg_vol = statistics.fmean(

@@ -1,6 +1,7 @@
 """Shared PostgreSQL result cache keyed by canonical revision and Karachi day.
-Expendable derived results, never a source of truth. Maximum 200 entries, 512 KiB
-compressed text / 2 MiB inflated per entry. Cache writes never advance revision.
+Expendable derived results, never a source of truth. Maximum 300 entries, 2 MiB
+compressed text / 8 MiB inflated per entry, plus a bounded in-process
+packed cache so repeat tab opens skip the database round trip. Cache writes never advance revision.
 """
 import base64
 import functools
@@ -9,6 +10,8 @@ import hashlib
 import inspect
 import io
 import json
+import threading
+from collections import OrderedDict
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -18,6 +21,7 @@ CACHE_VERSION_OVERRIDES = {
     # v1.3.176: overview + broker-statements payloads persisted (speed fix).
     'psx_app.main._compute_overview': '1.3.176',
     'psx_app.main._compute_broker_statements': '1.3.176',
+    'psx_app.main._compute_reconciliation': '1.3.178',
     'psx_app.services.account_service.AccountService.get_account_report': 'commission-pkr-v1',
     # v1.3.88: bumped for the Futures card shape — v1.3.87 added the
     # futures_card key without bumping, so reports cached the same day
@@ -33,11 +37,12 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.market_wrap1399.MarketWrap1399.report': '1.3.101',
     'psx_app.services.heat_map1350.HeatMap.report': '1.3.52',
     'psx_app.services.abnormal1377.Abnormal1377.report': '1.3.77',
-    'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.128',
     # v1.3.106: Muse Forecast payload gained the basis block (idea 9).
-    'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.128',
-    'psx_app.services.positioning13106.Positioning13106.report': '1.3.157',  # v1.3.157 expiry-rule cache bust
-    'psx_app.services.signals13107.Signals13107.report': '1.3.128',
+    'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.178',
+    'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.178',
+    'psx_app.services.basis_change13166.BasisChange13166.report': '1.3.178',
+    'psx_app.services.positioning13106.Positioning13106.report': '1.3.178',  # v1.3.157 expiry-rule cache bust
+    'psx_app.services.signals13107.Signals13107.report': '1.3.178',
     'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.176',
     'psx_app.services.sectorcards13109.SectorCards13109.report': '1.3.176',
     'psx_app.services.racechart13119.RaceChart13119.report': '1.3.128',
@@ -51,11 +56,11 @@ CACHE_VERSION_OVERRIDES = {
     # 'Expiry: N/A', DEC expiry 25 Dec/8 days) kept serving live.
     # get_metadata added: it had no override (default '1.3.17') and its
     # stale default_days/contracts fed the comparison views.
-    'psx_app.services.futures_service.FuturesService.get_metadata': '1.3.157',
-    'psx_app.services.futures_service.FuturesService.get_last_data': '1.3.157',
-    'psx_app.services.futures_service.FuturesService.get_comparison_rows': '1.3.157',
-    'psx_app.services.futures_service.FuturesService.get_future_symbol_summary': '1.3.157',
-    'psx_app.services.futures_service.FuturesService.get_date_summary': '1.3.157',
+    'psx_app.services.futures_service.FuturesService.get_metadata': '1.3.178',
+    'psx_app.services.futures_service.FuturesService.get_last_data': '1.3.178',
+    'psx_app.services.futures_service.FuturesService.get_comparison_rows': '1.3.178',
+    'psx_app.services.futures_service.FuturesService.get_future_symbol_summary': '1.3.178',
+    'psx_app.services.futures_service.FuturesService.get_date_summary': '1.3.178',
     'psx_app.services.market_explorer.MarketExplorer.symbol': '1.3.39-ath',
     'psx_app.services.symbol_insights.SymbolInsights.report_v1333': '1.3.39-ath',
     'psx_app.services.market_analytics1335.MarketAnalytics1335.sector_monthly': '1.3.38',
@@ -65,6 +70,26 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.kse100_contribution1380.Kse100Contribution.report': '1.3.158',
     'psx_app.services.intelligence_service.IntelligenceService.run_automated_technical_analyst': '1.3.158',
 }
+
+_MEM=OrderedDict(); _MEM_BYTES=0; _MEM_LOCK=threading.Lock()
+_MEM_MAX_BYTES=32*1024*1024
+def _mem_get(key):
+    with _MEM_LOCK:
+        packed=_MEM.get(key)
+        if packed is not None: _MEM.move_to_end(key)
+        return packed
+def _mem_put(key,packed):
+    global _MEM_BYTES
+    with _MEM_LOCK:
+        old=_MEM.pop(key,None)
+        if old is not None: _MEM_BYTES-=len(old)
+        _MEM[key]=packed; _MEM_BYTES+=len(packed)
+        while _MEM_BYTES>_MEM_MAX_BYTES and len(_MEM)>1:
+            _,v=_MEM.popitem(last=False); _MEM_BYTES-=len(v)
+def _unpack(packed):
+    with gzip.GzipFile(fileobj=io.BytesIO(base64.b64decode(packed))) as f: raw=f.read(8*1024*1024+1)
+    if len(raw)>8*1024*1024: raise ValueError('too large')
+    return json.loads(raw)
 
 def persisted_result(fn):
     sig=inspect.signature(fn)
@@ -85,20 +110,25 @@ def persisted_result(fn):
         with get_connection(path) as c:
             rev=c.execute("SELECT value FROM psx_runtime WHERE key='revision'").fetchone()[0]
             row=c.execute('SELECT payload_json FROM analysis_cache WHERE cache_key=? AND revision=?',(key,rev)).fetchone()
+        mem_key=key+':'+str(rev)
+        packed=_mem_get(mem_key)
+        if packed is not None:
+            try: return _unpack(packed)
+            except (ValueError,OSError): pass
         if row:
             try:
-                with gzip.GzipFile(fileobj=io.BytesIO(base64.b64decode(row[0]))) as f: raw=f.read(2*1024*1024+1)
-                if len(raw)<=2*1024*1024: return json.loads(raw)
+                result=_unpack(row[0]); _mem_put(mem_key,row[0]); return result
             except (ValueError,OSError): pass
         result=fn(*args,**kwargs)
         raw=json.dumps(result,separators=(',',':'),allow_nan=False).encode()
-        if len(raw)>2*1024*1024: return result
+        if len(raw)>8*1024*1024: return result
         packed=base64.b64encode(gzip.compress(raw,compresslevel=1)).decode()
-        if len(packed)>512*1024: return result
+        if len(packed)>2*1024*1024: return result
         with get_connection(path) as c:
             c.execute('BEGIN IMMEDIATE')
             if c.execute("SELECT value FROM psx_runtime WHERE key='revision'").fetchone()[0]==rev:
                 c.execute('INSERT INTO analysis_cache(cache_key,revision,payload_json,updated_at) VALUES (?,?,?,?) ON CONFLICT(cache_key) DO UPDATE SET revision=excluded.revision,payload_json=excluded.payload_json,updated_at=excluded.updated_at',(key,rev,packed,datetime.now(timezone.utc).isoformat()))
-                c.execute('DELETE FROM analysis_cache WHERE cache_key NOT IN (SELECT cache_key FROM analysis_cache ORDER BY updated_at DESC,cache_key LIMIT 200)')
+                c.execute('DELETE FROM analysis_cache WHERE cache_key NOT IN (SELECT cache_key FROM analysis_cache ORDER BY updated_at DESC,cache_key LIMIT 300)')
+        _mem_put(mem_key,packed)
         return result
     return wrapped

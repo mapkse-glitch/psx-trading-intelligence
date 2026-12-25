@@ -32,6 +32,7 @@ class IntelligenceService:
         self.reference = SectorReference(db_path)
         self.sector_map = {sym:dict(row, fundamental='Fundamentals unavailable; no verified financial/news input supplied.') for sym,row in self.reference.directory().items()}
 
+    @persisted_result
     def get_available_sectors_and_filters(self) -> Dict[str, Any]:
         sectors = sorted({v["sector"] for v in self.sector_map.values()})
         return {

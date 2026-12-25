@@ -86,6 +86,64 @@ def _front_basis_series(c, symbol, limit=260):
     return series[-limit:]
 
 
+def _front_basis_series_map(c, symbols, market_date, limit=260):
+    """Batched _front_basis_series for many symbols: 2 queries total
+    (v1.3.178; per-symbol queries took 84s on remote Postgres)."""
+    if not symbols:
+        return {}
+    from datetime import timedelta
+    cutoff = (date.fromisoformat(market_date) - timedelta(days=560)).isoformat()
+    ph = ",".join("?" for _ in symbols)
+    ready_by = {}
+    for r in c.execute(
+            "SELECT symbol, trade_date, close, pr_close, volume "
+            f"FROM equity_ohlcv WHERE symbol IN ({ph}) AND trade_date>=? "
+            "ORDER BY symbol, trade_date DESC", (*symbols, cutoff)):
+        d = dict(r)
+        bucket = ready_by.setdefault(d["symbol"], {})
+        if len(bucket) < limit + 80:
+            bucket[d["trade_date"]] = d
+    fut_by = {}
+    for r in c.execute(
+            "SELECT base_symbol, trade_date, contract_symbol, "
+            "contract_month, close, volume FROM futures_ohlcv "
+            f"WHERE base_symbol IN ({ph}) AND trade_date>=? "
+            "ORDER BY base_symbol, trade_date", (*symbols, cutoff)):
+        d = dict(r)
+        fut_by.setdefault(d["base_symbol"], []).append(d)
+    out = {}
+    for symbol in symbols:
+        ready = ready_by.get(symbol) or {}
+        if not ready:
+            out[symbol] = []
+            continue
+        by_date = {}
+        for r in fut_by.get(symbol, []):
+            day = r["trade_date"]
+            if day not in ready:
+                continue
+            anchor = date.fromisoformat(day)
+            if _contract_month_year(r["contract_month"], anchor) != (anchor.year, anchor.month):
+                continue
+            current = by_date.get(day)
+            volume = r["volume"] if _good(r.get("volume")) else -1
+            if current is None or volume > current[0]:
+                by_date[day] = (volume, r)
+        series = []
+        for day in sorted(by_date):
+            volume, fut = by_date[day]
+            bar = ready[day]
+            if not (_good(fut.get("close")) and _good(bar.get("close")) and bar["close"] > 0):
+                continue
+            basis_pct = (fut["close"] - bar["close"]) / bar["close"] * 100.0
+            share = None
+            if _good(fut.get("volume")) and _good(bar.get("volume")) and bar["volume"] > 0:
+                share = fut["volume"] / bar["volume"] * 100.0
+            series.append((day, basis_pct, share, bar["close"], fut))
+        out[symbol] = series[-limit:]
+    return out
+
+
 def _zscore(values):
     if len(values) < 10:
         return None
@@ -121,8 +179,9 @@ class Positioning13106:
                 "SELECT DISTINCT base_symbol FROM futures_ohlcv WHERE trade_date=?",
                 (market_date,))]
             rows = []
+            series_map = _front_basis_series_map(c, sorted(symbols), market_date)
             for symbol in sorted(symbols):
-                series = _front_basis_series(c, symbol)
+                series = series_map.get(symbol) or []
                 if not series or series[-1][0] != market_date:
                     continue
                 day, basis_pct, share, ready_close, fut = series[-1]
