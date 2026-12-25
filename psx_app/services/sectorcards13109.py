@@ -61,17 +61,33 @@ class SectorCards13109:
             members = [dict(r) for r in c.execute(
                 "SELECT symbol, company, sector FROM company_reference "
                 "WHERE list_name=? AND sector=? ORDER BY symbol", (name, sector))]
+            # v1.3.176 speed: batch latest+history for all members in
+            # 2 queries (was 2 per member; remote Aiven round trips made
+            # first sector load 10-12s). Output unchanged.
+            symbols = [m["symbol"] for m in members]
+            latest_by, history_by = {}, {}
+            if symbols:
+                ph = ",".join("?" for _ in symbols)
+                for r in c.execute(
+                        "SELECT e.symbol, e.trade_date, e.close, e.pr_close "
+                        "FROM equity_ohlcv e JOIN (SELECT symbol, "
+                        "MAX(trade_date) AS md FROM equity_ohlcv WHERE "
+                        f"symbol IN ({ph}) AND close>0 GROUP BY symbol) m "
+                        "ON m.symbol=e.symbol AND m.md=e.trade_date "
+                        "WHERE e.close>0", symbols):
+                    latest_by[dict(r)["symbol"]] = r
+                for r in c.execute(
+                        "SELECT symbol, trade_date, close FROM equity_ohlcv "
+                        f"WHERE symbol IN ({ph}) AND close>0 "
+                        "AND trade_date>='2025-01-01' "
+                        "ORDER BY symbol, trade_date", symbols):
+                    d = dict(r)
+                    history_by.setdefault(d.pop("symbol"), []).append(d)
             cards = []
             for member in members:
                 symbol = member["symbol"]
-                latest = c.execute(
-                    "SELECT trade_date, close, pr_close FROM equity_ohlcv "
-                    "WHERE symbol=? AND close>0 ORDER BY trade_date DESC LIMIT 1",
-                    (symbol,)).fetchone()
-                history = [dict(r) for r in c.execute(
-                    "SELECT trade_date, close FROM equity_ohlcv "
-                    "WHERE symbol=? AND close>0 AND trade_date>='2025-01-01' "
-                    "ORDER BY trade_date", (symbol,))]
+                latest = latest_by.get(symbol)
+                history = history_by.get(symbol, [])
                 # v1.3.114: split-adjust history to the latest share
                 # basis (NATF 5:1 on 14 Dec 2026 would otherwise show
                 # about -80% on WoW/MoM/QoQ/YoY and a chart cliff).

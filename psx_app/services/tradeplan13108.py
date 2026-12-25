@@ -158,21 +158,30 @@ class TradePlan13108:
                                             "basis_z": None,
                                             "contract": None})
                         for sym in members}
-            for symbol, row in rows.items():
+            # v1.3.176 speed: one batched bar query (was 1 per symbol).
+            bars = {}
+            if rows:
+                syms = list(rows)
+                ph = ",".join("?" for _ in syms)
                 if sector:
-                    bar = c.execute(
-                        "SELECT high, low, close FROM equity_ohlcv "
-                        "WHERE symbol=? AND trade_date<=? AND close>0 "
-                        "AND trade_date>=? "
-                        "ORDER BY trade_date DESC LIMIT 1",
-                        (symbol, as_of,
-                         (date.fromisoformat(str(as_of)[:10])
-                          - timedelta(days=45)).isoformat())).fetchone()
+                    lo = (date.fromisoformat(str(as_of)[:10])
+                          - timedelta(days=45)).isoformat()
+                    q = ("SELECT e.symbol, e.high, e.low, e.close "
+                         "FROM equity_ohlcv e JOIN (SELECT symbol, "
+                         "MAX(trade_date) AS md FROM equity_ohlcv WHERE "
+                         f"symbol IN ({ph}) AND trade_date<=? AND close>0 "
+                         "AND trade_date>=? GROUP BY symbol) m "
+                         "ON m.symbol=e.symbol AND m.md=e.trade_date")
+                    args = [*syms, as_of, lo]
                 else:
-                    bar = c.execute(
-                        "SELECT high, low, close FROM equity_ohlcv "
-                        "WHERE symbol=? AND trade_date=?",
-                        (symbol, as_of)).fetchone()
+                    q = ("SELECT symbol, high, low, close FROM equity_ohlcv "
+                         f"WHERE symbol IN ({ph}) AND trade_date=?")
+                    args = [*syms, as_of]
+                for r in c.execute(q, args):
+                    d = dict(r)
+                    bars[d.pop("symbol")] = d
+            for symbol, row in rows.items():
+                bar = bars.get(symbol)
                 if not bar:
                     continue
                 bar = dict(bar)

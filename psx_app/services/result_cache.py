@@ -15,6 +15,9 @@ from zoneinfo import ZoneInfo
 
 # Only reports whose response shape changed need a new cache namespace.
 CACHE_VERSION_OVERRIDES = {
+    # v1.3.176: overview + broker-statements payloads persisted (speed fix).
+    'psx_app.main._compute_overview': '1.3.176',
+    'psx_app.main._compute_broker_statements': '1.3.176',
     'psx_app.services.account_service.AccountService.get_account_report': 'commission-pkr-v1',
     # v1.3.88: bumped for the Futures card shape — v1.3.87 added the
     # futures_card key without bumping, so reports cached the same day
@@ -35,8 +38,8 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.128',
     'psx_app.services.positioning13106.Positioning13106.report': '1.3.157',  # v1.3.157 expiry-rule cache bust
     'psx_app.services.signals13107.Signals13107.report': '1.3.128',
-    'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.139',
-    'psx_app.services.sectorcards13109.SectorCards13109.report': '1.3.128',
+    'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.176',
+    'psx_app.services.sectorcards13109.SectorCards13109.report': '1.3.176',
     'psx_app.services.racechart13119.RaceChart13119.report': '1.3.128',
     'psx_app.services.racechart13119.RaceChart13119.report_years': '1.3.128',
     'psx_app.services.from52weekhigh13132.From52WeekHigh13132.report': '1.3.134',
