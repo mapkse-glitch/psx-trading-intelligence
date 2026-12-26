@@ -110,7 +110,7 @@ def test_overview_and_broker_wired_with_namespace():
     # in-memory first layer kept on both endpoints
     assert 'res = _compute_overview(brief)' in src
     assert "res = _compute_broker_statements()" in src
-    assert 'version="1.3.180"' in src
+    assert 'version="1.3.181"' in src
 
 
 def test_sector_cards_batched_queries_same_output(tmp_path):

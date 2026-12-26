@@ -67,5 +67,5 @@ def test_big_records_data_lazy_loaded():
 
 
 def test_version_13177():
-    assert 'version="1.3.180"' in (ROOT / "psx_app/main.py").read_text()
-    assert "1.3.180" in (ROOT / "psx_app/static/index.html").read_text()
+    assert 'version="1.3.181"' in (ROOT / "psx_app/main.py").read_text()
+    assert "1.3.181" in (ROOT / "psx_app/static/index.html").read_text()
