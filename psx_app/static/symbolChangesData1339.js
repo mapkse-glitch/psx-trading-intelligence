@@ -1,7 +1,9 @@
-// PSX company name & trading symbol changes, 2004-2026 (178 entries, newest first).
-// Generated from symbol_changes_verified.json — do not hand-edit; regenerate from the verified JSON.
+// PSX company name & trading symbol changes, 2004-2026 (180 entries, newest first).
+// Generated from symbol_changes_verified.json; new PSX 'Change of Security Name & Symbol' notices appended automatically by tools/daily_announcement_check.py (GitHub Actions self-check, v1.3.182).
 // Status: "Official" = confirmed by a PSX publication; "Archive-only" = KSEStocks Renamed Companies archive only.
 const SYMBOL_CHANGES_1339=[
+{old:"ACPL",nw:"FALCON",date:"2026-12-29",oldCompany:"Attock Cement Pakistan Limited",newCompany:"Falcon Cement Limited",source:"PSX Notice (24-Dec-2026)",status:"Official"},
+{old:"LSEVL",nw:"MVL",date:"2026-12-29",oldCompany:"LSE Ventures Limited",newCompany:"Market Ventures Limited",source:"PSX Notice PSX/N-1644 (24-Dec-2026)",status:"Official"},
 {old:"LOTCHEM",nw:"NOVENTRA",date:"2026-11-30",oldCompany:"Lotte Chemical Pakistan Limited",newCompany:"Noventra Limited",source:"PSX Notice PSX/N-1399 (13-Nov-2026)",status:"Official",note:"Upcoming as of 29-Nov-2026."},
 {old:"TPLI",nw:"JAZZSURE",date:"2026-11-13",oldCompany:"TPL Insurance Limited",newCompany:"JazzSure Insurance Limited",source:"PSX Notice PSX/N-1373 (10-Nov-2026)",status:"Official"},
 {old:"SGPL",nw:"CWHC",date:"2026-10-23",oldCompany:"S.G. Power Limited",newCompany:"Crestwell Healthcare Limited",source:"PSX Notice PSX/N-1282 (20-Oct-2026)",status:"Official"},
