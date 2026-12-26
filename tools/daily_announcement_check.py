@@ -166,7 +166,153 @@ def main():
             print(d, a)
         except Exception as e:  # 404/unpublished: log, continue; never corrupt
             print(d, "SKIP", e)
+    try:  # symbol/name changes: independent, failure never breaks sheet check
+        n = process_symbol_changes(dry)
+        total += n
+        print("SYMBOL_CHANGES_ADDED", n)
+    except Exception as e:
+        print("SYMBOL SKIP all", e)
     print("TOTAL_ADDED", total)
+
+
+# --- Company name & symbol changes (v1.3.182, Muhammad 26 Dec 2026) ---
+# Enumerate PSX Notices (type=E) titled "Change of Security Name & Symbol"
+# on dps.psx.com.pk/announcements, parse old/new name+symbol from the title,
+# then read the notice PDF for notice number/date + effective date.
+# High-confidence only: a row is appended ONLY when title pair AND PDF
+# effective date both parse; anything else is logged and skipped, never
+# invented. Existing rows are never edited or deleted. Failure here (e.g.
+# PSX WAF 403 from some IPs) must not break the announcement-sheet check.
+import html as _html
+import urllib.parse
+
+SYMBOL_FILE = "symbolChangesData1339.js"
+_MONTHS = {m: i + 1 for i, m in enumerate(
+    ["January", "February", "March", "April", "May", "June", "July",
+     "August", "September", "October", "November", "December"])}
+
+def _title_side(side):
+    side = " ".join(side.split()).strip(" .")
+    m = re.search(r"[\"“'‘]([A-Z][A-Z0-9]{0,11})[\"”'’]\s*$", side) or \
+        re.search(r"\(([A-Z][A-Z0-9]{0,11})\)\s*$", side)
+    if not m:
+        return None
+    company = side[:m.start()].strip(" '‘’\"“”()")
+    if len(company) < 3:
+        return None
+    return company, m.group(1)
+
+def parse_symbol_title(title):
+    """'Change of Security Name & Symbol from X (OLD) to Y (NEW)' -> row parts."""
+    t = " ".join(_html.unescape(title).split())
+    m = re.search(r"Change of Security Name(?:\s*&\s*Symbol)?\s+from\s+(.+?)\s+to\s+(.+)$", t, re.I)
+    if not m:
+        return None
+    old, new = _title_side(m.group(1)), _title_side(m.group(2))
+    if not old or not new or old[1] == new[1]:
+        return None  # name-only / unparseable: skip, never guess a symbol
+    return {"old": old[1], "nw": new[1], "oldCompany": old[0], "newCompany": new[0]}
+
+def parse_notice_text(text):
+    """Notice PDF text -> effective_date ISO, notice_no, notice_date ISO."""
+    t = " ".join(text.split())
+    eff = re.search(r"effective from\s+(?:\w+day,\s*)?([A-Z][a-z]+)\s+(\d{1,2}),\s*(\d{4})", t)
+    if not eff or eff.group(1) not in _MONTHS:
+        return None
+    out = {"effective_date": f"{eff.group(3)}-{_MONTHS[eff.group(1)]:02d}-{int(eff.group(2)):02d}",
+           "notice_no": None, "notice_date": None}
+    no = re.search(r"PSX/N-(\d+)", t)
+    if no:
+        out["notice_no"] = f"PSX/N-{no.group(1)}"
+    d = re.search(r"\b([A-Z][a-z]+)\s+(\d{1,2}),\s*(\d{4})\b", t)
+    if d and d.group(1) in _MONTHS:
+        out["notice_date"] = f"{d.group(3)}-{_MONTHS[d.group(1)]:02d}-{int(d.group(2)):02d}"
+    return out
+
+def parse_announcements_html(page):
+    """Candidate notices: anchor text is the title, href/data-images the file."""
+    out = []
+    for m in re.finditer(r"<a\b([^>]*)>(.*?)</a>", page, re.S | re.I):
+        attrs, inner = m.group(1), re.sub(r"<[^>]+>", " ", m.group(2))
+        title = " ".join(_html.unescape(inner).split())
+        if "change of security name" not in title.lower():
+            continue
+        href = re.search(r'href="([^"]+)"', attrs)
+        img = re.search(r'data-images="([^"]+)"', attrs)
+        url = href.group(1) if href else (f"/download/image/{img.group(1)}" if img else None)
+        if url:
+            out.append({"title": title, "url": urllib.parse.urljoin("https://dps.psx.com.pk", url)})
+    return out
+
+def _symbol_rows(text):
+    return [(m.group(1), m.group(2), m.group(3)) for m in re.finditer(
+        r'\{old:"([^"]+)",nw:"([^"]+)",date:"(\d{4}-\d{2}-\d{2})"', text)]
+
+def process_symbol_changes(dry=False, fetch_page=None, fetch_pdf=None):
+    """Append new verified symbol-change rows; returns count added."""
+    path = STATIC / SYMBOL_FILE
+    text = path.read_text()
+    existing = {(o, n) for o, n, _ in _symbol_rows(text)}
+    if fetch_page is None:
+        today = date.today()
+        body = urllib.parse.urlencode({
+            "type": "E", "symbol": "", "query": "Change of Security Name",
+            "count": 50, "offset": 0, "page": "annc",
+            "date_from": (today - timedelta(days=21)).isoformat(),
+            "date_to": today.isoformat()}).encode()
+        req = urllib.request.Request(
+            "https://dps.psx.com.pk/announcements", data=body,
+            headers={"User-Agent": "Mozilla/5.0", "X-Requested-With": "XMLHttpRequest",
+                     "Referer": "https://dps.psx.com.pk/announcements"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            page = r.read().decode("utf-8", "ignore")
+    else:
+        page = fetch_page()
+    added = 0
+    for cand in parse_announcements_html(page):
+        row = parse_symbol_title(cand["title"])
+        if not row or (row["old"], row["nw"]) in existing:
+            continue
+        try:
+            if fetch_pdf is not None:
+                pdf = fetch_pdf(cand["url"])
+            else:
+                req = urllib.request.Request(cand["url"], headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    pdf = r.read()
+            if not pdf.startswith(b"%PDF"):
+                print("SYMBOL SKIP not-pdf", cand["title"][:80]); continue
+            notice = parse_notice_text(sheet_text(pdf))
+        except Exception as e:
+            print("SYMBOL SKIP", row["old"], "->", row["nw"], e); continue
+        if not notice:
+            print("SYMBOL SKIP no-effective-date", cand["title"][:80]); continue
+        src_date = notice["notice_date"] or notice["effective_date"]
+        y, mo, dd = src_date.split("-")
+        mon = [k for k, v in _MONTHS.items() if v == int(mo)][0][:3]
+        source = (f"PSX Notice {notice['notice_no']} ({dd}-{mon}-{y})" if notice["notice_no"]
+                  else f"PSX Notice ({dd}-{mon}-{y})")
+        new_row = {"old": row["old"], "nw": row["nw"], "date": notice["effective_date"],
+                   "oldCompany": row["oldCompany"], "newCompany": row["newCompany"],
+                   "source": source, "status": "Official"}
+        line = "{" + ",".join(f'{k}:{json.dumps(v, ensure_ascii=False)}'
+                               for k, v in new_row.items()) + "},"
+        # Insert newest-first by effective date, existing lines untouched.
+        lines = text.split("\n")
+        idx = next((i for i, l in enumerate(lines)
+                    if (m := re.match(r'\{old:"[^"]+",nw:"[^"]+",date:"(\d{4}-\d{2}-\d{2})"', l))
+                    and m.group(1) < new_row["date"]), None)
+        if idx is None:
+            idx = next(i for i, l in enumerate(lines) if l.strip() == "];")
+        lines.insert(idx, line)
+        text = "\n".join(lines)
+        text = re.sub(r"\(\d+ entries, newest first\)",
+                      f"({len(_symbol_rows(text))} entries, newest first)", text, count=1)
+        existing.add((row["old"], row["nw"])); added += 1
+        print("SYMBOL ADDED", line)
+    if added and not dry:
+        path.write_text(text)
+    return added
 
 if __name__ == "__main__":
     main()
