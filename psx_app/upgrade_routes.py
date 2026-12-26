@@ -225,3 +225,8 @@ from psx_app.services.sector_intelligence1336 import SectorIntelligence1336
 def sector_intelligence(sector:str=Query(...,min_length=1,max_length=150),period:Literal['daily','weekly','monthly','quarterly','yearly']='daily',year:int|None=Query(None,ge=1904,le=9996)):
     try:return SectorIntelligence1336(DB_PATH).report(sector,period,year)
     except ValueError as e:raise HTTPException(422,str(e))
+
+@router.get('/records/broker-strategies-2027')
+def broker_strategies_route():
+    from psx_app.services.broker_strategies13185 import broker_strategies_report
+    return broker_strategies_report(DB_PATH)
