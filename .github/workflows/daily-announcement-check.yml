@@ -35,5 +35,5 @@ jobs:
         run: |
           git config user.name "psx-self-check"
           git config user.email "actions@github.com"
-          git add psx_app/static/dividendsData1339.js psx_app/static/rightsBonusData13141.js psx_app/static/announcementXdData13161.js
+          git add psx_app/static/dividendsData1339.js psx_app/static/rightsBonusData13141.js psx_app/static/announcementXdData13161.js psx_app/static/symbolChangesData1339.js
           git diff --cached --quiet && echo "Nothing new - silent" || git commit -m "Daily announcement self-check: Records updated from PSX sheet" && git push
