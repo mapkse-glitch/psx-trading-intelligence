@@ -1,4 +1,4 @@
-"""v1.3.182 IPO ranking table below cards, best to worst."""
+"""v1.3.183 IPO ranking table below cards, best to worst."""
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -16,4 +16,4 @@ def test_ranking_table_wiring():
 def test_ranking_phone_squeeze_and_version():
     css = (ROOT / "psx_app/static/styles.css").read_text()
     assert ".ipo-rank13181" in css and "max-width:650px" in css
-    assert 'version="1.3.182"' in (ROOT / "psx_app/main.py").read_text()
+    assert 'version="1.3.183"' in (ROOT / "psx_app/main.py").read_text()

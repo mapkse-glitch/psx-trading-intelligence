@@ -1,4 +1,4 @@
-"""v1.3.182 symbol/name changes: ACPL->FALCON + LSEVL->MVL rows and
+"""v1.3.183 symbol/name changes: ACPL->FALCON + LSEVL->MVL rows and
 GitHub Actions self-check auto-append of PSX 'Change of Security Name &
 Symbol' notices (Muhammad 26 Dec 2026). Exact notice strings used."""
 import importlib.util
@@ -113,5 +113,5 @@ def test_process_appends_and_dedupes(tmp_path, monkeypatch):
 def test_workflow_commits_symbol_file_and_version():
     wf = (ROOT / ".github/workflows/daily-announcement-check.yml").read_text()
     assert "symbolChangesData1339.js" in wf
-    assert 'version="1.3.182"' in (ROOT / "psx_app/main.py").read_text()
-    assert "1.3.182" in (ROOT / "psx_app/static/index.html").read_text()
+    assert 'version="1.3.183"' in (ROOT / "psx_app/main.py").read_text()
+    assert "1.3.183" in (ROOT / "psx_app/static/index.html").read_text()
