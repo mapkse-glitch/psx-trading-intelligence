@@ -2172,7 +2172,7 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .ipo-rank13181 th,.ipo-rank13181 td{padding:4px 2px}
 .ipo-sym13181 span{display:none}}
 
-/* v1.3.183 IPO conditional formatting (Muhammad 26 Dec 2026): high green,
+/* v1.3.184 IPO conditional formatting (Muhammad 26 Dec 2026): high green,
    low red, % vs opening minus red else green. Exact #03D815 / #F63131
    both themes; colourful but readable, dark default. */
 .ipo-high13183{color:#03D815!important;font-weight:700}
@@ -2202,3 +2202,41 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 @media(max-width:650px){.ipo-pct13183{padding:1px 6px}.ipo-rank13183{min-width:18px;padding:0 4px}.ipo-rank13181 .ipo-current13183{font-size:10.5px}.ipo-current13183{font-size:14px}}
 :root[data-theme="light"] .ipo-year13183{color:#0369a1}
 :root[data-theme="light"] .ipo-board13183{color:#6d28d9}
+/* v1.3.184 batch-17 alignment + layout */
+.symbol-filter-row1317{align-items:stretch}
+.symbol-filter-row1317>.card{height:100%;box-sizing:border-box}
+.symbol-filter-row1317 .filter-bar{display:flex;align-items:flex-end;gap:14px;flex-wrap:nowrap}
+.symbol-filter-row1317 .filter-bar label{display:flex;flex-direction:column;gap:6px;flex:1 1 0;min-width:0}
+.symbol-filter-row1317 .filter-bar input,.symbol-filter-row1317 .filter-bar select{height:44px;box-sizing:border-box;width:100%}
+.kse100-filters1381{flex-wrap:nowrap;align-items:flex-end}
+.kse100-filters1381 label{flex:1 1 0}
+.kse100-filters1381 label>input{width:100%;min-width:0;box-sizing:border-box}
+.kse100-filters1381 .btn{flex:0 0 auto;align-self:flex-end}
+.sc-filters13184{flex-wrap:nowrap;align-items:flex-end}
+.sc-filters13184 label{display:flex;flex-direction:column;align-items:flex-start;gap:6px;flex:0 1 340px;min-width:0}
+.sc-filters13184 select{height:44px;box-sizing:border-box;width:100%}
+.sc-periods13110{margin-left:0;flex-wrap:nowrap;align-items:center}
+.sc-periods13110 .sc-period-btn13110{height:44px;box-sizing:border-box}
+.ipo-filter13180{flex-wrap:nowrap;align-items:flex-end}
+.ipo-filter13180 label{display:flex;flex-direction:column;gap:6px;flex:1 1 0;min-width:0}
+.ipo-filter13180 input,.ipo-filter13180 select{height:44px;box-sizing:border-box;width:100%}
+.volume-layout13184{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"date count" "charts charts" "table table";align-items:stretch}
+.volume-date13184{grid-area:date;height:100%;box-sizing:border-box;margin-bottom:0}
+.volume-main13184{display:contents}
+.volume-count13184{grid-area:count;height:100%;box-sizing:border-box;margin-bottom:0}
+.volume-charts13184{grid-area:charts}
+.volume-table13184{grid-area:table}
+.volume-date13184 label{display:flex;flex-direction:column;gap:6px}
+.volume-date13184 input{height:44px;box-sizing:border-box;width:100%}
+.volume-count13184 .top-n139 button{height:44px;box-sizing:border-box}
+.volume-charts13184 .market-svg{width:100%;height:auto}
+.analytic-label-high1337{fill:#03D815;font-weight:800;font-size:14px}
+.analytic-label-low1337{fill:#F63131;font-weight:800;font-size:14px}
+.x-date13184{font-size:10.5px}
+@media(max-width:760px){
+.symbol-filter-row1317 .filter-bar{flex-wrap:wrap}
+.kse100-filters1381{flex-wrap:wrap}.kse100-filters1381 label{flex:1 1 140px}
+.sc-filters13184{flex-wrap:wrap}.sc-periods13110{flex-wrap:wrap}
+.volume-layout13184{display:block}
+.volume-date13184,.volume-count13184{height:auto;margin-bottom:16px}
+}

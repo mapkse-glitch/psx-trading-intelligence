@@ -23,7 +23,7 @@ async function renderRecords1339(container){
  const date=s.date,endpoint=tab==='highs'?'new-highs':'estimated-caps';const data=date?await panelGet1322('/api/v139/records/'+endpoint+'?'+new URLSearchParams({date})):null;
  if(!currentViewRender(container,ticket)||state.currentView!=='records'||s.tab!==tab||s.date!==date)return;
  const filter=`<section class="card filter-bar"><label>Date <input type="date" value="${h(date)}" onchange="recordsSet1339('date',this.value)"></label></section>`;
- let body=tab==='highs'?recordsHighTable1339('New All-Time High',data)+recordsHighTable1339('New Closing High',data):`<p class="muted">Estimated using imported prices; official limits and exceptions are unavailable.</p><div class="grid-2">${recordsCapTable1339('Upper lock reached',data?.upper||[],data?.coverage?.upper,data?.status)}${recordsCapTable1339('Lower lock reached',data?.lower||[],data?.coverage?.lower,data?.status)}</div>`;
+ let body=tab==='highs'?recordsHighTable1339('New All-Time High',data)+recordsHighTable1339('New Closing High',data):`<div class="grid-2">${recordsCapTable1339('Upper lock reached',data?.upper||[],data?.coverage?.upper,data?.status)}${recordsCapTable1339('Lower lock reached',data?.lower||[],data?.coverage?.lower,data?.status)}</div>`;
  container.innerHTML=recordsTabs1339()+filter+body;enhanceWorkspace();
  }catch(e){if(currentViewRender(container,ticket))container.innerHTML=recordsTabs1339()+`<section class="card" role="alert"><h3>Records unavailable</h3><p>${h(e.message)}</p><button class="btn btn-secondary" onclick="renderRecords1339(document.getElementById('viewContainer'))">Retry</button></section>`;}
  finally{if(currentViewRender(container,ticket))container.removeAttribute('aria-busy');}

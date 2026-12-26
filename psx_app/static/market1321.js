@@ -11,7 +11,7 @@ function panelGet1322(url){
  const scope=state.apiCache||(state.apiCache={});let cache=panelCaches1322.get(scope);
  if(!cache){cache=new Map();panelCaches1322.set(scope,cache);}
  const hit=cache.get(url);if(hit?.promise)return hit.promise;
- if(hit&&Date.now()-hit.at<30000)return Promise.resolve(hit.data);
+ const ttl13184=/positioning|signals|trade-plan|sector-cards|futures\/comparison/.test(url)?300000:30000;if(hit&&Date.now()-hit.at<ttl13184)return Promise.resolve(hit.data);
  const entry={};entry.promise=apiGet(url,false).then(data=>{cache.set(url,{data,at:Date.now()});if(cache.size>48){for(const [key,value] of cache){if(cache.size<=48)break;if(!value.promise)cache.delete(key);}}return data;},error=>{cache.delete(url);throw error;});cache.set(url,entry);return entry.promise;
 }
 function number1321(value,decimals=2){return value==null?'N/A':fmtNum(value,decimals);}
