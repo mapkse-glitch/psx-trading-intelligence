@@ -2,8 +2,8 @@ from pathlib import Path
 R=Path(__file__).resolve().parents[1]
 def read(p): return (R/p).read_text()
 def test_version():
-    assert 'content="1.3.184"' in read('psx_app/static/index.html')
-    assert 'version="1.3.184"' in read('psx_app/main.py')
+    assert 'content="1.3.185"' in read('psx_app/static/index.html')
+    assert 'version="1.3.185"' in read('psx_app/main.py')
 def test_ledger_total_colour():
     t=read('psx_app/static/brokerStatement1382.js')
     assert "Statement Total as printed: <span" in t and "'pos'" in t and "'neg'" in t
