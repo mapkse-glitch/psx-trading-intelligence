@@ -2240,3 +2240,8 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .volume-layout13184{display:block}
 .volume-date13184,.volume-count13184{height:auto;margin-bottom:16px}
 }
+
+/* v1.3.185 broker strategies */
+.broker2027-kpis13185{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.broker2027-kpis13185>div{display:flex;flex-direction:column;gap:4px}
+.broker2027-big13185{font-size:22px;font-weight:800}
