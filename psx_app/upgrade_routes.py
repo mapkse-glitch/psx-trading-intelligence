@@ -41,6 +41,11 @@ def estimated_caps_route(date:str=Query(...,max_length=10)):
     try:return estimated_caps(DB_PATH,date)
     except ValueError as error:raise HTTPException(422,str(error))
 
+@router.get('/records/ipos')
+def ipos_route():
+    from psx_app.services.ipos13180 import ipos_report
+    return ipos_report(DB_PATH)
+
 @router.get('/top-symbol-volumes')
 def top_symbol_volumes_route(date:str=Query(...,max_length=10),symbol:str=Query('',max_length=24)):
     from psx_app.services.top_volume1339 import top_volumes
