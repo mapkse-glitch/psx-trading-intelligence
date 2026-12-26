@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 # Only reports whose response shape changed need a new cache namespace.
 CACHE_VERSION_OVERRIDES = {
     'psx_app.services.ipos13180.Ipos13180.report': '1.3.181',
+    'psx_app.services.broker_strategies13185.BrokerStrategies13185.report': '1.3.185',
     # v1.3.176: overview + broker-statements payloads persisted (speed fix).
     'psx_app.main._compute_overview': '1.3.176',
     'psx_app.main._compute_broker_statements': '1.3.176',
@@ -116,8 +117,7 @@ def persisted_result(fn):
         path=getattr(args[0],'db_path',None) if args else None
         with get_connection(path) as c:
             got=c.execute("SELECT r.value,(SELECT payload_json FROM analysis_cache WHERE cache_key=? AND revision=r.value) FROM psx_runtime r WHERE r.key='revision'",(key,)).fetchone()
-            vals=list(got.values()) if isinstance(got,dict) else list(got)
-            rev,row=vals[0],(vals[1],) if len(vals)>1 and vals[1] else None
+            rev,row=got[0],(got[1],) if got[1] else None
         mem_key=key+':'+str(rev)
         packed=_mem_get(mem_key)
         if packed is not None:
