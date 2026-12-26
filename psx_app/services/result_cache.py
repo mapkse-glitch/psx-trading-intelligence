@@ -42,10 +42,10 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.178',
     'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.178',
     'psx_app.services.basis_change13166.BasisChange13166.report': '1.3.178',
-    'psx_app.services.positioning13106.Positioning13106.report': '1.3.178',  # v1.3.157 expiry-rule cache bust
-    'psx_app.services.signals13107.Signals13107.report': '1.3.178',
-    'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.176',
-    'psx_app.services.sectorcards13109.SectorCards13109.report': '1.3.176',
+    'psx_app.services.positioning13106.Positioning13106.report': '1.3.184',  # v1.3.157 expiry-rule cache bust
+    'psx_app.services.signals13107.Signals13107.report': '1.3.184',
+    'psx_app.services.tradeplan13108.TradePlan13108.report': '1.3.184',
+    'psx_app.services.sectorcards13109.SectorCards13109.report': '1.3.184',
     'psx_app.services.racechart13119.RaceChart13119.report': '1.3.128',
     'psx_app.services.racechart13119.RaceChart13119.report_years': '1.3.128',
     'psx_app.services.from52weekhigh13132.From52WeekHigh13132.report': '1.3.134',
@@ -72,6 +72,14 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.intelligence_service.IntelligenceService.run_automated_technical_analyst': '1.3.158',
 }
 
+# v1.3.184: these reports depend only on imported data (revision), not the
+# calendar day, so the day must not force a cold recompute every morning.
+DAY_INDEPENDENT = {
+    'psx_app.services.positioning13106.Positioning13106.report',
+    'psx_app.services.signals13107.Signals13107.report',
+    'psx_app.services.tradeplan13108.TradePlan13108.report',
+    'psx_app.services.sectorcards13109.SectorCards13109.report',
+}
 _MEM=OrderedDict(); _MEM_BYTES=0; _MEM_LOCK=threading.Lock()
 _MEM_MAX_BYTES=32*1024*1024
 def _mem_get(key):
@@ -101,16 +109,15 @@ def persisted_result(fn):
         from psx_app.database.schema import get_connection
         bound=sig.bind(*args,**kwargs);bound.apply_defaults()
         values={k:v for k,v in bound.arguments.items() if k!='self'}
-        cache_version=CACHE_VERSION_OVERRIDES.get(fn.__module__+'.'+fn.__qualname__)
-        day=datetime.now(ZoneInfo('Asia/Karachi')).date().isoformat()
-        if cache_version:
-            key=hashlib.sha256(json.dumps([fn.__module__,fn.__qualname__,values,cache_version,day],sort_keys=True,default=str).encode()).hexdigest()
-        else:
-            key=hashlib.sha256(json.dumps([fn.__module__,fn.__qualname__,values,'1.3.17',day],sort_keys=True,default=str).encode()).hexdigest()
+        qual=fn.__module__+'.'+fn.__qualname__
+        cache_version=CACHE_VERSION_OVERRIDES.get(qual)
+        day='' if qual in DAY_INDEPENDENT else datetime.now(ZoneInfo('Asia/Karachi')).date().isoformat()
+        key=hashlib.sha256(json.dumps([fn.__module__,fn.__qualname__,values,cache_version or '1.3.17',day],sort_keys=True,default=str).encode()).hexdigest()
         path=getattr(args[0],'db_path',None) if args else None
         with get_connection(path) as c:
-            rev=c.execute("SELECT value FROM psx_runtime WHERE key='revision'").fetchone()[0]
-            row=c.execute('SELECT payload_json FROM analysis_cache WHERE cache_key=? AND revision=?',(key,rev)).fetchone()
+            got=c.execute("SELECT r.value,(SELECT payload_json FROM analysis_cache WHERE cache_key=? AND revision=r.value) FROM psx_runtime r WHERE r.key='revision'",(key,)).fetchone()
+            vals=list(got.values()) if isinstance(got,dict) else list(got)
+            rev,row=vals[0],(vals[1],) if len(vals)>1 and vals[1] else None
         mem_key=key+':'+str(rev)
         packed=_mem_get(mem_key)
         if packed is not None:
