@@ -27,6 +27,29 @@ function iposCard13180(x,held){
   ${row('Vs opening',iposPct13180(x.pct_vs_opening))}
  </article>`;
 }
+
+function iposRankingTable13181(data){
+ /* v1.3.181: all IPOs ranked best->worst by % vs opening, same payload,
+    no extra server call. Missing % ranks last, shown N/A. */
+ const ranked=[...(data.rows||[])].sort((a,b)=>{
+  const av=a.pct_vs_opening,bv=b.pct_vs_opening;
+  if(av==null&&bv==null)return 0;
+  if(av==null)return 1; if(bv==null)return -1;
+  return bv-av;});
+ const num=v=>v?fmtNum(v):'N/A';
+ const body=ranked.map((x,i)=>`<tr><td>${i+1}</td>
+  <td class="ipo-sym13181"><b>${h(x.symbol)}</b><span>${h(x.company||'N/A')}</span></td>
+  <td>${h(x.year||'N/A')}</td>
+  <td>${x.listing_date?h(fmtDate(x.listing_date)):'N/A'}</td>
+  <td>${num(x.opening_price)}</td><td>${num(x.high)}</td><td>${num(x.low)}</td>
+  <td>${num(x.current)}</td><td>${iposPct13180(x.pct_vs_opening)}</td></tr>`).join('');
+ return `<section class="card ipo-rank-card13181"><div class="card-header">
+  <h3>All IPOs Ranked — Best to Worst</h3><span>${fmtInt(ranked.length)} IPOs</span></div>
+  <p class="muted">Ranked by current price vs opening/offer price, rank 1 best. Price only — not adjusted for dividends, bonus or rights after listing. Table always shows all IPOs, year filter above applies to cards.</p>
+  <table class="ipo-rank13181"><thead><tr><th>#</th><th>Symbol / Company</th><th>Year</th>
+  <th>Listing date</th><th>Opening</th><th>High</th><th>Low</th><th>Current</th><th>% vs Opening</th></tr></thead>
+  <tbody>${body}</tbody></table></section>`;
+}
 async function renderIpos13180(container){
  const ticket=beginViewRender(container);
  container.innerHTML=recordsTabs1339()+(typeof skeleton139==='function'
@@ -60,6 +83,7 @@ async function renderIpos13180(container){
    <p class="muted">${h(data.coverage||'')} Opening price is offer/strike where verified, otherwise first traded open — basis shown on every card. High/low/current from imported dashboard data.</p></section>`;
   container.innerHTML=recordsTabs1339()+head+filter
    +`<div class="ipo-grid13180" id="ipoGrid13180"></div>`
+   +iposRankingTable13181(data)
    +(rows.length?'':'<section class="card">No IPOs match this filter.</section>');
   /* Top cards first, below progressively; data already local. */
   const grid=document.getElementById('ipoGrid13180');
