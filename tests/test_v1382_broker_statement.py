@@ -384,7 +384,7 @@ def test_ledger_card_actual_balance_after_dfc_demand(tmp_path):
         html = _render_tab(acct, date, tmp_path)
         card = _kpi_card(html, "Ledger balance")
         assert f'<div class="kpi-value {cls}">{actual}</div>' in card, (acct, date)
-        assert f"Statement Total as printed: {total}" in card, (acct, date)
+        assert f'Statement Total as printed: <span class="{"pos" if total.endswith(" Cr") else "neg"}">{total}</span>' in card, (acct, date)
         assert f"DFC Demand: Rs {dfc}" in card, (acct, date)
         # Actual figure comes before the statement Total below it.
         assert card.index(actual) < card.index(total), (acct, date)

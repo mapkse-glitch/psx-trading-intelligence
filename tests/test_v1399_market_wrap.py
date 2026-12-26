@@ -92,7 +92,7 @@ def test_high_low_points_vs_previous_close():
     src = (STATIC / 'marketWrap1399.js').read_text()
     assert 'wrapSigned1399(idx.high-idx.prev_close)' in src
     assert 'wrapSigned1399(idx.low-idx.prev_close)' in src
-    assert 'points</span> vs previous close' in src
+    assert 'vs previous close' not in src  # v1.3.184 removed
 
 
 def test_open_points_and_bigger_headers():

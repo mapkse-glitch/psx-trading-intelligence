@@ -74,4 +74,4 @@ def test_three_card_grid_highlight_theme_and_cached_api_unchanged():
     assert 'tr.row-max-high1318.row-min-low1318' in css and 'extreme-high-cell1318' in css
     assert 'background:var(--extreme-row-bg1318)!important' in css
     # This feature is presentational and must not invalidate old API results or add DB work.
-    assert "values,'1.3.17'" in (ROOT/'psx_app/services/result_cache.py').read_text()
+    assert "cache_version or '1.3.17'" in (ROOT/'psx_app/services/result_cache.py').read_text()

@@ -44,4 +44,4 @@ def test_range_uses_canonical_colors_and_does_not_change_backend():
  assert 'var(--pos-green) var(--upper-strength1319)' in css
  assert 'var(--neg-red) var(--lower-strength1319)' in css
  assert 'var(--pos-green) 12%,var(--bg-card)' in css
- assert "values,'1.3.17'" in (ROOT/'psx_app/services/result_cache.py').read_text()
+ assert "cache_version or '1.3.17'" in (ROOT/'psx_app/services/result_cache.py').read_text()
