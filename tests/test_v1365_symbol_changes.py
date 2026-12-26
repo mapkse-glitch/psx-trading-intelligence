@@ -1,4 +1,4 @@
-"""Symbol Changes tab (5th Records tab): 178 rows, date-aware Upcoming badge,
+"""Symbol Changes tab (5th Records tab): 180 rows, date-aware Upcoming badge,
 single-page pagination hidden (v1.3.65).
 
 v1.3.65: the LOTCHEM -> NOVENTRA Records badge is date-aware (it was stuck on
@@ -40,9 +40,9 @@ def _to_verified(r):
 def test_data_file_matches_verified_json():
     rows = _load_data_file()
     verified = json.loads(VERIFIED.read_text())
-    assert len(rows) == len(verified) == 178
+    assert len(rows) == len(verified) == 180
     assert [_to_verified(r) for r in rows] == sorted(verified, key=lambda r: r["effective_date"], reverse=True)
-    assert sum(1 for r in rows if r["status"] == "Official") == 135
+    assert sum(1 for r in rows if r["status"] == "Official") == 137
     assert sum(1 for r in rows if r["status"] == "Archive-only") == 43
     keys = [(r["old"], r["nw"], r["date"]) for r in rows]
     assert len(keys) == len(set(keys))
@@ -112,21 +112,21 @@ def test_badge_is_date_aware(tmp_path):
     # No static-note check anywhere in the renderer any more.
     assert "note.includes('Upcoming')" not in js
     assert "r.date>today" in js
-    # On the effective date itself (30 Nov 2026) the NOVENTRA row has no badge.
-    out = _run_symbol_changes(tmp_path, "2026-11-30")
-    assert "178 changes · 135 Official · 43 Archive-only" in out["outAll"]
-    assert "NOVENTRA" in out["outAll"]
+    # On the effective date itself (29 Dec 2026, ACPL/LSEVL v1.3.182) no badge.
+    out = _run_symbol_changes(tmp_path, "2026-12-29")
+    assert "180 changes · 137 Official · 43 Archive-only" in out["outAll"]
+    assert "FALCON" in out["outAll"] and "MVL" in out["outAll"]
     assert "Upcoming" not in out["outAll"]
     assert "Upcoming" not in out["outChain"]
-    # The day before, the same row is still upcoming.
-    out = _run_symbol_changes(tmp_path, "2026-11-29")
+    # The day before, those rows are still upcoming.
+    out = _run_symbol_changes(tmp_path, "2026-12-28")
     assert "Upcoming" in out["outAll"]
     assert "Upcoming" in out["outChain"]
 
 
 def test_pagination_hidden_on_single_page(tmp_path):
     out = _run_symbol_changes(tmp_path, "2026-11-30")
-    # Unfiltered (178 rows, 4 pages): pagination is shown.
+    # Unfiltered (180 rows, 4 pages): pagination is shown.
     assert "Page 1 of 4" in out["outAll"]
     assert "Previous" in out["outAll"] and "Next" in out["outAll"]
     # Single-page results: no Previous/Next and no "Page 1 of 1".

@@ -39,5 +39,5 @@ def test_skeleton_progressive():
     assert "#03D815" in css and "#F63131" in css
 
 def test_version():
-    assert 'version="1.3.181"' in (ROOT/"psx_app/main.py").read_text()
-    assert "1.3.181" in (ROOT/"psx_app/static/index.html").read_text()
+    assert 'version="1.3.182"' in (ROOT/"psx_app/main.py").read_text()
+    assert "1.3.182" in (ROOT/"psx_app/static/index.html").read_text()
