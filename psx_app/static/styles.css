@@ -2171,3 +2171,34 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 @media(max-width:650px){.ipo-rank13181{font-size:10.5px}
 .ipo-rank13181 th,.ipo-rank13181 td{padding:4px 2px}
 .ipo-sym13181 span{display:none}}
+
+/* v1.3.183 IPO conditional formatting (Muhammad 26 Dec 2026): high green,
+   low red, % vs opening minus red else green. Exact #03D815 / #F63131
+   both themes; colourful but readable, dark default. */
+.ipo-high13183{color:#03D815!important;font-weight:700}
+.ipo-low13183{color:#F63131!important;font-weight:700}
+.ipo-pct13183{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:800;white-space:nowrap}
+.ipo-pct13183.ipo-up13183{color:#03D815!important;background:rgba(3,216,21,.14);border:1px solid rgba(3,216,21,.45)}
+.ipo-pct13183.ipo-down13183{color:#F63131!important;background:rgba(246,49,49,.14);border:1px solid rgba(246,49,49,.45)}
+.ipo-pct13183.ipo-flat13183{background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.4)}
+.ipo-card13183{border-top:3px solid rgba(148,163,184,.5)}
+.ipo-card13183.ipo-up13183{border-top-color:#03D815;background:linear-gradient(180deg,rgba(3,216,21,.07),transparent 55%)}
+.ipo-card13183.ipo-down13183{border-top-color:#F63131;background:linear-gradient(180deg,rgba(246,49,49,.07),transparent 55%)}
+.ipo-sym13183{letter-spacing:.02em}
+.ipo-card13183.ipo-up13183 .ipo-sym13183{color:#03D815}
+.ipo-card13183.ipo-down13183 .ipo-sym13183{color:#F63131}
+.ipo-chips13183{display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.ipo-year13183{background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.45);color:#38bdf8}
+.ipo-board13183{background:rgba(167,139,250,.16);border:1px solid rgba(167,139,250,.45);color:#a78bfa}
+.ipo-current13183{font-size:15px;font-weight:800}
+.ipo-current13183.ipo-up13183{color:#03D815}
+.ipo-current13183.ipo-down13183{color:#F63131}
+.ipo-rank13181 tr.ipo-up13183 td:first-child{box-shadow:inset 3px 0 0 #03D815}
+.ipo-rank13181 tr.ipo-down13183 td:first-child{box-shadow:inset 3px 0 0 #F63131}
+.ipo-rank13183{display:inline-block;min-width:24px;padding:1px 6px;border-radius:999px;font-weight:800;text-align:center;background:rgba(148,163,184,.14)}
+.ipo-rank13183.ipo-top13183{color:#03D815;background:rgba(3,216,21,.16);border:1px solid rgba(3,216,21,.5)}
+.ipo-rank13183.ipo-bottom13183{color:#F63131;background:rgba(246,49,49,.16);border:1px solid rgba(246,49,49,.5)}
+.ipo-rank13181 .ipo-current13183{font-size:13px}
+@media(max-width:650px){.ipo-pct13183{padding:1px 6px}.ipo-rank13183{min-width:18px;padding:0 4px}.ipo-rank13181 .ipo-current13183{font-size:10.5px}.ipo-current13183{font-size:14px}}
+:root[data-theme="light"] .ipo-year13183{color:#0369a1}
+:root[data-theme="light"] .ipo-board13183{color:#6d28d9}

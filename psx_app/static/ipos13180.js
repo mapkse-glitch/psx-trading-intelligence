@@ -4,25 +4,28 @@
 const ipos13180={year:'ALL',search:'',data:null,held:null};
 function iposSet13180(k,v){ipos13180[k]=v;renderIpos13180(document.getElementById('viewContainer'));}
 function iposPct13180(v){
- if(v==null||!isFinite(v))return '<span class="muted">N/A</span>';
- const cls=v>0?'pos':v<0?'neg':'muted';
- return `<span class="${cls}">${v>0?'+':''}${fmtNum(v)}%</span>`;
+ /* v1.3.183: % pill, minus red #F63131 else green #03D815 (0 neutral). */
+ if(v==null||!isFinite(v))return '<span class="ipo-pct13183 ipo-flat13183 muted">N/A</span>';
+ const cls=v>0?'pos ipo-up13183':v<0?'neg ipo-down13183':'muted ipo-flat13183';
+ return `<span class="ipo-pct13183 ${cls}">${v>0?'+':''}${fmtNum(v)}%</span>`;
 }
+function iposSignCls13183(v){return v==null||!isFinite(v)||v===0?'ipo-flat13183':v>0?'ipo-up13183':'ipo-down13183';}
 function iposCard13180(x,held){
  const badges=((held&&held[x.symbol])||[]).map(a=>
   `<span class="badge up-held-badge13143">Held in ${h(a.account)} — ${fmtInt(a.q)} shares</span>`).join('');
- const row=(label,value)=>`<div class="ipo-row13180"><span>${label}</span><b>${value}</b></div>`;
- return `<article class="card ipo-card13180">
-  <div class="card-header"><h3>${h(x.symbol)}</h3><span class="badge">${h(x.year)} · ${h(x.board||'Main')}</span></div>
+ const row=(label,value,cls)=>`<div class="ipo-row13180"><span>${label}</span><b${cls?` class="${cls}"`:''}>${value}</b></div>`;
+ const sign=iposSignCls13183(x.pct_vs_opening);
+ return `<article class="card ipo-card13180 ipo-card13183 ${sign}">
+  <div class="card-header"><h3 class="ipo-sym13183">${h(x.symbol)}</h3><span class="ipo-chips13183"><span class="badge ipo-year13183">${h(x.year)}</span><span class="badge ipo-board13183">${h(x.board||'Main')}</span></span></div>
   <p class="muted ipo-company13180">${h(x.company||'N/A')}</p>${badges?`<div>${badges}</div>`:''}
   ${row('Listing date',x.listing_date?h(fmtDate(x.listing_date)):'N/A')}
   ${row('First trade',x.first_trade_date?h(fmtDate(x.first_trade_date)):'N/A')}
   ${row('Opening price',x.opening_price?fmtNum(x.opening_price):'N/A')}
   <p class="muted ipo-basis13180">${h(x.open_basis||'Opening price basis N/A')}</p>
   ${row('First close',x.first_close?fmtNum(x.first_close):'N/A')}
-  ${row('All-time high',x.high?fmtNum(x.high):'N/A')}
-  ${row('All-time low',x.low?fmtNum(x.low):'N/A')}
-  ${row('Current',x.current?fmtNum(x.current):'N/A')}
+  ${row('All-time high',x.high?fmtNum(x.high):'N/A','ipo-high13183')}
+  ${row('All-time low',x.low?fmtNum(x.low):'N/A','ipo-low13183')}
+  ${row('Current',x.current?fmtNum(x.current):'N/A','ipo-current13183 '+sign)}
   ${row('Current date',x.current_date?h(fmtDate(x.current_date)):'N/A')}
   ${row('Vs opening',iposPct13180(x.pct_vs_opening))}
  </article>`;
@@ -37,12 +40,12 @@ function iposRankingTable13181(data){
   if(av==null)return 1; if(bv==null)return -1;
   return bv-av;});
  const num=v=>v?fmtNum(v):'N/A';
- const body=ranked.map((x,i)=>`<tr><td>${i+1}</td>
+ const body=ranked.map((x,i)=>`<tr class="${iposSignCls13183(x.pct_vs_opening)}"><td><span class="ipo-rank13183${i<3?' ipo-top13183':i>=ranked.length-3?' ipo-bottom13183':''}">${i+1}</span></td>
   <td class="ipo-sym13181"><b>${h(x.symbol)}</b><span>${h(x.company||'N/A')}</span></td>
   <td>${h(x.year||'N/A')}</td>
   <td>${x.listing_date?h(fmtDate(x.listing_date)):'N/A'}</td>
-  <td>${num(x.opening_price)}</td><td>${num(x.high)}</td><td>${num(x.low)}</td>
-  <td>${num(x.current)}</td><td>${iposPct13180(x.pct_vs_opening)}</td></tr>`).join('');
+  <td>${num(x.opening_price)}</td><td class="ipo-high13183">${num(x.high)}</td><td class="ipo-low13183">${num(x.low)}</td>
+  <td class="ipo-current13183 ${iposSignCls13183(x.pct_vs_opening)}">${num(x.current)}</td><td>${iposPct13180(x.pct_vs_opening)}</td></tr>`).join('');
  return `<section class="card ipo-rank-card13181"><div class="card-header">
   <h3>All IPOs Ranked — Best to Worst</h3><span>${fmtInt(ranked.length)} IPOs</span></div>
   <p class="muted">Ranked by current price vs opening/offer price, rank 1 best. Price only — not adjusted for dividends, bonus or rights after listing. Table always shows all IPOs, year filter above applies to cards.</p>
