@@ -9,10 +9,10 @@ def read(p):
 
 
 def test_version_and_wiring():
-    assert 'content="1.3.186"' in read('psx_app/static/index.html')
-    assert 'version="1.3.186"' in read('psx_app/main.py')
-    assert 'top30Bars13186.js?v=1.3.186' in read('psx_app/static/index.html')
-    assert "'top30Gainers','Top 30 Gainers'" in read(
+    assert 'content="1.3.187"' in read('psx_app/static/index.html')
+    assert 'version="1.3.187"' in read('psx_app/main.py')
+    assert 'top30Bars13186.js?v=1.3.187' in read('psx_app/static/index.html')
+    assert "'top30Gainers','Top 10 Gainers & Losers'" in read(
         'psx_app/static/market1321.js')
     assert 'renderTop30Bars13186' in read('psx_app/static/upgrade139.js')
     assert "/market/top30-bars" in read('psx_app/upgrade_routes.py')
@@ -58,6 +58,9 @@ def test_dod_ranking_and_sector(tmp_path, monkeypatch):
     svc = Top30Bars13186(_db(tmp_path))
     r = svc.report('dod', 'ALL')
     assert [x['symbol'] for x in r['rows']] == ['AAA', 'BBB']
+    assert [x['symbol'] for x in r['gainers']] == ['AAA', 'BBB']
+    assert [x['symbol'] for x in r['losers']] == ['CCC']
+    assert r['losers'][0]['pct'] == -2.0 and r['losers'][0]['rank'] == 1
     assert r['rows'][0]['pct'] == 10.0 and r['rows'][0]['rank'] == 1
     assert r['sectors'] == ['Banks', 'Cement']
     r2 = svc.report('dod', 'Banks')
