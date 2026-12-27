@@ -2246,7 +2246,7 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .broker2027-kpis13185>div{display:flex;flex-direction:column;gap:4px}
 .broker2027-big13185{font-size:22px;font-weight:800}
 
-/* Top 30 Gainers bars v1.3.187 */
+/* Top 30 Gainers bars v1.3.188 */
 .top30-filters13186{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 .top30-filters13186 label{display:flex;flex-direction:column;gap:4px}
 .top30-filters13186 select,.top30-filters13186 input{height:44px;box-sizing:border-box}
@@ -2261,7 +2261,7 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .top30-table13186{width:100%}
 @media(max-width:640px){.top30-bars13186{height:360px;gap:1px}.top30-pct13186{font-size:6.5px}.top30-sym13186{font-size:7px;max-height:74px}.top30-filters13186 label{flex:1 1 42%}}
 
-/* Top 10 Gainers & Losers 3D animated bars v1.3.187 (LinkedIn reference) */
+/* Top 10 Gainers & Losers 3D animated bars v1.3.188 (LinkedIn reference) */
 .top10-grid13187{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .top10-bars13187{height:400px;gap:6px;padding:26px 10px 0}
 .top10-bar3d13187{width:min(52px,88%);height:0;border-radius:6px 6px 3px 3px;transform-origin:bottom center;
@@ -2278,3 +2278,7 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 @media(max-width:900px){.top10-grid13187{grid-template-columns:1fr}}
 @media(max-width:640px){.top10-bars13187{height:330px;gap:2px;padding:24px 2px 0}.top10-pct13187{font-size:9px}.top10-sym13187{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.top10-bar3d13187,.top10-pct13187,.top10-sym13187{animation:none;height:var(--h);opacity:1}}
+
+/* v1.3.188 Top 10: no tables, green shades gainers, held badge by symbol */
+.top10-sym13187{text-align:center}
+.top10-sym13187 .up-held-badge13143{display:block;margin-top:3px;font-size:8px;padding:1px 4px;white-space:normal;line-height:1.25}
