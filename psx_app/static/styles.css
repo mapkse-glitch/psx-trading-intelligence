@@ -2246,7 +2246,7 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .broker2027-kpis13185>div{display:flex;flex-direction:column;gap:4px}
 .broker2027-big13185{font-size:22px;font-weight:800}
 
-/* Top 30 Gainers bars v1.3.186 */
+/* Top 30 Gainers bars v1.3.187 */
 .top30-filters13186{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 .top30-filters13186 label{display:flex;flex-direction:column;gap:4px}
 .top30-filters13186 select,.top30-filters13186 input{height:44px;box-sizing:border-box}
@@ -2260,3 +2260,21 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .top30-sym13186{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;font-size:clamp(7px,1vw,12px);letter-spacing:.02em;max-height:92px;overflow:hidden;white-space:nowrap}
 .top30-table13186{width:100%}
 @media(max-width:640px){.top30-bars13186{height:360px;gap:1px}.top30-pct13186{font-size:6.5px}.top30-sym13186{font-size:7px;max-height:74px}.top30-filters13186 label{flex:1 1 42%}}
+
+/* Top 10 Gainers & Losers 3D animated bars v1.3.187 (LinkedIn reference) */
+.top10-grid13187{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.top10-bars13187{height:400px;gap:6px;padding:26px 10px 0}
+.top10-bar3d13187{width:min(52px,88%);height:0;border-radius:6px 6px 3px 3px;transform-origin:bottom center;
+ box-shadow:inset -10px 0 14px rgba(0,0,0,.34),inset 8px 0 12px rgba(255,255,255,.26),10px 14px 18px rgba(0,0,0,.38);
+ animation:top10Grow13187 .95s cubic-bezier(.22,1,.36,1) var(--d,0s) forwards}
+.top10-bar3d13187::before{top:-11px;left:5px;right:-5px;height:12px;border-radius:3px;transform:skewX(-38deg);filter:brightness(1.45)}
+.top10-bar3d13187::after{content:"";position:absolute;top:-5px;right:-10px;width:10px;height:calc(100% + 5px);
+ background:inherit;filter:brightness(.62);transform:skewY(-42deg);transform-origin:left top;border-radius:0 3px 3px 0}
+@keyframes top10Grow13187{from{height:0;opacity:.25}to{height:var(--h);opacity:1}}
+.top10-pct13187{color:var(--text-main);text-shadow:none;top:-30px;font-size:clamp(10px,1.15vw,15px);opacity:0;animation:top10Pct13187 .5s ease calc(var(--d,0s) + .55s) forwards}
+@keyframes top10Pct13187{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.top10-sym13187{writing-mode:horizontal-tb;transform:none;font-size:clamp(9px,1vw,13px);max-height:none;opacity:0;animation:top10Pct13187 .5s ease calc(var(--d,0s) + .35s) forwards}
+.top10-col13187 .top30-leader13186{height:18px}
+@media(max-width:900px){.top10-grid13187{grid-template-columns:1fr}}
+@media(max-width:640px){.top10-bars13187{height:330px;gap:2px;padding:24px 2px 0}.top10-pct13187{font-size:9px}.top10-sym13187{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.top10-bar3d13187,.top10-pct13187,.top10-sym13187{animation:none;height:var(--h);opacity:1}}
