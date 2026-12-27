@@ -1,4 +1,4 @@
-"""Top 10 Gainers & Losers 3D bars (v1.3.187, Muhammad 27 Dec 2026).
+"""Top 10 Gainers & Losers 3D bars (v1.3.188, Muhammad 27 Dec 2026).
 
 Market Explorer tab: colorful descending bars, top 10 gainers and
 top 10 losers by % move for DoD / WoW / MoM / QoQ / YoY / Specific Period, with a
