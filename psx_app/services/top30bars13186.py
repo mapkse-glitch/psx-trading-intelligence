@@ -1,7 +1,7 @@
-"""Top 30 Gainers bars (v1.3.186, Muhammad 27 Dec 2026).
+"""Top 10 Gainers & Losers 3D bars (v1.3.187, Muhammad 27 Dec 2026).
 
-Market Explorer tab: colorful descending bars, top 30 symbols by
-% rise for DoD / WoW / MoM / QoQ / YoY / Specific Period, with a
+Market Explorer tab: colorful descending bars, top 10 gainers and
+top 10 losers by % move for DoD / WoW / MoM / QoQ / YoY / Specific Period, with a
 sector filter. Definitions:
   DoD  latest close vs previous trading day close
   WoW  vs close 7 calendar days earlier (nearest trading day on/before)
@@ -64,7 +64,7 @@ class Top30Bars13186:
                 "SELECT MAX(trade_date) FROM equity_ohlcv WHERE volume>0"
             ).fetchone()[0]
             if not as_of:
-                return {"status": "NO_DATA", "rows": [], "sectors": []}
+                return {"status": "NO_DATA", "rows": [], "gainers": [], "losers": [], "sectors": []}
             latest = _parse(as_of)
             if period == "specific":
                 if not start or not end:
@@ -88,8 +88,8 @@ class Top30Bars13186:
                         "WHERE volume>0 AND trade_date<?", (as_of,)
                     ).fetchone()[0]
                     if not prev:
-                        return {"status": "NO_DATA", "rows": [],
-                                "sectors": []}
+                        return {"status": "NO_DATA", "rows": [], "gainers": [],
+                                "losers": [], "sectors": []}
                     start_target = _parse(prev)
 
             # Full company list (sector-wise preferred, never selected).
@@ -110,14 +110,14 @@ class Top30Bars13186:
                         "company_reference WHERE list_name=?", (sel,)):
                     members[sym] = (comp, sec or "N/A")
             if not members:
-                return {"status": "NO_REFERENCE", "rows": [],
+                return {"status": "NO_REFERENCE", "rows": [], "gainers": [], "losers": [],
                         "sectors": [], "as_of": as_of}
             sectors = sorted({s for _, s in members.values()})
             if sector != "ALL":
                 members = {s: v for s, v in members.items()
                            if v[1] == sector}
             if not members:
-                return {"status": "OK", "rows": [], "sectors": sectors,
+                return {"status": "OK", "rows": [], "gainers": [], "losers": [], "sectors": sectors,
                         "as_of": as_of, "period": period,
                         "sector": sector,
                         "definition": DEFINITIONS[period]}
@@ -157,18 +157,23 @@ class Top30Bars13186:
                 if not adj_start or adj_start <= 0:
                     continue
                 pct = (e_close / adj_start - 1) * 100
-                if pct <= 0:
+                if pct == 0:
                     continue
                 rows.append({
                     "symbol": sym, "company": comp, "sector": sec,
                     "start_date": s_dt, "start_close": round(adj_start, 2),
                     "end_date": e_dt, "end_close": round(e_close, 2),
                     "pct": round(pct, 2)})
-            rows.sort(key=lambda r: (-r["pct"], r["symbol"]))
-            rows = rows[:30]
-            for i, r in enumerate(rows, 1):
-                r["rank"] = i
-            return {"status": "OK", "rows": rows, "sectors": sectors,
+            gainers = sorted((r for r in rows if r["pct"] > 0),
+                             key=lambda r: (-r["pct"], r["symbol"]))[:10]
+            losers = sorted((r for r in rows if r["pct"] < 0),
+                            key=lambda r: (r["pct"], r["symbol"]))[:10]
+            for lst in (gainers, losers):
+                for i, r in enumerate(lst, 1):
+                    r["rank"] = i
+            return {"status": "OK", "rows": gainers,
+                    "gainers": gainers, "losers": losers,
+                    "sectors": sectors,
                     "as_of": as_of, "period": period, "sector": sector,
                     "start_target": start_target.isoformat(),
                     "end_target": end_target.isoformat(),
