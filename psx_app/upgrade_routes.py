@@ -113,6 +113,12 @@ def sector_cards_route(sector:str|None=Query(None,max_length=120)):
     from psx_app.services.sectorcards13109 import SectorCards13109
     return SectorCards13109(DB_PATH).report(sector)
 
+@router.get('/market/top30-bars')
+def top30_bars_route(period:str=Query('dod',max_length=10),sector:str=Query('ALL',max_length=80),start:str|None=Query(None,max_length=10),end:str|None=Query(None,max_length=10)):
+    from psx_app.services.top30bars13186 import top30_bars_report
+    try:return top30_bars_report(DB_PATH,period,sector,start,end)
+    except ValueError as error:raise HTTPException(422,str(error))
+
 @router.get('/market/race-chart')
 def race_chart_route(universe:str=Query('kse100',max_length=20),sector:str|None=Query(None,max_length=120),years:int=Query(5,ge=0,le=10)):
     from psx_app.services.racechart13119 import RaceChart13119
