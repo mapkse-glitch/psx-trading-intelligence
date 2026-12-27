@@ -3,13 +3,13 @@ ROOT = Path(__file__).resolve().parents[1]
 def read(p): return (ROOT / p).read_text(encoding='utf-8', errors='ignore')
 
 def test_version_13185():
-    assert 'content="1.3.187"' in read('psx_app/static/index.html')
-    assert 'version="1.3.187"' in read('psx_app/main.py')
+    assert 'content="1.3.188"' in read('psx_app/static/index.html')
+    assert 'version="1.3.188"' in read('psx_app/main.py')
 
 def test_tab_wired():
     r = read('psx_app/static/records1339.js')
     assert '2027 Broker Strategies' in r and 'renderBroker2027_13185' in r
-    assert 'broker2027_13185.js?v=1.3.187' in read('psx_app/static/index.html')
+    assert 'broker2027_13185.js?v=1.3.188' in read('psx_app/static/index.html')
     assert "/records/broker-strategies-2027" in read('psx_app/upgrade_routes.py')
     assert 'BrokerStrategies13185.report' in read('psx_app/services/result_cache.py')
 
@@ -20,7 +20,7 @@ def test_broker_data_honest():
     assert by['akd']['index_target'] == 254500
     assert by['topline']['index_target'] == 220000
     assert by['jsglobal']['status'] == 'awaited'
-    assert 'rfab' not in by  # RFAB = Arif Habib Securities (v1.3.187)
+    assert 'rfab' not in by  # RFAB = Arif Habib Securities (v1.3.188)
     assert by['ahl']['name'].startswith('Arif Habib Securities')
     ahl = {p['symbol']: p['target'] for p in by['ahl']['picks']}
     assert ahl['PSO'] == 594 and ahl['DGKC'] == 242
