@@ -2246,7 +2246,7 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .broker2027-kpis13185>div{display:flex;flex-direction:column;gap:4px}
 .broker2027-big13185{font-size:22px;font-weight:800}
 
-/* Top 30 Gainers bars v1.3.189 */
+/* Top 30 Gainers bars v1.3.190 */
 .top30-filters13186{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 .top30-filters13186 label{display:flex;flex-direction:column;gap:4px}
 .top30-filters13186 select,.top30-filters13186 input{height:44px;box-sizing:border-box}
@@ -2261,7 +2261,7 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .top30-table13186{width:100%}
 @media(max-width:640px){.top30-bars13186{height:360px;gap:1px}.top30-pct13186{font-size:6.5px}.top30-sym13186{font-size:7px;max-height:74px}.top30-filters13186 label{flex:1 1 42%}}
 
-/* Top 10 Gainers & Losers 3D animated bars v1.3.189 (LinkedIn reference) */
+/* Top 10 Gainers & Losers 3D animated bars v1.3.190 (LinkedIn reference) */
 .top10-grid13187{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .top10-bars13187{height:400px;gap:6px;padding:26px 10px 0}
 .top10-bar3d13187{width:min(52px,88%);height:0;border-radius:6px 6px 3px 3px;transform-origin:bottom center;
@@ -2279,11 +2279,11 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 @media(max-width:640px){.top10-bars13187{height:330px;gap:2px;padding:24px 2px 0}.top10-pct13187{font-size:9px}.top10-sym13187{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.top10-bar3d13187,.top10-pct13187,.top10-sym13187{animation:none;height:var(--h);opacity:1}}
 
-/* v1.3.189 Top 10: no tables, green shades gainers, held badge by symbol */
+/* v1.3.190 Top 10: no tables, green shades gainers, held badge by symbol */
 .top10-sym13187{text-align:center}
 .top10-sym13187 .up-held-badge13143{display:block;margin-top:3px;font-size:8px;padding:1px 4px;white-space:normal;line-height:1.25}
 
-/* v1.3.189 Sector Cards gap fix (Muhammad 28 Dec): big empty gap
+/* v1.3.190 Sector Cards gap fix (Muhammad 28 Dec): big empty gap
    above sector/company name inside cards + above card grid.
    Before: section .card padding 22px, header margin 13px +
    padding-bottom 10px, filters margin 4px/12px, card padding
@@ -2300,3 +2300,12 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .sc-wrap13189 .sc-icon13109{width:32px;height:32px;font-size:13px}
 .sc-wrap13189 .sc-change13109{margin:2px 0 6px}
 @media(max-width:600px){.sc-wrap13189{padding:10px 12px 12px}.sc-wrap13189 .sc-card13109{padding:10px 12px}}
+
+/* v1.3.190 Sector Cards heading correction (Muhammad 28 Dec):
+   small 'Sector' label under heading/yellow line removed in JS;
+   period filters moved up — header margin-bottom 6px->2px,
+   padding-bottom 6px->4px, filters margin-top 0, section
+   padding-top 12px->10px. v1.3.189 card compaction kept. */
+.sc-wrap13189{padding-top:10px}
+.sc-wrap13189 .card-header{margin-bottom:2px;padding-bottom:4px}
+.sc-wrap13189 .sc-filters13184{margin-top:0;margin-bottom:8px}

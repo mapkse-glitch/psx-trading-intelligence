@@ -1,6 +1,6 @@
-/* Top 10 Gainers & Losers (v1.3.189, Muhammad 27 Dec 2026, LinkedIn
+/* Top 10 Gainers & Losers (v1.3.190, Muhammad 27 Dec 2026, LinkedIn
    reference): animated 3D bars, sequence-wise rank 1->10 staggered
-   grow, % with sign on bar, symbol below dotted leader. v1.3.189:
+   grow, % with sign on bar, symbol below dotted leader. v1.3.190:
    no tables; gainers green shades darkest rank1 -> lighter rank10,
    losers red shades same logic. Filters period + sector. */
 const top30_13186={period:'dod',sector:'ALL',start:'',end:'',data:null,held:null};
