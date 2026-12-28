@@ -46,7 +46,7 @@ function scCard13109(card){
   :`${chg>0?'+':chg<0?'\u2212':''}Rs ${fmtNum(Math.abs(chg))} (${pct>0?'+':pct<0?'\u2212':''}${fmtNum(Math.abs(pct))}%) ${up?'\u2197':down?'\u2198':''}`;
  const base=period&&period.base_date?`<div class="sc-base13110">vs Rs ${fmtNum(period.base_close)} on ${h(fmtDate(period.base_date))}</div>`:'';
  return `<article class="sc-card13109 ${shade}">
-<div class="sc-head13109">${scIcon13109(card.symbol)}<div><strong>${h(card.symbol)}</strong><small>${h(card.company||card.sector||'')}</small></div></div>
+<div class="sc-head13109">${scIcon13109(card.symbol)}<div><strong>${h(card.symbol)}</strong></div></div>
 <div class="sc-close13109">${card.close==null?'N/A':'Rs '+fmtNum(card.close)}</div>
 <div class="sc-change13109" style="color:${tone}">${change}</div>${base}
 ${scChart13109(card.history,tone)}
@@ -67,7 +67,7 @@ async function renderSectorCards13109(container,ticket){
    return;
   }
   sectorCards13109.sector=r.sector;
-  html+=`<section class="card"><div class="card-header"><h3>Sector Cards - ${h(r.sector||'')}</h3><span>${h(fmtDate(r.as_of))} · ${fmtInt(r.cards.length)} companies</span></div>
+  html+=`<section class="card sc-wrap13189"><div class="card-header"><h3>Sector Cards - ${h(r.sector||'')}</h3><span>${h(fmtDate(r.as_of))} · ${fmtInt(r.cards.length)} companies</span></div>
 <div class="pos-filters13106 sc-filters13184"><label>Sector <select onchange="sectorCardsSelect13109(this)">
 ${(r.sectors||[]).map(s=>`<option value="${h(s.sector)}" ${s.sector===r.sector?'selected':''}>${h(s.sector)} (${fmtInt(s.symbols)})</option>`).join('')}
 </select></label>
