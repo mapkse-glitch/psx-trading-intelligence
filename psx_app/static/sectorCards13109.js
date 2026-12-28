@@ -68,9 +68,9 @@ async function renderSectorCards13109(container,ticket){
   }
   sectorCards13109.sector=r.sector;
   html+=`<section class="card sc-wrap13189"><div class="card-header"><h3>Sector Cards - ${h(r.sector||'')}</h3><span>${h(fmtDate(r.as_of))} · ${fmtInt(r.cards.length)} companies</span></div>
-<div class="pos-filters13106 sc-filters13184"><label><select aria-label="Sector" onchange="sectorCardsSelect13109(this)">
+<div class="pos-filters13106 sc-filters13184"><select aria-label="Sector" onchange="sectorCardsSelect13109(this)">
 ${(r.sectors||[]).map(s=>`<option value="${h(s.sector)}" ${s.sector===r.sector?'selected':''}>${h(s.sector)} (${fmtInt(s.symbols)})</option>`).join('')}
-</select></label>
+</select>
 <span class="sc-periods13110">${SC_PERIODS13110.map(([key,label,full])=>`<button type="button" title="${full}" class="sc-period-btn13110 ${sectorCards13109.period===key?'active':''}" data-period="${key}" onclick="sectorCardsPeriod13110('${key}')">${label}</button>`).join('')}</span>
 </div>
 <div class="sc-grid13109">${r.cards.map(scCard13109).join('')}</div>
