@@ -1,4 +1,4 @@
-"""v1.3.190 IPO conditional formatting: high green, low red, % pill."""
+"""v1.3.191 IPO conditional formatting: high green, low red, % pill."""
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,5 +20,5 @@ def test_ipo_exact_colors_and_version():
     assert ".ipo-low13183{color:#F63131" in css
     assert ".ipo-pct13183.ipo-up13183{color:#03D815" in css
     assert ".ipo-pct13183.ipo-down13183{color:#F63131" in css
-    assert 'version="1.3.190"' in (ROOT / "psx_app/main.py").read_text()
-    assert "1.3.190" in (ROOT / "psx_app/static/index.html").read_text()
+    assert 'version="1.3.191"' in (ROOT / "psx_app/main.py").read_text()
+    assert "1.3.191" in (ROOT / "psx_app/static/index.html").read_text()

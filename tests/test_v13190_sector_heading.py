@@ -1,4 +1,4 @@
-"""v1.3.190 Sector Cards heading small Sector label removed, filters up."""
+"""v1.3.191 Sector Cards heading small Sector label removed, filters up."""
 import pathlib
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 def test_small_sector_label_under_heading_gone():
@@ -13,5 +13,5 @@ def test_filters_moved_up():
     assert ".sc-wrap13189 .sc-filters13184{margin-top:0" in css
     assert ".sc-wrap13189{padding:12px 16px 16px}" in css  # v189 kept
 def test_version():
-    assert 'version="1.3.190"' in (ROOT/"psx_app/main.py").read_text()
-    assert "1.3.190" in (ROOT/"psx_app/static/index.html").read_text()
+    assert 'version="1.3.191"' in (ROOT/"psx_app/main.py").read_text()
+    assert "1.3.191" in (ROOT/"psx_app/static/index.html").read_text()

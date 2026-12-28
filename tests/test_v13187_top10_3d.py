@@ -2,7 +2,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def read(p): return (ROOT/p).read_text(encoding='utf-8',errors='ignore')
 def test_top10_3d_wiring():
-    assert 'content="1.3.190"' in read('psx_app/static/index.html')
+    assert 'content="1.3.191"' in read('psx_app/static/index.html')
     assert "'top30Gainers','Top 10 Gainers & Losers'" in read('psx_app/static/market1321.js')
     js=read('psx_app/static/top30Bars13186.js')
     for s in ('Top 10 Gainers','Top 10 Losers','r.gainers','r.losers','--d:','top10Panel13187'):
