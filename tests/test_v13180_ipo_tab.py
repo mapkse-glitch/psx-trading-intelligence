@@ -1,4 +1,4 @@
-"""v1.3.189 PSX IPO tab in 09 Records."""
+"""v1.3.190 PSX IPO tab in 09 Records."""
 import sqlite3
 from pathlib import Path
 
@@ -49,6 +49,6 @@ def test_ipo_wiring_and_version():
     assert "upcomingHeld13143" in js  # held badge live render
     routes = (ROOT / "psx_app/upgrade_routes.py").read_text()
     assert "/records/ipos" in routes
-    assert 'version="1.3.189"' in (ROOT / "psx_app/main.py").read_text()
-    assert "ipos13180.js?v=1.3.189" in (
+    assert 'version="1.3.190"' in (ROOT / "psx_app/main.py").read_text()
+    assert "ipos13180.js?v=1.3.190" in (
         ROOT / "psx_app/static/index.html").read_text()

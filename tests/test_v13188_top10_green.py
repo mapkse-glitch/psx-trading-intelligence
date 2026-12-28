@@ -1,4 +1,4 @@
-"""v1.3.189 Top 10: tables removed, gainers green shades dark->light."""
+"""v1.3.190 Top 10: tables removed, gainers green shades dark->light."""
 import pathlib, re
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 JS = (ROOT/"psx_app/static/top30Bars13186.js").read_text()
@@ -19,5 +19,5 @@ def test_gainers_green_shades_dark_to_light():
 def test_losers_red_and_held_beside_symbol_and_version():
     assert "[127,29,29]" in JS
     assert "top10-sym13187\">${h(x.symbol)}${top30Held13186(x.symbol)}" in JS
-    assert 'version="1.3.189"' in (ROOT/"psx_app/main.py").read_text()
-    assert "1.3.189" in (ROOT/"psx_app/static/index.html").read_text()
+    assert 'version="1.3.190"' in (ROOT/"psx_app/main.py").read_text()
+    assert "1.3.190" in (ROOT/"psx_app/static/index.html").read_text()

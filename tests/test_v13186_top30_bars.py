@@ -9,9 +9,9 @@ def read(p):
 
 
 def test_version_and_wiring():
-    assert 'content="1.3.189"' in read('psx_app/static/index.html')
-    assert 'version="1.3.189"' in read('psx_app/main.py')
-    assert 'top30Bars13186.js?v=1.3.189' in read('psx_app/static/index.html')
+    assert 'content="1.3.190"' in read('psx_app/static/index.html')
+    assert 'version="1.3.190"' in read('psx_app/main.py')
+    assert 'top30Bars13186.js?v=1.3.190' in read('psx_app/static/index.html')
     assert "'top30Gainers','Top 10 Gainers & Losers'" in read(
         'psx_app/static/market1321.js')
     assert 'renderTop30Bars13186' in read('psx_app/static/upgrade139.js')

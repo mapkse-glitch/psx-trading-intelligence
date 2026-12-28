@@ -1,4 +1,4 @@
-"""v1.3.189 Sector Cards gap minimized (Muhammad 28 Dec 2026)."""
+"""v1.3.190 Sector Cards gap minimized (Muhammad 28 Dec 2026)."""
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CSS = (ROOT/"psx_app/static/styles.css").read_text()
@@ -18,8 +18,8 @@ def test_reduced_gaps():
 
 def test_phone_fit_and_version():
     assert "@media(max-width:600px){.sc-wrap13189{padding:10px 12px 12px}" in CSS
-    assert 'version="1.3.189"' in (ROOT/"psx_app/main.py").read_text()
-    assert "1.3.189" in (ROOT/"psx_app/static/index.html").read_text()
+    assert 'version="1.3.190"' in (ROOT/"psx_app/main.py").read_text()
+    assert "1.3.190" in (ROOT/"psx_app/static/index.html").read_text()
 
 def test_small_sector_label_removed_main_heading_kept():
     assert "<small>" not in JS
