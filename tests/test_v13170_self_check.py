@@ -15,7 +15,7 @@ Board Meeting in Progress"""
 
 def test_parse_results():
     rows = parse_results(SHEET)
-    assert [r["symbol"] for r in rows] == ["JDWS", "MIRKS"]
+    assert [r["symbol"] for r in rows] == ["JDWS", "JDWS", "MIRKS"]  # dual basis, v1.3.193
     assert rows[0]["period"] == "Annual" and rows[0]["year_ended"] == "2026-09-30"
 
 def test_parse_actions_ex_date():
