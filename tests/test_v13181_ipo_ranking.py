@@ -16,4 +16,4 @@ def test_ranking_table_wiring():
 def test_ranking_phone_squeeze_and_version():
     css = (ROOT / "psx_app/static/styles.css").read_text()
     assert ".ipo-rank13181" in css and "max-width:650px" in css
-    assert 'version="1.3.191"' in (ROOT / "psx_app/main.py").read_text()
+    assert 'version="1.3.192"' in (ROOT / "psx_app/main.py").read_text()

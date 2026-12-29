@@ -17,5 +17,5 @@ def test_gap_collapsed():
     # phone: search+select one row, not stacked
     assert ".sc-wrap13189 .select-search-group1329{flex-direction:row}" in css
 def test_version():
-    assert 'version="1.3.191"' in (ROOT/"psx_app/main.py").read_text()
-    assert "1.3.191" in (ROOT/"psx_app/static/index.html").read_text()
+    assert 'version="1.3.192"' in (ROOT/"psx_app/main.py").read_text()
+    assert "1.3.192" in (ROOT/"psx_app/static/index.html").read_text()

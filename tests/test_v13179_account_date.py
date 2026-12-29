@@ -12,5 +12,5 @@ def test_badge_wiring():
     assert "'Broker '+fmtDate(broker)" in js
     assert "' · Trade summary '+fmtDate(trade)" in js
 def test_version():
-    assert 'version="1.3.191"' in (ROOT/"psx_app/main.py").read_text()
-    assert "1.3.191" in (ROOT/"psx_app/static/index.html").read_text()
+    assert 'version="1.3.192"' in (ROOT/"psx_app/main.py").read_text()
+    assert "1.3.192" in (ROOT/"psx_app/static/index.html").read_text()

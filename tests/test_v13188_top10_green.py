@@ -19,5 +19,5 @@ def test_gainers_green_shades_dark_to_light():
 def test_losers_red_and_held_beside_symbol_and_version():
     assert "[127,29,29]" in JS
     assert "top10-sym13187\">${h(x.symbol)}${top30Held13186(x.symbol)}" in JS
-    assert 'version="1.3.191"' in (ROOT/"psx_app/main.py").read_text()
-    assert "1.3.191" in (ROOT/"psx_app/static/index.html").read_text()
+    assert 'version="1.3.192"' in (ROOT/"psx_app/main.py").read_text()
+    assert "1.3.192" in (ROOT/"psx_app/static/index.html").read_text()
