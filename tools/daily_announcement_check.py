@@ -15,8 +15,11 @@ ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "psx_app" / "static"
 SHEET = "https://dps.psx.com.pk/download/announce/{d}.pdf"
 PERIODS = {"Annual/Yearly": "Annual", "First Quarter": "First Quarter",
-           "Half Year": "Half Year", "Third Quarter": "Third Quarter",
-           "Nine Months": "Third Quarter"}
+           "1st Quarter": "First Quarter", "Half Year": "Half Year",
+           "Third Quarter": "Third Quarter", "3rd Quarter": "Third Quarter",
+           "Nine Months": "Third Quarter", "3rd Quarter/ Nine Months": "Third Quarter"}
+PERIOD_TYPE = {"Annual": "YR", "First Quarter": "Q1", "Half Year": "HY",
+               "Third Quarter": "9M"}
 
 def fetch(d):
     req = urllib.request.Request(SHEET.format(d=d), headers={"User-Agent": "Mozilla/5.0"})
@@ -31,23 +34,65 @@ def sheet_text(pdf_bytes):
     from pypdf import PdfReader
     return "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(pdf_bytes)).pages)
 
+def _num(tok):
+    tok = tok.strip().replace(",", "")
+    if tok in ("-", ""):
+        return None
+    neg = tok.startswith("(")
+    v = float(tok.strip("()"))
+    return -v if neg else v
+
 def parse_results(text):
-    """Corporate Financial Results rows: symbol, company, period, ended, cash/bonus/right %."""
-    rows, section = [], text.split("Corporate Action")[0]
+    """Financial Results rows with figures: symbol, company, period, ended,
+    basis, PBT/PAT (Rs mn), EPS, cash/bonus/right %. Dual-basis rows
+    (Consolidated / Unconsolidated, figures "a / b") yield one row per basis.
+    Muhammad 29 Dec 2026: every financial announcement updates BOTH
+    Announcement & XD Dates and 3-Year Financial Announcements together."""
+    rows = []
+    section = text.split("Corporate Action")[0]
+    flat = " ".join(section.split())
     pat = re.compile(
-        r"^\d+\s+([A-Z0-9]+)\s+(.+?)\s+(Annual/Yearly|First Quarter|Half Year|Third Quarter|Nine Months)"
-        r"(?:\s+Accounts)?\s*\(([A-Z]{3})-(\d{4})\)", re.M | re.S)
+        r"\d+\s+([A-Z0-9]+)\s+([^0-9]+?)\s+"
+        r"(Annual/Yearly(?:\s+Accounts)?|1st Quarter|First Quarter|Half Year|"
+        r"3rd Quarter/\s*Nine Months|Third Quarter|Nine Months)"
+        r"\s*\(([A-Z]{3})-(\d{4})\)\s+"
+        r"(Consolidated\s*/\s*Unconsolidated|Consolidated|Unconsolidated)\s+"
+        r"(.+?)(?=\s+\d+\s+[A-Z0-9]+\s+[A-Z]|$)")
     months = {m: i + 1 for i, m in enumerate(
         ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"])}
     import calendar
-    for m in pat.finditer(section):
-        sym, comp, per, mon, yr = m.groups()
+    num = r"\(?[\d,]+(?:\.\d+)?\)?|-"
+    fig = re.compile(rf"^({num})(?:\s*/\s*({num}))?\s+({num})(?:\s*/\s*({num}))?\s+"
+                     rf"({num})(?:\s*/\s*({num}))?\s+({num})\s+({num})\s+({num})(?=\s|$)")
+    for m in pat.finditer(flat):
+        sym, comp, per, mon, yr, basis, rest = m.groups()
         comp = " ".join(comp.split())
         if len(comp) < 3 or sym in ("SR",) or re.search(r"\d| - ", comp):
             continue
+        per = " ".join(per.split()).replace(" Accounts", "")
+        period = PERIODS.get(per)
+        if not period:
+            continue
         last = calendar.monthrange(int(yr), months[mon])[1]
-        rows.append({"symbol": sym, "company": comp, "period": PERIODS[per],
-                     "year_ended": f"{yr}-{months[mon]:02d}-{last:02d}"})
+        base = {"symbol": sym, "company": comp, "period": period,
+                "year_ended": f"{yr}-{months[mon]:02d}-{last:02d}"}
+        fm = fig.match(rest.strip())
+        if not fm:  # figures unparseable: keep announcement, figures N/A
+            rows.append({**base, "basis": basis.replace(" ", ""),
+                         "pbt_mn": None, "pat_mn": None, "eps": None,
+                         "cash_pct": None, "bonus_pct": None, "right_pct": None})
+            continue
+        g = fm.groups()
+        cash, bonus, right = _num(g[6]), _num(g[7]), _num(g[8])
+        if "/" in basis:
+            for i, b in enumerate(("Consolidated", "Unconsolidated")):
+                rows.append({**base, "dual": True, "basis": b, "pbt_mn": _num(g[i] or "-"),
+                             "pat_mn": _num(g[2 + i] or "-"), "eps": _num(g[4 + i] or "-"),
+                             "cash_pct": cash, "bonus_pct": bonus, "right_pct": right})
+        else:
+            rows.append({**base, "basis": basis, "pbt_mn": _num(g[0]),
+                         "pat_mn": _num(g[2]), "eps": _num(g[4]),
+                         "cash_pct": cash, "bonus_pct": bonus, "right_pct": right})
     return rows
 
 def parse_actions(text):
@@ -78,13 +123,18 @@ def load_js_array(fname, const):
 def save_js_array(fname, const, rows, head, tail):
     (STATIC / fname).write_text(head + json.dumps(rows, ensure_ascii=False) + tail)
 
+def save_js_array_lines(fname, rows, head, tail):
+    body = "[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":"))
+                                 for r in rows) + "\n]"
+    (STATIC / fname).write_text(head + body + tail)
+
 def process(d, dry=False):
     text = sheet_text(fetch(d))
     if "ANNOUNCEMENT SHEET" not in text.upper():
         raise ValueError(f"{d}: unexpected sheet format, refusing")
     results, actions = parse_results(text), parse_actions(text)
     by_sym = {a["symbol"]: a for a in actions}
-    added = {"announcement_xd": 0, "dividends": 0, "rights_bonus": 0, "skipped": []}
+    added = {"announcement_xd": 0, "fin_results": 0, "dividends": 0, "rights_bonus": 0, "skipped": []}
 
     axd, h, t = load_js_array("announcementXdData13161.js", "ANNOUNCEMENT_XD_13161")
     keys = {(r["symbol"], r["period"], r["year_ended"]) for r in axd}
@@ -93,12 +143,40 @@ def process(d, dry=False):
         if k in keys:
             continue
         a = by_sym.get(r["symbol"], {})
-        axd.insert(0, {**r, "announcement_date": d,
+        axd.insert(0, {"symbol": r["symbol"], "company": r["company"],
+                       "period": r["period"], "year_ended": r["year_ended"],
+                       "announcement_date": d,
                        "xd_date": a.get("ex_date") if a.get("cash_pct") else None,
                        "cash_pct": a.get("cash_pct")})
         keys.add(k); added["announcement_xd"] += 1
     if not dry and added["announcement_xd"]:
         save_js_array("announcementXdData13161.js", "ANNOUNCEMENT_XD_13161", axd, h, t)
+
+    # 3-Year Financial Announcements: same announcements, same run (29 Dec rule)
+    fin, h, t = load_js_array("finResultsData1339.js", "FINRESULTS_1339")
+    fkeys = {(r["symbol"], r["period_type"], r["period_ended"], r.get("basis")) for r in fin}
+    ftriples = {(r["symbol"], r["period_type"], r["period_ended"]) for r in fin}
+    for r in results:
+        pt = PERIOD_TYPE[r["period"]]
+        k = (r["symbol"], pt, r["year_ended"], r.get("basis"))
+        if k in fkeys or (not r.get("dual") and
+                          (r["symbol"], pt, r["year_ended"]) in ftriples):
+            continue
+        a = by_sym.get(r["symbol"], {})
+        fin.insert(0, {"symbol": r["symbol"], "company": r["company"],
+            "period_type": pt, "period_ended": r["year_ended"], "basis": r.get("basis"),
+            "pbt_mn": r.get("pbt_mn"), "pat_mn": r.get("pat_mn"), "eps": r.get("eps"),
+            "pe_ratio": None, "pe_close": None, "pe_close_date": None,
+            "cash_pct": r.get("cash_pct"), "bonus_pct": r.get("bonus_pct"),
+            "right_pct": r.get("right_pct"),
+            "div_type": ("Final" if "Final" in a.get("type", "") else
+                         "Interim" if "Interim" in a.get("type", "") else None),
+            "revenue_mn": None, "gross_profit_mn": None, "operating_profit_mn": None,
+            "announcement_date": d, "source": f"PSX Announcement Sheet, {d}",
+            "status": "Official", "note": "added by dashboard self-check (GitHub Actions); P/E N/A until close captured"})
+        fkeys.add(k); added["fin_results"] += 1
+    if not dry and added["fin_results"]:
+        save_js_array_lines("finResultsData1339.js", fin, h, t)
 
     div, h, t = load_js_array("dividendsData1339.js", "DIVIDENDS_1339")
     dkeys = {(r["symbol"], r["announcement_date"], r.get("dps")) for r in div}
@@ -161,7 +239,7 @@ def main():
     for d in days:
         try:
             a = process(d, dry)
-            n = a["announcement_xd"] + a["dividends"] + a["rights_bonus"]
+            n = a["announcement_xd"] + a["fin_results"] + a["dividends"] + a["rights_bonus"]
             total += n
             print(d, a)
         except Exception as e:  # 404/unpublished: log, continue; never corrupt
