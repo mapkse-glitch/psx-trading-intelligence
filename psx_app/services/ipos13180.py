@@ -58,9 +58,10 @@ class Ipos13180:
                 **ipo,
                 "first_trade_date": s.get("first_date"),
                 "opening_price": opening,
-                "open_basis": ("Offer / strike price" if offer
-                               else "First traded open" if first_open
-                               else None),
+                "open_basis": (ipo.get("open_basis")
+                               or ("Offer / strike price" if offer
+                                   else "First traded open" if first_open
+                                   else None)),
                 "first_close": s.get("first_close"),
                 "high": s.get("high"), "low": s.get("low"),
                 "current": current, "current_date": s.get("last_date"),

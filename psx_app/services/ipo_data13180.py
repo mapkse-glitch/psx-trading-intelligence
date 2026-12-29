@@ -1,10 +1,15 @@
-"""Curated PSX IPO list 2016-2026 (v1.3.180).
+"""Curated PSX IPO list 2016-2026 (v1.3.180, NGLEL added v1.3.194).
 Enumerated from PSX listing notices/Pride pages, SECP annexure,
 cross-checked Topline year-end IPO reviews. Excludes mergers,
-migrations, preference/debt/ETF listings. Offer = strike/fixed price."""
-IPO_COVERAGE_NOTE = ('52 IPOs listed 2016-2026 (45 Main, 7 GEM), '
+migrations, preference/debt/ETF listings, except NGLEL: Pakistan's
+first SPAC merger listing (LSE SPAC-I into Ningbo Green Light Energy,
+PSX/N-1324), added 29 Dec 2026 at Muhammad's instruction; its opening
+price is the scheme opening price, not an offer/strike price.
+Offer = strike/fixed price unless open_basis says otherwise."""
+IPO_COVERAGE_NOTE = ('53 IPOs listed 2016-2026 (46 Main, 7 GEM), '
  'enumerated from PSX/SECP sources and Topline reviews; '
- 'mergers, migrations and preference/debt listings excluded.')
+ 'mergers, migrations and preference/debt listings excluded, '
+ 'except NGLEL SPAC-merger listing (PSX/N-1324).')
 IPOS_13180 = [
     {'symbol': 'HTL', 'company': 'Hi-Tech Lubricants Limited', 'year': 2016, 'listing_date': '2016-03-03', 'offer_price': 62.5, 'board': 'Main Board', 'source_url': 'https://superx.pk/chart/HTL/'},
     {'symbol': 'LOADS', 'company': 'Loads Limited', 'year': 2016, 'listing_date': '2016-11-01', 'offer_price': 34.0, 'board': 'Main Board', 'source_url': 'https://dps.psx.com.pk/company/LOADS'},
@@ -47,6 +52,7 @@ IPOS_13180 = [
     {'symbol': 'ABHI', 'company': 'ABHI Microfinance Bank Limited', 'year': 2026, 'listing_date': '2026-11-24', 'offer_price': 15.5, 'board': 'Main Board', 'source_url': 'https://www.psx.com.pk/psx/pride/main-board/abhi-microfinance-bank-limited'},
     {'symbol': 'GDL', 'company': 'Ghani Dairies Limited', 'year': 2026, 'listing_date': '2026-02-19', 'offer_price': 33.0, 'board': 'Main Board', 'source_url': 'https://www.psx.com.pk/psx/pride/main-board/ghani-dairies-limited'},
     {'symbol': 'JSRR', 'company': 'JS Rental REIT', 'year': 2026, 'listing_date': '2026-05-18', 'offer_price': 10.7, 'board': 'Main Board', 'source_url': 'https://www.psx.com.pk/psx/themes/psx/uploads/JS-Rental-REIT-Notice-of-Listing-15-05-26.pdf'},
+    {'symbol': 'NGLEL', 'company': 'Ningbo Green Light Energy Limited', 'year': 2026, 'listing_date': '2026-10-29', 'offer_price': 21.06, 'board': 'Main Board', 'open_basis': 'SPAC merger opening price (PSX/N-1324)', 'source_url': 'https://dps.psx.com.pk/download/attachment/287357-1.pdf'},
     {'symbol': 'NNAR', 'company': 'Naya Nazimabad Apartment REIT', 'year': 2026, 'listing_date': '2026-09-17', 'offer_price': 23.0, 'board': 'Main Board', 'source_url': 'https://www.psx.com.pk/psx/themes/psx/uploads/Notice-of-Listing-Naya-Nazimabad-Apartment-REIT-16-09-26.pdf'},
     {'symbol': 'PQGTL', 'company': 'Pak Qatar General Takaful Limited', 'year': 2026, 'listing_date': '2026-02-10', 'offer_price': 14.0, 'board': 'Main Board', 'source_url': 'https://dps.psx.com.pk/download/attachment/269828-1.pdf'},
     {'symbol': 'SELECT', 'company': 'Select Technologies Limited', 'year': 2026, 'listing_date': '2026-07-13', 'offer_price': 34.0, 'board': 'Main Board', 'source_url': 'https://www.psx.com.pk/psx/themes/psx/uploads/Notice-of-Listing-SELECT-29-07-26.pdf'},

@@ -18,7 +18,8 @@ from zoneinfo import ZoneInfo
 
 # Only reports whose response shape changed need a new cache namespace.
 CACHE_VERSION_OVERRIDES = {
-    'psx_app.services.ipos13180.Ipos13180.report': '1.3.181',
+    # v1.3.194: NGLEL added (53 rows); bump so cached 52-row payload expires.
+    'psx_app.services.ipos13180.Ipos13180.report': '1.3.194',
     'psx_app.services.broker_strategies13185.BrokerStrategies13185.report': '1.3.191',
     'psx_app.services.top30bars13186.Top30Bars13186.report': '1.3.191',
     # v1.3.176: overview + broker-statements payloads persisted (speed fix).
