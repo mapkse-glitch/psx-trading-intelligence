@@ -46,5 +46,5 @@ def test_workflow_commits_fin_results():
     assert "finResultsData1339.js" in y and "announcementXdData13161.js" in y
 
 def test_version():
-    assert "1.3.193" in open("psx_app/main.py").read()
-    assert "v1.3.193" in open("psx_app/static/index.html").read()
+    assert "1.3.194" in open("psx_app/main.py").read()
+    assert "v1.3.194" in open("psx_app/static/index.html").read()
