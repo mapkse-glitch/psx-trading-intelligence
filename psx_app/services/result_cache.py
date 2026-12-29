@@ -65,6 +65,8 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.futures_service.FuturesService.get_future_symbol_summary': '1.3.178',
     'psx_app.services.futures_service.FuturesService.get_date_summary': '1.3.178',
     'psx_app.services.market_explorer.MarketExplorer.symbol': '1.3.39-ath',
+    # v1.3.192: volume payload gained traded_stocks for dynamic heading.
+    'psx_app.services.market_explorer.MarketExplorer.volume': '1.3.192',
     'psx_app.services.symbol_insights.SymbolInsights.report_v1333': '1.3.39-ath',
     'psx_app.services.market_analytics1335.MarketAnalytics1335.sector_monthly': '1.3.38',
     # v1.3.158: missing-value display strings became 'N/A' in these

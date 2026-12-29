@@ -31,7 +31,7 @@ class MarketExplorer:
         others = total-sum(r['volume'] for r in parts)
         if others: parts.append({'symbol': 'Others', 'volume': others})
         for r in parts: r['pct'] = r['volume']/total*100 if total else 0
-        return {'date': selected, 'top_n': top_n, 'total': total, 'parts': parts, 'top_pct': (total-others)/total*100 if total else 0, 'universe': 'All imported cash symbols with positive reported volume; not exchange-wide coverage verification.'}
+        return {'date': selected, 'top_n': top_n, 'traded_stocks': len(rows), 'total': total, 'parts': parts, 'top_pct': (total-others)/total*100 if total else 0, 'universe': 'All imported cash symbols with positive reported volume; not exchange-wide coverage verification.'}
 
     @persisted_result
     def symbol(self, symbol, n=50, end=None):
