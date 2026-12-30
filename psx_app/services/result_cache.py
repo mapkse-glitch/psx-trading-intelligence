@@ -18,8 +18,8 @@ from zoneinfo import ZoneInfo
 
 # Only reports whose response shape changed need a new cache namespace.
 CACHE_VERSION_OVERRIDES = {
-    # v1.3.196: Market Performance calendar basis + index choice payload.
-    'psx_app.services.market_performance.MarketPerformance.report': '1.3.196',
+    # v1.3.197: All Share official year-end closes, Yearly Calendar only.
+    'psx_app.services.market_performance.MarketPerformance.report': '1.3.197',
     # v1.3.194: NGLEL added (53 rows); bump so cached 52-row payload expires.
     'psx_app.services.ipos13180.Ipos13180.report': '1.3.194',
     'psx_app.services.broker_strategies13185.BrokerStrategies13185.report': '1.3.191',

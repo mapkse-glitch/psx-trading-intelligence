@@ -8,6 +8,17 @@ from psx_app.database.schema import get_connection
 from psx_app.services.result_cache import persisted_result
 
 KINDS = ('daily','weekly','monthly','quarterly','halfyear','ninemonth','yearly')
+# Official PSX 5 Years Progress Report (dps.psx.com.pk/progress-report),
+# verified 30 Dec 2026. Yearly Calendar only. Capture each future year-end
+# close from the same official PSX report after 31 Dec and add one entry;
+# never estimate or use an intraday/latest quote as a year-end close.
+ALLSHARE_YEAR_END_CLOSES = {
+    2021: ('2021-12-31', 30726.52),
+    2022: ('2022-12-30', 27533.00),
+    2023: ('2023-12-29', 41916.27),
+    2024: ('2024-12-31', 72170.67),
+    2025: ('2025-12-31', 104614.51),
+}
 
 
 def _plural(n, singular, plural=None):
@@ -138,6 +149,12 @@ class MarketPerformance:
         period_index=[r for r in index_rows if r['trade_date']>=lo]
         index_latest=period_index[-1] if period_index else None
         index_base=next((r for r in index_rows if r['trade_date']<lo),None)
+        allshare_yearly = index=='allshare' and kind=='yearly' and basis=='calendar'
+        if allshare_yearly:
+            year=start.year
+            cur=ALLSHARE_YEAR_END_CLOSES.get(year); prev=ALLSHARE_YEAR_END_CLOSES.get(year-1)
+            index_latest={'trade_date':cur[0],'close':cur[1]} if cur else None
+            index_base={'trade_date':prev[0],'close':prev[1]} if prev else None
         delta,pct=change(index_latest['close'] if index_latest else None,index_base['close'] if index_base else None)
         volumes=defaultdict(int); returns=[]; invalid=[]; stale=[]
         for r in rows:
@@ -168,9 +185,11 @@ class MarketPerformance:
         expected=end
         while expected.weekday()>4: expected-=timedelta(days=1)
         warnings=[]
-        trailing=cash_as_of is None or cash_as_of<expected.isoformat() or index_latest is None or index_latest['trade_date']<expected.isoformat()
+        trailing=cash_as_of is None or cash_as_of<expected.isoformat() or index_latest is None or (index_latest['trade_date']<expected.isoformat() and not allshare_yearly)
         if trailing: warnings.append('Partial / incomplete period: imported cash or index data does not reach the final weekday.')
-        if index=='allshare': warnings.append('KSE All Share index level is N/A: no All Share index series is imported (only KSE-100). Scrip/sector report uses the all-companies universe; index figures are never estimated.')
+        if index=='allshare' and allshare_yearly and index_latest: warnings.append('KSE All Share index close/change: official PSX 5 Years Progress Report year-end closes (Yearly Calendar only). Monthly combo index line stays N/A; no All Share series is imported.')
+        elif index=='allshare' and allshare_yearly: warnings.append('KSE All Share year-end close is N/A until the official PSX year-end close is captured after 31 Dec; never estimated from a latest/intraday quote.')
+        elif index=='allshare': warnings.append('KSE All Share index level is N/A outside Yearly Calendar: no All Share index series is imported (only KSE-100). Scrip/sector report uses the all-companies universe; index figures are never estimated.')
         if not members: warnings.append('Import the KSE100 membership sheet to populate KSE100 return charts. No fallback membership is used.')
         if delta is None: warnings.append('Index change is unavailable: a positive period-end close and pre-period baseline are required.')
         if stale: warnings.append(f'{len(stale)} {universe_label} {_plural(len(stale), "symbol")} excluded from returns because their quotes are older than the period cash date.')
@@ -183,7 +202,7 @@ class MarketPerformance:
           'options':[{'key':p[0],'label':p[3],'start':p[1].isoformat(),'end':p[2].isoformat()} for p in ordered],
           'cash_as_of':cash_as_of,'cash_first':cash_first,'index':{'close':index_latest['close'] if index_latest and _finite(index_latest['close']) else None,
           'date':index_latest['trade_date'] if index_latest else None,'baseline_date':index_base['trade_date'] if index_base else None,
-          'baseline':index_base['close'] if index_base and _finite(index_base['close']) else None,'change':delta,'pct':pct},
+          'baseline':index_base['close'] if index_base and _finite(index_base['close']) else None,'change':delta,'pct':pct,'source':'PSX 5 Years Progress Report year-end close' if allshare_yearly and index_latest else None},
           'partial':trailing,'warnings':warnings,'charts':charts,'combo':self._combo(kind,start,end,daily,index_rows,volumes) if kind!='daily' else None,
           'coverage':{'symbols':len(rows),'volume':sum(volumes.values()),'members':len(members),'eligible':len(returns),
           'stale':len(stale),'invalid_baseline_or_price':len(invalid),'missing':len(no_quotes),'membership_source':(comp_name or 'all traded symbols') if index=='allshare' else kse_name,
