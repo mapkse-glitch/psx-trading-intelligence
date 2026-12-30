@@ -41,6 +41,13 @@ def estimated_caps_route(date:str=Query(...,max_length=10)):
     try:return estimated_caps(DB_PATH,date)
     except ValueError as error:raise HTTPException(422,str(error))
 
+@router.get('/records/announcements-bundle')
+def announcements_bundle_route():
+    from psx_app.services.announcements_db import bundle
+    try:
+        return bundle()
+    except Exception:
+        return {'source':'fallback','counts':{}}
 @router.get('/records/ipos')
 def ipos_route():
     from psx_app.services.ipos13180 import ipos_report
