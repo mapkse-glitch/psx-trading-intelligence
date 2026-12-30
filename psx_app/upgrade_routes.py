@@ -206,8 +206,8 @@ from typing import Literal
 from psx_app.services.market_performance import MarketPerformance
 
 @router.get('/market-performance')
-def market_performance(period:Literal['daily','weekly','monthly','quarterly','halfyear','ninemonth','yearly']='daily',key:str|None=Query(None,max_length=32)):
-    try: return MarketPerformance(DB_PATH).report(period,key)
+def market_performance(period:Literal['daily','weekly','monthly','quarterly','halfyear','ninemonth','yearly']='daily',key:str|None=Query(None,max_length=32),basis:Literal['fiscal','calendar']='fiscal',index:Literal['kse100','allshare']='kse100'):
+    try: return MarketPerformance(DB_PATH).report(period,key,basis,index)
     except ValueError as error: raise HTTPException(422,str(error))
 
 from psx_app.services.market_analytics1335 import MarketAnalytics1335
