@@ -1,0 +1,55 @@
+"""Announcements in database (v1.3.198), baked JS files fallback snapshot.
+Tables store payload JSON + dedupe_key unique. Inserts only, transaction,
+ON CONFLICT DO NOTHING via INSERT OR IGNORE translation. Seed from baked
+files when table empty. Dashboard reads DB; any failure -> caller fallback.
+Daily write path (GitHub self-check / evening cross-check) inserts rows
+directly using DATABASE_URL secret from environment only."""
+import hashlib, json
+from pathlib import Path
+from psx_app.config import APP_ROOT, DB_PATH
+from psx_app.database.schema import get_connection
+
+TABLES = {
+ "announcement_xd": ("announcementXdData13161.js", "ANNOUNCEMENT_XD_13161",
+   lambda r: f"{r.get('symbol')}|{r.get('period')}|{r.get('year_ended')}"),
+ "fin_results": ("finResultsData1339.js", "FINRESULTS_1339",
+   lambda r: f"{r.get('symbol')}|{r.get('period_type')}|{r.get('period_ended')}|{r.get('basis')}"),
+ "dividends_records": ("dividendsData1339.js", "DIVIDENDS_1339",
+   lambda r: f"{r.get('symbol')}|{r.get('announcement_date')}|{r.get('dps')}"),
+}
+_cache = {}
+
+def _baked(fname, var):
+    t = (Path(APP_ROOT) / "static" / fname).read_text(encoding="utf-8")
+    i = t.index(var); j = t.index("[", i)
+    return json.JSONDecoder().raw_decode(t[j:])[0]
+
+def _ensure(conn):
+    for table in TABLES:
+        conn.execute(f"CREATE TABLE IF NOT EXISTS {table} (dedupe_key TEXT PRIMARY KEY, sort_key TEXT, payload_json TEXT NOT NULL)")
+
+def insert_rows(conn, table, rows):
+    keyfn = TABLES[table][2]; added = 0
+    for r in rows:
+        cur = conn.execute(f"INSERT OR IGNORE INTO {table} (dedupe_key, sort_key, payload_json) VALUES (?,?,?)",
+            (keyfn(r)+"|"+hashlib.sha256(json.dumps(r,sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:16], str(r.get("announcement_date") or r.get("ex_date") or ""), json.dumps(r, ensure_ascii=False)))
+        added += max(cur.rowcount or 0, 0)
+    return added
+
+def bundle(db_path=None):
+    if "data" in _cache: return _cache["data"]
+    out = {"source": "database", "counts": {}}
+    with get_connection(db_path or DB_PATH) as conn:
+        _ensure(conn)
+        for table, (fname, var, _) in TABLES.items():
+            n = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            if not n:
+                insert_rows(conn, table, _baked(fname, var))
+                try: conn.commit()
+                except Exception: pass
+            rows = [json.loads(r[0]) for r in conn.execute(
+                f"SELECT payload_json FROM {table} ORDER BY sort_key DESC").fetchall()]
+            # newest first; stable within date by insertion order reversed in seed
+            out[table] = rows; out["counts"][table] = len(rows)
+    _cache["data"] = out
+    return out
