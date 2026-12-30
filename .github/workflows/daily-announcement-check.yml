@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pypdf==7.3.0
+      - run: pip install pypdf==7.3.0 "psycopg[binary]"
       - name: Fetch sheet, parse, dedupe, append high-confidence rows
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
@@ -30,10 +30,18 @@ jobs:
           else
             python tools/daily_announcement_check.py
           fi
-      - name: Commit data files only (Vercel auto-deploys)
+      - name: Sync announcements to database (no commit for announcement data)
+        if: ${{ inputs.dry_run != true }}
+        env:
+          PSX_DATABASE_BACKEND: postgres
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
+          PSX_POSTGRES_DATABASE: ${{ secrets.PSX_POSTGRES_DATABASE }}
+        run: python tools/sync_announcements_db.py
+      - name: Commit rights/symbol data only
         if: ${{ inputs.dry_run != true }}
         run: |
           git config user.name "psx-self-check"
           git config user.email "actions@github.com"
-          git add psx_app/static/finResultsData1339.js psx_app/static/dividendsData1339.js psx_app/static/rightsBonusData13141.js psx_app/static/announcementXdData13161.js psx_app/static/symbolChangesData1339.js
+          git add psx_app/static/rightsBonusData13141.js psx_app/static/symbolChangesData1339.js
           git diff --cached --quiet && echo "Nothing new - silent" || git commit -m "Daily announcement self-check: Records updated from PSX sheet" && git push
