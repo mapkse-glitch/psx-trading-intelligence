@@ -15,7 +15,7 @@ def _plural(n, singular, plural=None):
     return singular if n == 1 else (plural or singular + "s")
 
 
-def period_for(day, kind):
+def period_for(day, kind, basis='fiscal'):
     d = date.fromisoformat(day) if isinstance(day,str) else day
     fy = d.year + (d.month >= 7)
     fm = (d.month - 7) % 12
@@ -25,6 +25,15 @@ def period_for(day, kind):
         y,w,_ = d.isocalendar(); start = d-timedelta(days=d.weekday())
         return f'{y}-W{w:02}', start, start+timedelta(days=4), f'{y} · Week {w:02}'
     if kind == 'monthly': y,m=d.year,d.month; key=f'{y}-{m:02}'; months=1; label=d.strftime('%B %Y')
+    elif basis=='calendar' and kind in ('halfyear','ninemonth','yearly'):
+        # Calendar periods (Muhammad, 30 Dec 2026): Jan-Jun / Jan-Sep / Jan-Dec.
+        if kind=='halfyear':
+            n=(d.month-1)//6; y,m,months=d.year,n*6+1,6; key=f'CY{d.year}-H{n+1}'; label=f'{d.year} · H{n+1} ({"Jan–Jun" if n==0 else "Jul–Dec"})'
+        elif kind=='ninemonth':
+            if d.month>9: return None
+            y,m,months=d.year,1,9; key=f'CY{d.year}-9M'; label=f'{d.year} · Nine months (Jan–Sep)'
+        else:
+            y,m,months=d.year,1,12; key=f'CY{d.year}'; label=f'{d.year} · Calendar year (Jan–Dec)'
     else:
         label=f'FY {fy-1}–{str(fy)[2:]}'
         if kind == 'quarterly':
@@ -57,19 +66,22 @@ class MarketPerformance:
     def __init__(self,db_path=None): self.db_path=db_path
 
     @persisted_result
-    def report(self,kind='daily',key=None):
+    def report(self,kind='daily',key=None,basis='fiscal',index='kse100'):
         if kind not in KINDS: raise ValueError('Unknown market performance period')
+        if basis not in ('fiscal','calendar'): raise ValueError('Unknown period basis')
+        if index not in ('kse100','allshare'): raise ValueError('Unknown index')
+        if basis=='calendar' and kind not in ('halfyear','ninemonth','yearly'): basis='fiscal'
         if key is not None and (len(key)>32 or not re.fullmatch(r'[A-Za-z0-9-]+',key)):
             raise ValueError('Invalid period selection')
         with get_connection(self.db_path) as c:
             dates=[r[0] for r in c.execute('SELECT trade_date FROM equity_ohlcv UNION SELECT trade_date FROM index_ohlcv ORDER BY trade_date')]
             options={}
             for day in dates:
-                p=period_for(day,kind)
+                p=period_for(day,kind,basis)
                 if p: options[p[0]]=p
             ordered=sorted(options.values(),key=lambda p:p[1],reverse=True)
             if not ordered:
-                return {'status':'NO_DATA','kind':kind,'options':[],'charts':[],'combo':None,'selected':None}
+                return {'status':'NO_DATA','kind':kind,'basis':basis,'index_code':index,'options':[],'charts':[],'combo':None,'selected':None}
             requested=key
             if kind=='daily' and key:
                 try: date.fromisoformat(key)
@@ -95,6 +107,8 @@ class MarketPerformance:
             comp_name,kse_name=list_name('complist'),list_name('kse100')
             comp={r['symbol'].upper():r for r in refs if r['list_name']==comp_name}
             members={r['symbol'].upper():r for r in refs if r['list_name']==kse_name}
+            universe_label='KSE All Share' if index=='allshare' else 'KSE100'
+            if index=='allshare' and comp: members=dict(comp)
             def sector(sym): return (comp.get(sym,{}).get('sector') or members.get(sym,{}).get('sector') or '').strip() or 'Unmapped'
             # One aggregate scan and indexed seeks, not a request/query per symbol.
             rows=[dict(r) for r in c.execute(f'''
@@ -106,7 +120,7 @@ class MarketPerformance:
                   (SELECT b.trade_date FROM equity_ohlcv b WHERE b.symbol=a.symbol AND b.trade_date<? {day_filter} ORDER BY b.trade_date DESC LIMIT 1) AS baseline_date
                 FROM a LEFT JOIN equity_ohlcv e ON e.symbol=a.symbol AND e.trade_date=a.last_date
                 ORDER BY a.symbol''',(lo,hi,lo,lo))]
-            index_rows=[dict(r) for r in c.execute(f'SELECT trade_date,close FROM index_ohlcv WHERE trade_date<=? {day_filter} AND (trade_date>=? OR trade_date=(SELECT MAX(trade_date) FROM index_ohlcv WHERE trade_date<? {day_filter})) ORDER BY trade_date',(hi,lo,lo))]
+            index_rows=[] if index=='allshare' else [dict(r) for r in c.execute(f'SELECT trade_date,close FROM index_ohlcv WHERE trade_date<=? {day_filter} AND (trade_date>=? OR trade_date=(SELECT MAX(trade_date) FROM index_ohlcv WHERE trade_date<? {day_filter})) ORDER BY trade_date',(hi,lo,lo))]
             # The bounded daily sector aggregate is reduced to chart buckets before JSON.
             daily=[]
             if kind!='daily':
@@ -118,6 +132,7 @@ class MarketPerformance:
                   WHERE e.trade_date>=? AND e.trade_date<=? {day_filter}
                   GROUP BY e.trade_date,COALESCE(NULLIF(TRIM(cr.sector),''),NULLIF(TRIM(kr.sector),''),'Unmapped')
                   ORDER BY e.trade_date''',(comp_name or '',kse_name or '',lo,hi))]
+        if index=='allshare' and not members: members={r['symbol'].upper():{'symbol':r['symbol']} for r in rows}
         cash_as_of=max((r['last_date'] for r in rows),default=None)
         cash_first=min((r['first_date'] for r in rows),default=None)
         period_index=[r for r in index_rows if r['trade_date']>=lo]
@@ -146,31 +161,32 @@ class MarketPerformance:
               'unavailable':not bool(members) if id not in ('scrip_volume','sector_volume') else False})
         chart('scrip_volume','Top scrip-wise volume leaders',[{'name':r['symbol'],'value':r['volume']} for r in rows],'shares')
         chart('sector_volume','Top sector-wise volume leaders',[{'name':s,'value':v} for s,v in volumes.items()],'shares')
-        chart('sector_gainers','Sector-wise major gainers · KSE100',sr,'%', 'pos',positive=True)
-        chart('sector_losers','Sector-wise major losers · KSE100',sr,'%', 'neg',positive=False)
+        chart('sector_gainers',f'Sector-wise major gainers · {universe_label}',sr,'%', 'pos',positive=True)
+        chart('sector_losers',f'Sector-wise major losers · {universe_label}',sr,'%', 'neg',positive=False)
         for field,unit,word in [('difference','PKR','PKR'),('value','%','percentage')]:
-            for up in (True,False):chart(f'scrip_{word}_{"gainers" if up else "losers"}',f'Scrip-wise major {"gainers" if up else "losers"} · {word} · KSE100',returns,unit,'pos' if up else 'neg',field,up)
+            for up in (True,False):chart(f'scrip_{word}_{"gainers" if up else "losers"}',f'Scrip-wise major {"gainers" if up else "losers"} · {word} · {universe_label}',returns,unit,'pos' if up else 'neg',field,up)
         expected=end
         while expected.weekday()>4: expected-=timedelta(days=1)
         warnings=[]
         trailing=cash_as_of is None or cash_as_of<expected.isoformat() or index_latest is None or index_latest['trade_date']<expected.isoformat()
         if trailing: warnings.append('Partial / incomplete period: imported cash or index data does not reach the final weekday.')
+        if index=='allshare': warnings.append('KSE All Share index level is N/A: no All Share index series is imported (only KSE-100). Scrip/sector report uses the all-companies universe; index figures are never estimated.')
         if not members: warnings.append('Import the KSE100 membership sheet to populate KSE100 return charts. No fallback membership is used.')
         if delta is None: warnings.append('Index change is unavailable: a positive period-end close and pre-period baseline are required.')
-        if stale: warnings.append(f'{len(stale)} KSE100 {_plural(len(stale), "symbol")} excluded from returns because their quotes are older than the period cash date.')
-        if invalid: warnings.append(f'{len(invalid)} KSE100 {_plural(len(invalid), "symbol")} excluded from returns because valid prices or pre-period baselines are missing.')
+        if stale: warnings.append(f'{len(stale)} {universe_label} {_plural(len(stale), "symbol")} excluded from returns because their quotes are older than the period cash date.')
+        if invalid: warnings.append(f'{len(invalid)} {universe_label} {_plural(len(invalid), "symbol")} excluded from returns because valid prices or pre-period baselines are missing.')
         if volumes.get('Unmapped',0): warnings.append('Unmapped volume is retained separately; import COMP_LIST for full sector coverage.')
         no_quotes=sorted(set(members)-{r['symbol'] for r in rows})
-        if no_quotes: warnings.append(f'{len(no_quotes)} imported KSE100 {_plural(len(no_quotes), "member")} {_plural(len(no_quotes), "has", "have")} no cash records in this period.')
+        if no_quotes: warnings.append(f'{len(no_quotes)} imported {universe_label} {_plural(len(no_quotes), "member")} {_plural(len(no_quotes), "has", "have")} no cash records in this period.')
         if not cash_first or cash_first>lo: warnings.append('Coverage begins at the first stored session shown; non-trading days and missing imports cannot be distinguished.')
-        return {'status':'OK','kind':kind,'selected':key,'requested':requested,'label':label,'start':lo,'end':hi,
+        return {'status':'OK','kind':kind,'basis':basis,'index_code':index,'index_name':'KSE All Share Index' if index=='allshare' else 'KSE-100 Index','universe':universe_label,'selected':key,'requested':requested,'label':label,'start':lo,'end':hi,
           'options':[{'key':p[0],'label':p[3],'start':p[1].isoformat(),'end':p[2].isoformat()} for p in ordered],
           'cash_as_of':cash_as_of,'cash_first':cash_first,'index':{'close':index_latest['close'] if index_latest and _finite(index_latest['close']) else None,
           'date':index_latest['trade_date'] if index_latest else None,'baseline_date':index_base['trade_date'] if index_base else None,
           'baseline':index_base['close'] if index_base and _finite(index_base['close']) else None,'change':delta,'pct':pct},
           'partial':trailing,'warnings':warnings,'charts':charts,'combo':self._combo(kind,start,end,daily,index_rows,volumes) if kind!='daily' else None,
           'coverage':{'symbols':len(rows),'volume':sum(volumes.values()),'members':len(members),'eligible':len(returns),
-          'stale':len(stale),'invalid_baseline_or_price':len(invalid),'missing':len(no_quotes),'membership_source':kse_name,
+          'stale':len(stale),'invalid_baseline_or_price':len(invalid),'missing':len(no_quotes),'membership_source':(comp_name or 'all traded symbols') if index=='allshare' else kse_name,
           'observed_dates':len({d for d in dates if lo<=d<=hi and (kind!='weekly' or date.fromisoformat(d).weekday()<5)})},
           'method':'Price returns against the last stored close before the period starts. Sector returns are equal-weight member averages, not index-point contributions. Imported KSE100 membership is static; historical reconstitutions, dividends and corporate-action adjustments are not modeled. Volume is imported cash-market shares, not official index volume. Missing imports cannot be identified as exchange holidays.'}
 
