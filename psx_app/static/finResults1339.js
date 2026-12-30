@@ -6,7 +6,7 @@
    dividend announcements. The Financials (dividends) tab is unchanged.
    Data: FINRESULTS_1339 in finResultsData1339.js (built-in, no API). */
 const finResults1339={search:'',company:'',year:'',period:'',sort:'date',direction:'desc',page:1,detail:null};
-function finResultsData1339(){return (typeof FINRESULTS_1339!=='undefined'&&Array.isArray(FINRESULTS_1339))?FINRESULTS_1339:[];}
+function finResultsData1339(){return (window.__DB_FIN&&window.__DB_FIN.length)?window.__DB_FIN:((typeof FINRESULTS_1339!=='undefined'&&Array.isArray(FINRESULTS_1339))?FINRESULTS_1339:[]);}
 function finResultsCompanies1339(){
  const seen=new Map();
  for(const r of finResultsData1339())if(!seen.has(r.symbol))seen.set(r.symbol,r.company);

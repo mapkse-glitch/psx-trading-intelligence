@@ -4,7 +4,7 @@
    announcement carried a cash dividend. Company + Period filters only
    (no year filter). Data baked in announcementXdData13161.js. */
 const announcementXd13161={company:'',period:'ALL',page:1};
-function announcementXdData13161(){return (typeof ANNOUNCEMENT_XD_13161!=='undefined'&&Array.isArray(ANNOUNCEMENT_XD_13161))?ANNOUNCEMENT_XD_13161:[];}
+function announcementXdData13161(){return (window.__DB_AXD&&window.__DB_AXD.length)?window.__DB_AXD:((typeof ANNOUNCEMENT_XD_13161!=='undefined'&&Array.isArray(ANNOUNCEMENT_XD_13161))?ANNOUNCEMENT_XD_13161:[]);}
 function announcementXdSet13161(key,value){announcementXd13161[key]=value;if(key!=='page')announcementXd13161.page=1;return renderAnnouncementXd13161(document.getElementById('viewContainer'));}
 function announcementXdSearch13161(input){announcementXd13161.company=input.value;announcementXd13161.page=1;renderAnnouncementXd13161(document.getElementById('viewContainer'));const next=document.getElementById('announcementxd-company13161');if(next){next.focus();next.setSelectionRange(next.value.length,next.value.length);}}
 function renderAnnouncementXd13161(container){
@@ -23,3 +23,13 @@ function renderAnnouncementXd13161(container){
 <p class="panels-note1321">Financial announcements of the last 3 years (2024–2026), from PSX Announcement Sheets. XD date is shown where the announcement carried a cash dividend recorded in Financials; otherwise N/A.</p></section>`;
  enhanceWorkspace();
 }
+
+/* v1.3.198: announcements from database, baked files fallback. */
+(function(){try{fetch('/api/v139/records/announcements-bundle').then(r=>r.json()).then(d=>{
+ if(!d||d.source!=='database')return;
+ if(Array.isArray(d.announcement_xd)&&d.announcement_xd.length)window.__DB_AXD=d.announcement_xd;
+ if(Array.isArray(d.fin_results)&&d.fin_results.length)window.__DB_FIN=d.fin_results;
+ if(Array.isArray(d.dividends_records)&&d.dividends_records.length)window.__DB_DIV=d.dividends_records;
+ const c=document.getElementById('viewContainer');
+ if(c&&/Announcement & XD|Financial Announcements|Financials/.test(c.textContent||''))c.dispatchEvent(new Event('psx-announcements-loaded'));
+}).catch(()=>{});}catch(e){}})();
