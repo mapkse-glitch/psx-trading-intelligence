@@ -36,6 +36,24 @@ def insert_rows(conn, table, rows):
         added += max(cur.rowcount or 0, 0)
     return added
 
+def sync_baked(db_path=None):
+    """Insert every baked row not already in DB (dedupe_key unique).
+    Write path for GitHub self-check: fetch appends new rows to baked JS
+    in the runner, this inserts them. bundle() alone only seeds an empty
+    table, so it must never be the sync entry point (run #20, 31 Dec:
+    fetch TOTAL_ADDED 11, sync success, counts unchanged)."""
+    added, counts = {}, {}
+    with get_connection(db_path or DB_PATH) as conn:
+        _ensure(conn)
+        for table, (fname, var, _) in TABLES.items():
+            added[table] = insert_rows(conn, table, _baked(fname, var))
+            counts[table] = conn.execute(
+                f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        try: conn.commit()
+        except Exception: pass
+    _cache.clear()
+    return {"added": added, "counts": counts}
+
 def bundle(db_path=None):
     if "data" in _cache: return _cache["data"]
     out = {"source": "database", "counts": {}}
