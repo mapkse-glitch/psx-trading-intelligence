@@ -29,12 +29,31 @@ def _ensure(conn):
         conn.execute(f"CREATE TABLE IF NOT EXISTS {table} (dedupe_key TEXT PRIMARY KEY, sort_key TEXT, payload_json TEXT NOT NULL)")
 
 def insert_rows(conn, table, rows):
-    keyfn = TABLES[table][2]; added = 0
+    """Insert only rows whose dedupe_key is not already stored.
+    Existing keys fetched in ONE query, new rows written with ONE
+    executemany (multi-row VALUES on Postgres), ON CONFLICT DO NOTHING
+    via INSERT OR IGNORE translation stays as race guard. Run #21
+    (31 Dec): one execute per row x ~5,002 baked rows over Aiven ran
+    9m56 and hit the 10-minute workflow timeout, counts never printed.
+    Returns rows actually new (batch-internal duplicates count once)."""
+    keyfn = TABLES[table][2]; prepared = {}
     for r in rows:
-        cur = conn.execute(f"INSERT OR IGNORE INTO {table} (dedupe_key, sort_key, payload_json) VALUES (?,?,?)",
-            (keyfn(r)+"|"+hashlib.sha256(json.dumps(r,sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:16], str(r.get("announcement_date") or r.get("ex_date") or ""), json.dumps(r, ensure_ascii=False)))
-        added += max(cur.rowcount or 0, 0)
-    return added
+        key = keyfn(r)+"|"+hashlib.sha256(
+            json.dumps(r, sort_keys=True, ensure_ascii=False).encode()
+        ).hexdigest()[:16]
+        prepared.setdefault(key, (key,
+            str(r.get("announcement_date") or r.get("ex_date") or ""),
+            json.dumps(r, ensure_ascii=False)))
+    if not prepared:
+        return 0
+    existing = {row[0] for row in conn.execute(
+        f"SELECT dedupe_key FROM {table}").fetchall()}
+    new = [v for k, v in prepared.items() if k not in existing]
+    if new:
+        conn.executemany(
+            f"INSERT OR IGNORE INTO {table} "
+            "(dedupe_key, sort_key, payload_json) VALUES (?,?,?)", new)
+    return len(new)
 
 def sync_baked(db_path=None):
     """Insert every baked row not already in DB (dedupe_key unique).
