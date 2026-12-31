@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pypdf==7.3.0 "psycopg[binary]"
+      - run: pip install pypdf==7.3.0 "psycopg[binary]==3.2.12" openpyxl==3.1.5
       - name: Fetch sheet, parse, dedupe, append high-confidence rows
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
