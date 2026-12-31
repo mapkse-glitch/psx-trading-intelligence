@@ -37,7 +37,7 @@ CACHE_VERSION_OVERRIDES = {
     # v1.3.90: bumped again — the single futures_card became the
     # futures_cards list (one card per traded month, current month
     # forward), so a payload cached under '1.3.88' has the wrong key.
-    'psx_app.services.quick_view1343.QuickView.report': '1.3.157',  # v1.3.157 expiry-rule cache bust
+    'psx_app.services.quick_view1343.QuickView.report': '1.3.199',  # alias continuity payload
     # v1.3.101: Market Wrap payload gained FYTD/CYTD points and
     # previous-day constituent volume with its % change.
     'psx_app.services.market_wrap1399.MarketWrap1399.report': '1.3.101',
@@ -45,7 +45,10 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.abnormal1377.Abnormal1377.report': '1.3.77',
     # v1.3.106: Muse Forecast payload gained the basis block (idea 9).
     'psx_app.services.technical_service.TechnicalService.get_muse_forecast': '1.3.178',
-    'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.178',
+    'psx_app.services.technical_service.TechnicalService.get_universe_summary': '1.3.199',
+    'psx_app.services.technical_service.TechnicalService._get_full_ticker_analysis': '1.3.199',
+    'psx_app.services.market_analytics1335.MarketAnalytics1335.symbol_chart': '1.3.199',
+    'psx_app.services.market_analytics1335.MarketAnalytics1335.high_low': '1.3.199',
     'psx_app.services.basis_change13166.BasisChange13166.report': '1.3.178',
     'psx_app.services.positioning13106.Positioning13106.report': '1.3.184',  # v1.3.157 expiry-rule cache bust
     'psx_app.services.signals13107.Signals13107.report': '1.3.184',
@@ -67,10 +70,10 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.futures_service.FuturesService.get_comparison_rows': '1.3.178',
     'psx_app.services.futures_service.FuturesService.get_future_symbol_summary': '1.3.178',
     'psx_app.services.futures_service.FuturesService.get_date_summary': '1.3.178',
-    'psx_app.services.market_explorer.MarketExplorer.symbol': '1.3.39-ath',
+    'psx_app.services.market_explorer.MarketExplorer.symbol': '1.3.199',
     # v1.3.192: volume payload gained traded_stocks for dynamic heading.
     'psx_app.services.market_explorer.MarketExplorer.volume': '1.3.192',
-    'psx_app.services.symbol_insights.SymbolInsights.report_v1333': '1.3.39-ath',
+    'psx_app.services.symbol_insights.SymbolInsights.report_v1333': '1.3.199',
     'psx_app.services.market_analytics1335.MarketAnalytics1335.sector_monthly': '1.3.38',
     # v1.3.158: missing-value display strings became 'N/A' in these
     # payloads; bump so same-day cached payloads do not keep serving

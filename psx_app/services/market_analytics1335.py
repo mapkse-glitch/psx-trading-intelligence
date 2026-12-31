@@ -2,6 +2,7 @@
 import math
 from psx_app.database.schema import get_connection
 from psx_app.services.result_cache import persisted_result
+from psx_app.services import symbol_alias
 
 def finite(v):
     return v if isinstance(v,(int,float)) and math.isfinite(v) else None
@@ -53,10 +54,11 @@ class MarketAnalytics1335:
         return {'symbols':syms,'years':years,'index_years':iyears,'sectors':sectors,'sector_source':source,'indices':['Imported index'] if iyears else []}
     @persisted_result
     def symbol_chart(self,symbol,sessions=14):
-        symbol=symbol.strip().upper();sessions=max(1,min(6000,int(sessions)))
+        ainfo=symbol_alias.resolve(symbol);symbol=ainfo['current'];symbols=ainfo['symbols'];sessions=max(1,min(6000,int(sessions)))
         with get_connection(self.db_path) as c:
-            rows=[dict(r) for r in c.execute('SELECT trade_date,close,volume FROM equity_ohlcv WHERE symbol=? ORDER BY trade_date DESC LIMIT ?',(symbol,sessions+1))]
-            info=company(c,symbol)
+            rows=list(reversed(symbol_alias.dedupe_bars([dict(r) for r in c.execute('SELECT symbol,trade_date,close,volume FROM equity_ohlcv WHERE symbol IN ('+symbol_alias.placeholders(symbols)+') ORDER BY trade_date',tuple(symbols))],ainfo)))[:sessions+1]
+            info=company(c,symbol);alias=symbol_alias.alias_info(c,ainfo)
+            if alias and not info.get('name'):info['name']=alias['eras'][-1]['company']
             if not rows:return {'status':'NO_DATA','symbol':symbol,'company':info,'rows':[]}
             chosen=list(reversed(rows[:sessions]));prev=rows[sessions] if len(rows)>sessions else None
             first,last=chosen[0]['trade_date'],chosen[-1]['trade_date']
@@ -66,13 +68,14 @@ class MarketAnalytics1335:
             r['close']=finite(r['close']);r['volume']=finite(r['volume']);r.update(movement(r['close'],previous));previous=r['close']
         stock={'start':chosen[0]['close'],'end':chosen[-1]['close'],**movement(chosen[-1]['close'],chosen[0]['close'])}
         i={'start':finite(idx.get(first)),'end':finite(idx.get(last)),**movement(idx.get(last),idx.get(first))}
-        return {'status':'OK','symbol':symbol,'company':info,'first':first,'last':last,'requested':sessions,'rows':chosen,'stock':stock,'index':i}
+        return {'status':'OK','symbol':symbol,'alias_info':alias,'company':info,'first':first,'last':last,'requested':sessions,'rows':chosen,'stock':stock,'index':i}
     @persisted_result
     def high_low(self,symbol):
-        symbol=symbol.strip().upper()
+        ainfo=symbol_alias.resolve(symbol);symbol=ainfo['current'];symbols=ainfo['symbols']
         with get_connection(self.db_path) as c:
-            info=company(c,symbol)
-            rows=[dict(r) for r in c.execute('SELECT trade_date,high,low FROM equity_ohlcv WHERE symbol=? ORDER BY trade_date',(symbol,))]
+            info=company(c,symbol);alias=symbol_alias.alias_info(c,ainfo)
+            if alias and not info.get('name'):info['name']=alias['eras'][-1]['company']
+            rows=symbol_alias.dedupe_bars([dict(r) for r in c.execute('SELECT symbol,trade_date,high,low FROM equity_ohlcv WHERE symbol IN ('+symbol_alias.placeholders(symbols)+') ORDER BY trade_date',tuple(symbols))],ainfo)
         groups={}
         for r in rows:
             key=r['trade_date'][:7];g=groups.setdefault(key,{'month':key,'high':None,'low':None})
@@ -84,7 +87,7 @@ class MarketAnalytics1335:
             y=m['month'][:4];v=years.setdefault(y,{'year':y,'high':None,'low':None})
             if m['high'] is not None:v['high']=m['high'] if v['high'] is None else max(v['high'],m['high'])
             if m['low'] is not None:v['low']=m['low'] if v['low'] is None else min(v['low'],m['low'])
-        return {'symbol':symbol,'company':info,'first':rows[0]['trade_date'] if rows else None,'last':rows[-1]['trade_date'] if rows else None,'years':list(years.values()),'months':months}
+        return {'symbol':symbol,'alias_info':alias,'company':info,'first':rows[0]['trade_date'] if rows else None,'last':rows[-1]['trade_date'] if rows else None,'years':list(years.values()),'months':months}
     @persisted_result
     def sector_monthly(self,sector,year):
         year=year_ok(year)

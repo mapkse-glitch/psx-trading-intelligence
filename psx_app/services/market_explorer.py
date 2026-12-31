@@ -2,6 +2,7 @@ from psx_app.services.result_cache import persisted_result
 """Native market views; source averages only, exact-date benchmark joins."""
 from datetime import date, timedelta
 from psx_app.database.schema import get_connection
+from psx_app.services import symbol_alias
 
 
 def delta(value, baseline):
@@ -35,13 +36,17 @@ class MarketExplorer:
 
     @persisted_result
     def symbol(self, symbol, n=50, end=None):
-        symbol = symbol.strip().upper()
+        info = symbol_alias.resolve(symbol)
+        symbol = info['current']; symbols = info['symbols']
         n = max(1, min(6000, int(n)))
         with get_connection(self.db_path) as c:
-            # One extra symbol record provides the previous volume for the oldest displayed row.
-            history = [dict(r) for r in c.execute(
-                'SELECT * FROM equity_ohlcv WHERE symbol=? AND trade_date<=? ORDER BY trade_date DESC LIMIT ?',
-                (symbol, end or '9999-12-31', n + 1))]
+            # Union every era symbol (old name/symbol continuity); one extra
+            # record provides previous volume for oldest displayed row.
+            raw = [dict(r) for r in c.execute(
+                'SELECT * FROM equity_ohlcv WHERE symbol IN (' + symbol_alias.placeholders(symbols) + ') AND trade_date<=? ORDER BY trade_date DESC',
+                (*symbols, end or '9999-12-31'))]
+            history = list(reversed(symbol_alias.dedupe_bars(raw, info)))[:n + 1]
+            alias = symbol_alias.alias_info(c, info)
             if not history:
                 return {'status': 'NO_DATA', 'rows': [], 'index_rows': []}
             rows = history[:n]
@@ -54,7 +59,7 @@ class MarketExplorer:
             prev = history[n] if len(history) > n else None
             anchor = date.fromisoformat(last)
             monday = (anchor - timedelta(days=anchor.weekday())).isoformat()
-            week_base = c.execute('SELECT close,trade_date FROM equity_ohlcv WHERE symbol=? AND trade_date<? ORDER BY trade_date DESC LIMIT 1', (symbol, monday)).fetchone()
+            week_base = c.execute('SELECT close,trade_date FROM equity_ohlcv WHERE symbol IN (' + symbol_alias.placeholders(symbols) + ') AND trade_date<? ORDER BY trade_date DESC LIMIT 1', (*symbols, monday)).fetchone()
             week_index = c.execute('SELECT close FROM index_ohlcv WHERE trade_date=?', (week_base[1] if week_base else '',)).fetchone()
             baseline_index = c.execute('SELECT close FROM index_ohlcv WHERE trade_date=?', (prev['trade_date'] if prev else '',)).fetchone()
             index_history = [dict(r) for r in c.execute('SELECT * FROM index_ohlcv WHERE trade_date>=? AND trade_date<=? ORDER BY trade_date DESC', (first, last))]
@@ -73,21 +78,22 @@ class MarketExplorer:
                 cash_volumes.update({r['trade_date']: dict(r) for r in c.execute(sql, group)})
             # Ranges are independent of the displayed-row limit and bounded to YTD / 180 days.
             range_start = min(anchor.replace(month=1, day=1), anchor - timedelta(days=179)).isoformat()
-            range_rows = [dict(r) for r in c.execute('SELECT trade_date,high,low FROM equity_ohlcv WHERE symbol=? AND trade_date>=? AND trade_date<=? ORDER BY trade_date', (symbol, range_start, last))]
-            references = [dict(r) for r in c.execute('SELECT list_name,company,sector FROM company_reference WHERE symbol=? ORDER BY list_name', (symbol,))]
+            range_rows = symbol_alias.dedupe_bars([dict(r) for r in c.execute('SELECT symbol,trade_date,high,low FROM equity_ohlcv WHERE symbol IN (' + symbol_alias.placeholders(symbols) + ') AND trade_date>=? AND trade_date<=? ORDER BY trade_date', (*symbols, range_start, last))], info)
+            references = [dict(r) for r in c.execute('SELECT list_name,company,sector,symbol FROM company_reference WHERE symbol IN (' + symbol_alias.placeholders(symbols) + ') ORDER BY list_name', tuple(symbols))]
 
         def reference_rank(row):
             name = ''.join(ch for ch in row['list_name'].lower() if ch.isalnum())
             return (0 if 'sectorwise' in name else 1 if name == 'complist' else 2, row['list_name'])
-        reference = min(references, key=reference_rank) if references else None
+        cur_refs = [r for r in references if r.get('symbol') == symbol] or references
+        reference = min(cur_refs, key=reference_rank) if cur_refs else None
         if reference:
             company = {'name': reference['company'], 'sector': reference['sector'],
                        'source': 'Imported company reference: ' + reference['list_name']}
         else:
             from psx_app.services.sector_reference import BUNDLED
             import json
-            bundled = next((r for r in json.loads(BUNDLED.read_text()).get('COMP_LIST', []) if r['symbol'] == symbol), None)
-            company = {'name': bundled['company'] if bundled else None,
+            bundled = next((r for r in json.loads(BUNDLED.read_text()).get('COMP_LIST', []) if r['symbol'] in symbols), None)
+            company = {'name': (alias['eras'][-1]['company'] if alias else None) or (bundled['company'] if bundled else None),
                        'sector': bundled['sector'] if bundled else None,
                        'source': 'Bundled Sector Wise company directory' if bundled else None}
 
@@ -131,7 +137,7 @@ class MarketExplorer:
             valid = [r for r in rows if r.get(key) is not None]
             value = (max if maximum else min)((r[key] for r in valid), default=None)
             extrema.append({'label': label, 'value': value, 'dates': [r['trade_date'] for r in valid if r[key] == value]})
-        return {'status':'OK','symbol':symbol,'company':company,'latest_symbol':rows[0],
+        return {'status':'OK','symbol':symbol,'alias_info':alias,'company':company,'latest_symbol':rows[0],
                 'latest_index':latest_index,'ranges':ranges,
                 'range_basis':'Calendar-day windows including the latest stored symbol date; Year means January 1 through that date. Available imported records only; not affected by Records filter.',
                 'volume_change_basis':'Previous stored symbol record for symbol volume; previous stored index date for index volume. Index volume is the sum of imported cash volumes, not verified constituent volume. Missing or nonpositive prior volume has no percentage.',

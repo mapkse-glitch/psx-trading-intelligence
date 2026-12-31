@@ -13,6 +13,7 @@ from psx_app.services.split_adjust import adjust_price
 from psx_app.services.sector_reference import BUNDLED
 from psx_app.services.technical_service import TechnicalService, wilder_rsi_series, ema_series
 from psx_app.services.quick_structure1349 import analyze_structure
+from psx_app.services import symbol_alias
 
 METRICS = [('max_high','high',True),('max_close','close',True),('min_low','low',False),('min_close','close',False),('max_average','avg_price',True),('min_average','avg_price',False),('max_volume','volume',True),('min_volume','volume',False)]
 
@@ -478,19 +479,20 @@ class QuickView:
 
     @persisted_result
     def report(self,symbol):
-        symbol=symbol.strip().upper()
-        if not symbol or len(symbol)>24:raise ValueError('Invalid symbol')
+        if not str(symbol).strip() or len(str(symbol))>80:raise ValueError('Invalid symbol')
+        info=symbol_alias.resolve(symbol);symbol=info['current'];symbols=info['symbols']
         with get_connection(self.db_path) as c:
-            bars=[dict(r) for r in c.execute('SELECT trade_date,open,high,low,close,pr_close,avg_price,volume FROM equity_ohlcv WHERE symbol=? ORDER BY trade_date',(symbol,))]
+            bars=symbol_alias.dedupe_bars([dict(r) for r in c.execute('SELECT symbol,trade_date,open,high,low,close,pr_close,avg_price,volume FROM equity_ohlcv WHERE symbol IN ('+symbol_alias.placeholders(symbols)+') ORDER BY trade_date',tuple(symbols))],info)
+            alias=symbol_alias.alias_info(c,info)
             # Futures series, queried directly from futures_ohlcv so the
             # rolling window that filters Futures views never truncates it.
-            futures_rows=[dict(r) for r in c.execute('SELECT trade_date,contract_symbol,contract_month,open,high,low,close,pr_close,avg_price,volume FROM futures_ohlcv WHERE base_symbol=? ORDER BY trade_date',(symbol,))]
-            refs=_refs([dict(r) for r in c.execute('SELECT list_name,symbol,company,sector FROM company_reference WHERE symbol=?',(symbol,))])
+            futures_rows=[dict(r) for r in c.execute('SELECT trade_date,contract_symbol,contract_month,open,high,low,close,pr_close,avg_price,volume FROM futures_ohlcv WHERE base_symbol IN ('+symbol_alias.placeholders(symbols)+') ORDER BY trade_date',tuple(symbols))]
+            refs=_refs([dict(r) for r in c.execute('SELECT list_name,symbol,company,sector FROM company_reference WHERE symbol IN ('+symbol_alias.placeholders(symbols)+')',tuple(symbols))])
             market_date=c.execute('SELECT MAX(trade_date) FROM equity_ohlcv WHERE volume>0').fetchone()[0]
             top=[dict(r) for r in c.execute('SELECT symbol,volume FROM equity_ohlcv WHERE trade_date=? AND volume>0 ORDER BY volume DESC,symbol ASC LIMIT 10',(market_date or '',))]
             top5_rows=[dict(r) for r in c.execute('''SELECT trade_date,ticker,rank,rate,volume,trades FROM top5_volume_records WHERE ticker=? AND trade_date IN (SELECT DISTINCT trade_date FROM top5_volume_records WHERE ticker=? ORDER BY trade_date DESC LIMIT 4) ORDER BY trade_date DESC,rank ASC''',(symbol,symbol))]
             toprefs=_refs([dict(r) for r in c.execute('SELECT list_name,symbol,company,sector FROM company_reference WHERE symbol IN ('+','.join('?' for _ in top)+')',tuple(x['symbol'] for x in top))]) if top else {}
-        bundled=_bundled();company=_company(symbol,refs,bundled)
+        bundled=_bundled();company=_company(symbol,refs,bundled) or (alias['eras'][-1]['company'] if alias else None)
         for i,row in enumerate(top):row.update(rank=i+1,company=_company(row['symbol'],toprefs,bundled))
         recognition=next((r for r in top if r['symbol']==symbol),None)
         top5_blocks=[]
@@ -501,7 +503,7 @@ class QuickView:
             block=top5_blocks[-1]
             block['rows'].append(row)
             block['max_volume']=max(block['max_volume'],row['volume'] or 0)
-        base={'top5_block':top5_blocks[0] if top5_blocks else None,'top5_blocks':top5_blocks,'symbol':symbol,'company':company,'market_date':market_date,'top5':top[:5],'top10':recognition,'first':bars[0]['trade_date'] if bars else None,'last':bars[-1]['trade_date'] if bars else None,
+        base={'alias_info':alias,'top5_block':top5_blocks[0] if top5_blocks else None,'top5_blocks':top5_blocks,'symbol':symbol,'company':company,'market_date':market_date,'top5':top[:5],'top10':recognition,'first':bars[0]['trade_date'] if bars else None,'last':bars[-1]['trade_date'] if bars else None,
               'closes':[[r['trade_date'],float(r['close']) if _good(r.get('close')) else None] for r in bars],
               # v1.3.97: last 500 sessions' high/low/close/average for the
               # Ready card's Session Related High Low row, driven by the

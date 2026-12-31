@@ -2,6 +2,7 @@
 import math
 from psx_app.database.schema import get_connection
 from psx_app.services.result_cache import persisted_result
+from psx_app.services import symbol_alias
 
 ANCHOR = '2026-02-27'
 START_2023 = '2023-10-01'
@@ -49,11 +50,12 @@ class SymbolInsights:
     def report(self,symbol,sessions=14):return self.report_v1333(symbol,sessions)
     @persisted_result
     def report_v1333(self,symbol,sessions=14):
-        symbol=symbol.strip().upper();sessions=max(1,min(6000,int(sessions)))
+        info=symbol_alias.resolve(symbol);symbol=info['current'];symbols=info['symbols'];sessions=max(1,min(6000,int(sessions)))
         windows={name:empty_window() for name in ('session','all','since_2023','since_2026','after_anchor')}
         latest=None;anchor=None;count=0
         with get_connection(self.db_path) as c:
-            rows=c.execute('SELECT trade_date,open,high,low,close,pr_close,avg_price,volume FROM equity_ohlcv WHERE symbol=? ORDER BY trade_date DESC',(symbol,))
+            rows=list(reversed(symbol_alias.dedupe_bars([dict(r) for r in c.execute('SELECT symbol,trade_date,open,high,low,close,pr_close,avg_price,volume FROM equity_ohlcv WHERE symbol IN ('+symbol_alias.placeholders(symbols)+') ORDER BY trade_date',tuple(symbols))],info)))
+            alias=symbol_alias.alias_info(c,info)
             for raw in rows:
                 row=dict(raw);count+=1
                 if latest is None:latest=row
@@ -71,7 +73,8 @@ class SymbolInsights:
             for window in windows.values():
                 item = window['metrics']['max_close']
                 item['closing_ath'] = is_closing_ath({'trade_date': item['date'], 'close': item['value']}, ath)
-            refs=[dict(r) for r in c.execute('SELECT list_name,company,sector FROM company_reference WHERE symbol=? ORDER BY list_name',(symbol,))]
+            refs=[dict(r) for r in c.execute('SELECT list_name,company,sector,symbol FROM company_reference WHERE symbol IN ('+symbol_alias.placeholders(symbols)+') ORDER BY list_name',tuple(symbols))]
+            refs=[r for r in refs if r.get('symbol')==symbol] or refs
             def rank(r):
                 n=''.join(ch for ch in r['list_name'].lower() if ch.isalnum())
                 return (0 if 'sectorwise' in n else 1 if n=='complist' else 2,r['list_name'])
@@ -81,7 +84,7 @@ class SymbolInsights:
                 from psx_app.services.sector_reference import BUNDLED
                 import json
                 r=next((x for x in json.loads(BUNDLED.read_text()).get('COMP_LIST',[]) if x['symbol']==symbol),None)
-                company={'name':r['company'] if r else None,'sector':r['sector'] if r else None}
+                company={'name':(alias['eras'][-1]['company'] if alias else None) or (r['company'] if r else None),'sector':r['sector'] if r else None}
             idx_latest_raw=c.execute('SELECT trade_date,open,high,low,close,pr_close FROM index_ohlcv WHERE trade_date<=? ORDER BY trade_date DESC LIMIT 1',(latest['trade_date'],)).fetchone()
             idx_latest=dict(idx_latest_raw) if idx_latest_raw else None
             idx_anchor=None;idx_after=empty_window();idx_all=empty_window()
@@ -90,7 +93,7 @@ class SymbolInsights:
                     row=dict(raw);add(idx_all,row)
                     if row['trade_date']==ANCHOR:idx_anchor=row
                     elif row['trade_date']>ANCHOR:add(idx_after,row)
-        return {'status':'OK','symbol':symbol,'requested':sessions,'company':company,'latest':latest,'windows':windows,
+        return {'status':'OK','symbol':symbol,'alias_info':alias,'requested':sessions,'company':company,'latest':latest,'windows':windows,
                 'index_all':idx_all,'symbol_all':windows['all'],
                 'symbol_comparison':comparison(anchor,latest,windows['after_anchor']),
                 'index_comparison':comparison(idx_anchor,idx_latest,idx_after),

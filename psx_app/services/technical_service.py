@@ -8,6 +8,7 @@ from psx_app.config import CORE_36_TICKERS, TICKER_ALIASES
 from psx_app.database.repository import Repository
 from psx_app.database.schema import get_connection
 from psx_app.services.split_adjust import adjust_price, adjust_volume
+from psx_app.services import symbol_alias
 
 
 def _plural(n, singular, plural=None):
@@ -74,7 +75,9 @@ class TechnicalService:
     @staticmethod
     def resolve_ticker(symbol: str) -> str:
         s = symbol.strip().upper()
-        return TICKER_ALIASES.get(s, s)
+        if s in TICKER_ALIASES:
+            return TICKER_ALIASES[s]
+        return symbol_alias.resolve(symbol)['current']
 
     @staticmethod
     def compute_classic_fib_camarilla_pivots(high: float, low: float, close: float) -> Dict[str, Any]:
@@ -800,22 +803,21 @@ class TechnicalService:
     @persisted_result
     def _get_full_ticker_analysis(self, symbol: str) -> Dict[str, Any]:
         sym = self.resolve_ticker(symbol)
+        info = symbol_alias.resolve(sym); symbols = info['symbols']
         with get_connection(self.db_path) as c:
-            bars = [
+            bars = symbol_alias.dedupe_bars([
                 dict(r)
                 for r in c.execute(
-                    """
-                    SELECT trade_date, open, high, low, close, pr_close, avg_price, volume
-                    FROM equity_ohlcv
-                    WHERE symbol = ?
-                    ORDER BY trade_date ASC
-                    """,
-                    (sym,),
+                    'SELECT symbol, trade_date, open, high, low, close, pr_close, avg_price, volume '
+                    'FROM equity_ohlcv WHERE symbol IN (' + symbol_alias.placeholders(symbols) + ') '
+                    'ORDER BY trade_date ASC',
+                    tuple(symbols),
                 ).fetchall()
-            ]
+            ], info)
+            alias = symbol_alias.alias_info(c, info)
             fut_cnt = c.execute(
-                "SELECT COUNT(*) FROM futures_ohlcv WHERE base_symbol = ? AND trade_date = (SELECT MAX(trade_date) FROM equity_ohlcv)",
-                (sym,),
+                'SELECT COUNT(*) FROM futures_ohlcv WHERE base_symbol IN (' + symbol_alias.placeholders(symbols) + ') AND trade_date = (SELECT MAX(trade_date) FROM equity_ohlcv)',
+                tuple(symbols),
             ).fetchone()[0]
 
             market_date = c.execute("SELECT MAX(trade_date) FROM equity_ohlcv").fetchone()[0]
@@ -824,6 +826,7 @@ class TechnicalService:
         if res.get("latest"):
             annotate_freshness(res["latest"], market_date)
         res["display_label"] = sym
+        res["alias_info"] = alias
         return res
 
     @persisted_result
@@ -859,7 +862,8 @@ class TechnicalService:
 
             if search and search.strip():
                 q = self.resolve_ticker(search.strip())
-                target_syms = [s for s in target_syms if q in s or s in search.strip().upper()]
+                target_syms = [s for s in target_syms if q in s or s in search.strip().upper()
+                               or symbol_alias.resolve(s)['current'] == q]
 
             market_date = c.execute("SELECT MAX(trade_date) FROM equity_ohlcv").fetchone()[0]
             fut_bases = {r[0] for r in c.execute("SELECT DISTINCT base_symbol FROM futures_ohlcv WHERE trade_date = ?", (market_date,)).fetchall()}
@@ -900,10 +904,18 @@ class TechnicalService:
             for offset in range(0, len(missing), 100):
                 group = missing[offset:offset+100]
                 histories = {sym: [] for sym in group}
-                query = "SELECT symbol,trade_date,open,high,low,close,pr_close,avg_price,volume FROM equity_ohlcv WHERE symbol IN (" + ",".join("?" for _ in group) + ") ORDER BY symbol,trade_date"
-                for row in c.execute(query, tuple(group)):
+                era_of = {}
+                for sym in group:
+                    for era_sym in symbol_alias.resolve(sym)['symbols']:
+                        era_of.setdefault(era_sym, sym)
+                era_syms = list(era_of)
+                query = "SELECT symbol,trade_date,open,high,low,close,pr_close,avg_price,volume FROM equity_ohlcv WHERE symbol IN (" + ",".join("?" for _ in era_syms) + ") ORDER BY trade_date"
+                raw_hist = {sym: [] for sym in group}
+                for row in c.execute(query, tuple(era_syms)):
                     bar = dict(row)
-                    histories[bar.pop("symbol")].append(bar)
+                    raw_hist[era_of[bar['symbol']]].append(bar)
+                for sym in group:
+                    histories[sym] = symbol_alias.dedupe_bars(raw_hist[sym], symbol_alias.resolve(sym))
                 for sym in group:
                     calc = self.calculate_series_for_bars(sym, histories[sym], settings=cfg, is_futures_eligible=(sym in fut_bases))
                     item = calc["latest"]
