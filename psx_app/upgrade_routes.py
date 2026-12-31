@@ -48,6 +48,14 @@ def announcements_bundle_route():
         return bundle()
     except Exception:
         return {'source':'fallback','counts':{}}
+@router.get('/records/share-splits-live')
+def share_splits_live_route(items:str=Query(...,max_length=6000)):
+    import json as _json
+    from psx_app.services.share_splits_live import split_price_points
+    try:
+        return split_price_points(DB_PATH,_json.loads(items))
+    except Exception:
+        return {'rows':[]}
 @router.get('/records/ipos')
 def ipos_route():
     from psx_app.services.ipos13180 import ipos_report
