@@ -31,14 +31,16 @@
   function filter(){
    const q=norm(input.value);if(!q){clear();return;}
    /* Old symbol typed exactly: resolve it to the current symbol and offer that option labelled "OLD → CURRENT" (e.g. TPLI → JAZZSURE). */
-   let aliasOld=null,aliasCurrent=null;
+   let aliasOld=null,aliasCurrent=null;const aliasHits=(typeof aliasSearch1339==='function')?aliasSearch1339(input.value):[];
    if(typeof resolveCurrentSymbol==='function'){const res=resolveCurrentSymbol(q.toUpperCase());if(res&&res!==q.toUpperCase()){aliasOld=q.toUpperCase();aliasCurrent=res;}}
-   const isAlias=o=>aliasCurrent&&norm(o.value)===norm(aliasCurrent);
+   if(!aliasCurrent&&aliasHits.length){aliasOld=aliasHits[0].old;aliasCurrent=aliasHits[0].current;}
+   const aliasCurrents=new Set(aliasHits.map(a=>norm(a.current)));if(aliasCurrent)aliasCurrents.add(norm(aliasCurrent));
+   const isAlias=o=>aliasCurrents.has(norm(o.value));
    matches=original.filter(o=>!o.disabled&&!o.hidden&&(norm(o.textContent).includes(q)||norm(o.value).includes(q)||isAlias(o)));
    matches.sort((a,b)=>{const prefix=o=>norm(o.value).startsWith(q)||norm(o.textContent).startsWith(q)||isAlias(o);return Number(prefix(b))-Number(prefix(a));});
    select.replaceChildren(placeholder,...matches);placeholder.selected=true;
    list.replaceChildren();active=-1;input.removeAttribute('aria-activedescendant');
-   const fragment=document.createDocumentFragment();const shown=matches.slice(0,300);const starts=o=>norm(o.value).startsWith(q)||norm(o.textContent).startsWith(q)||isAlias(o);const mixed=shown.some(starts)&&shown.some(o=>!starts(o));let lastGroup='';shown.forEach((option,i)=>{const section=starts(option)?'Starts with your search':'Also contains your search';if(mixed&&section!==lastGroup){const caption=document.createElement('div');caption.className='search-suggestion-heading1330';caption.setAttribute('role','presentation');caption.textContent=section;fragment.append(caption);lastGroup=section;}const row=document.createElement('div');row.id=list.id+'-'+i;row.setAttribute('role','option');row.setAttribute('aria-selected','false');row.className='search-suggestion1330';row.textContent=isAlias(option)?option.textContent.trim().replace(/^\S+/,aliasOld+' → '+aliasCurrent):option.textContent.trim();row.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault();});row.addEventListener('click',()=>choose(option));fragment.append(row);});list.append(fragment);
+   const fragment=document.createDocumentFragment();const shown=matches.slice(0,300);const starts=o=>norm(o.value).startsWith(q)||norm(o.textContent).startsWith(q)||isAlias(o);const mixed=shown.some(starts)&&shown.some(o=>!starts(o));let lastGroup='';shown.forEach((option,i)=>{const section=starts(option)?'Starts with your search':'Also contains your search';if(mixed&&section!==lastGroup){const caption=document.createElement('div');caption.className='search-suggestion-heading1330';caption.setAttribute('role','presentation');caption.textContent=section;fragment.append(caption);lastGroup=section;}const row=document.createElement('div');row.id=list.id+'-'+i;row.setAttribute('role','option');row.setAttribute('aria-selected','false');row.className='search-suggestion1330';const hit=aliasHits.find(a=>norm(a.current)===norm(option.value));row.textContent=isAlias(option)?((hit?hit.oldCompany+' ('+hit.old+') → '+hit.newCompany+' ('+hit.current+')':aliasOld+' → '+aliasCurrent)):option.textContent.trim();row.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault();});row.addEventListener('click',()=>choose(option));fragment.append(row);});list.append(fragment);
    list.hidden=!matches.length;input.setAttribute('aria-expanded',String(!!matches.length));
    result.textContent=matches.length?`${matches.length} matching option${matches.length===1?'':'s'}${matches.length>300?' · first 300 shown; type more to narrow':''}`:'No matching options';
   }

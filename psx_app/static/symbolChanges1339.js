@@ -33,6 +33,28 @@ function previousSymbolLine1339(sym, today){
   :`Previously traded as ${info.symbol} (until ${fmtDate(info.date)})`;
  return `<p class="muted previous-symbol1339"><button class="text-button" onclick="openSymbolChain1339('${h(sym)}')" title="See the full symbol change history in Records">${h(label)}</button></p>`;
 }
+/* Old company-name / old-symbol search: "Attock Cement" or "ACPL" -> FALCON. */
+function aliasSearch1339(query){
+ const q=String(query||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(q.length<3)return [];
+ const out=[],seen=new Set();
+ for(const r of symbolChangesData1339()){
+  const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(norm(r.old)===q||(q.length>=6&&(norm(r.oldCompany).includes(q)||norm(r.newCompany).includes(q)))){
+   const current=resolveCurrentSymbol(r.nw);
+   if(!seen.has(current)){seen.add(current);out.push({old:r.old,current,oldCompany:r.oldCompany,newCompany:r.newCompany,date:r.date});}
+  }
+ }
+ return out;
+}
+/* Banner from API alias_info: renamed mention + real previous-data range. */
+function aliasBanner1339(info){
+ if(!info||!info.eras||info.eras.length<2)return '';
+ const fmt=d=>d?fmtDate(d):'N/A';
+ const parts=info.eras.map(e=>`${e.company||e.symbol} (${e.symbol}): ${e.records?fmt(e.first_record)+' – '+fmt(e.last_record):'no stored records'}`);
+ const step=info.steps&&info.steps[info.steps.length-1];
+ const head=step?`Name changed: ${step.old_company||step.old} (${step.old}) → ${step.new_company||step.new} (${step.new}) effective ${fmt(step.date)}. `:'';
+ return `<p class="muted previous-symbol1339"><button class="text-button" onclick="openSymbolChain1339('${h(info.current)}')" title="See the full symbol change history in Records">${h(head+'Data shown together — '+parts.join(' · '))}</button></p>`;
+}
 function openSymbolChain1339(sym){
  if(typeof records1339==='undefined'||typeof switchView!=='function')return;
  records1339.tab='symbolchanges';symbolChanges1339.chain=sym;symbolChanges1339.search='';symbolChanges1339.year='';symbolChanges1339.page=1;

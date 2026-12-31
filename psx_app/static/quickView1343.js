@@ -208,7 +208,7 @@ async function renderQuickView1343(container,ticket){
  const r=await panelGet1322('/api/v139/market/quick-view/'+encodeURIComponent(requested));if(!current()||requested!==quickView1343.symbol)return;
  // Preserve edits made to the input during the request.
  quickView1343.report=r;
- html+=`<section class="card quick-title1343"><div class="card-header"><h3>${h(r.symbol)} · ${h(r.company||'Company unavailable')}</h3></div>${typeof previousSymbolLine1339==='function'?previousSymbolLine1339(r.symbol):''}${typeof splitInfoHtml1339==='function'?splitInfoHtml1339(r.symbol):''}<div class="quick-dates1343"><span>First Available Record Date: <b>${quickDate1343(r.first)}</b></span><span>Last Available Record Date: <b>${quickDate1343(r.last)}</b></span></div></section>`;
+ html+=`<section class="card quick-title1343"><div class="card-header"><h3>${h(r.symbol)} · ${h(r.company||'Company unavailable')}</h3></div>${(typeof aliasBanner1339==='function'&&r.alias_info)?aliasBanner1339(r.alias_info):(typeof previousSymbolLine1339==='function'?previousSymbolLine1339(r.symbol):'')}${typeof splitInfoHtml1339==='function'?splitInfoHtml1339(r.symbol):''}<div class="quick-dates1343"><span>First Available Record Date: <b>${quickDate1343(r.first)}</b></span><span>Last Available Record Date: <b>${quickDate1343(r.last)}</b></span></div></section>`;
  html+=quickCardsHtml1390(r);
  html+=quickBreakouts1348(r);
  if(r.top10){html+=`<p class="quick-rank1343"><b>${h(r.symbol)}</b> · Top 10 by imported volume · Rank ${h(String(r.top10.rank))} · ${h(fmtInt(r.top10.volume))} ${plural1339(r.top10.volume,'share')} · ${quickDate1343(r.market_date)}</p>`;}
