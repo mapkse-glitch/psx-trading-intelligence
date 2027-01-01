@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 # Only reports whose response shape changed need a new cache namespace.
 CACHE_VERSION_OVERRIDES = {
     # v1.3.197: All Share official year-end closes, Yearly Calendar only.
-    'psx_app.services.market_performance.MarketPerformance.report': '1.3.197',
+    'psx_app.services.market_performance.MarketPerformance.report': '1.3.201',
     # v1.3.194: NGLEL added (53 rows); bump so cached 52-row payload expires.
     'psx_app.services.ipos13180.Ipos13180.report': '1.3.194',
     'psx_app.services.broker_strategies13185.BrokerStrategies13185.report': '1.3.191',
@@ -40,7 +40,7 @@ CACHE_VERSION_OVERRIDES = {
     'psx_app.services.quick_view1343.QuickView.report': '1.3.199',  # alias continuity payload
     # v1.3.101: Market Wrap payload gained FYTD/CYTD points and
     # previous-day constituent volume with its % change.
-    'psx_app.services.market_wrap1399.MarketWrap1399.report': '1.3.101',
+    'psx_app.services.market_wrap1399.MarketWrap1399.report': '1.3.201',
     'psx_app.services.heat_map1350.HeatMap.report': '1.3.52',
     'psx_app.services.abnormal1377.Abnormal1377.report': '1.3.77',
     # v1.3.106: Muse Forecast payload gained the basis block (idea 9).

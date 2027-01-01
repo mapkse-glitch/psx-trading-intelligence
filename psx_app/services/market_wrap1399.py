@@ -64,6 +64,33 @@ class MarketWrap1399:
                     f"WHERE trade_date=? AND symbol IN ({marks})",
                     (day, *symbols)).fetchone()
                 return float(row["v"]) if row and row["v"] is not None else None
+            # Whole-market breadth, same basis as Daily Summary: imported
+            # cash symbols with volume>0, change vs imported previous
+            # close, else exact prior-session close. Zero-volume issues
+            # (e.g. POWERPS 31 Dec) and untraded listed securities are
+            # not counted as traded.
+            prev_day_row = c.execute(
+                "SELECT MAX(trade_date) AS d FROM equity_ohlcv "
+                "WHERE trade_date<? AND volume>0", (as_of,)).fetchone()
+            prev_day = prev_day_row["d"] if prev_day_row else None
+            breadth = {"total": 0, "advancing": 0, "declining": 0,
+                       "unchanged": 0, "unclassified": 0}
+            for row in c.execute(
+                    "SELECT e.close, e.pr_close, p.close AS prev_close "
+                    "FROM equity_ohlcv e LEFT JOIN equity_ohlcv p "
+                    "ON p.symbol=e.symbol AND p.trade_date=? "
+                    "WHERE e.trade_date=? AND e.volume>0",
+                    (prev_day or "", as_of)):
+                breadth["total"] += 1
+                base = row["pr_close"] if _good(row["pr_close"]) and row["pr_close"] > 0 else row["prev_close"]
+                if not _good(row["close"]) or not _good(base) or not base:
+                    breadth["unclassified"] += 1
+                elif row["close"] > base:
+                    breadth["advancing"] += 1
+                elif row["close"] < base:
+                    breadth["declining"] += 1
+                else:
+                    breadth["unchanged"] += 1
             volume = constituent_volume(as_of)
             prev_volume = constituent_volume((contrib.get("index") or {}).get("prev_date"))
         close = bar.get("close") if _good(bar.get("close")) else None
@@ -113,6 +140,7 @@ class MarketWrap1399:
             "pullers": slim(contrib.get("top_gainers")),
             "draggers": slim(contrib.get("top_draggers")),
             "counts": contrib.get("counts"),
+            "market_breadth": breadth,
             "totals": contrib.get("totals"),
             "composition": contrib.get("composition"),
         }
