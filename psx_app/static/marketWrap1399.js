@@ -24,6 +24,10 @@ const WRAP_ICONS1399={
  points:'<path d="M4 8h13"/><path d="M13 4l4 4-4 4"/><path d="M20 16H7"/><path d="M11 12l-4 4 4 4"/>',
  pct:'<circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="17" r="2.6"/><path d="M18.5 5.5L5.5 18.5"/>',
  volume:'<path d="M5 20v-7"/><path d="M10 20V5"/><path d="M15 20v-10"/><path d="M20 20V8"/>',
+ advance:'<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
+ decline:'<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',
+ unchanged:'<path d="M5 9h14"/><path d="M5 15h14"/>',
+ total:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M7 14h.01"/><path d="M12 14h.01"/><path d="M17 14h.01"/><path d="M7 17.5h.01"/><path d="M12 17.5h.01"/>'
 };
 function wrapIcon1399(name,tone=''){
@@ -59,11 +63,17 @@ async function renderMarketWrap1399(container,ticket){
    if(current()){container.innerHTML=html;enhanceWorkspace();}
    return;
   }
-  const idx=r.index||{},c=r.counts||{};
+  const idx=r.index||{},c=r.counts||{},b=r.market_breadth||{};
   const snapNote=r.requested&&r.requested!==r.as_of?(r.requested>r.last?`Showing ${h(fmtDate(r.as_of))}, the latest stored trading day.`:`${h(fmtDate(r.requested))} was not a trading day — showing the nearest earlier session, ${h(fmtDate(r.as_of))}.`):'';
   html+=`<section class="card wrap-head1399"><div class="card-header"><h3>Market Wrap: KSE-100 Daily Performance Update</h3><span>${h(fmtDate(r.as_of))}</span></div>
 ${snapNote?`<p class="muted">${snapNote}</p>`:''}
 ${filters}
+<div class="wrap-row1399 wrap-row4-1399 wrap-breadth-cards1399">
+${wrapKpi1399('Advance',b.advancing==null?'N/A':fmtInt(b.advancing),'pos','','advance')}
+${wrapKpi1399('Decline',b.declining==null?'N/A':fmtInt(b.declining),'neg','','decline')}
+${wrapKpi1399('Unchanged',b.unchanged==null?'N/A':fmtInt(b.unchanged),'wrap-blue1399','','unchanged')}
+${wrapKpi1399('Total Symbols Traded',b.total==null?'N/A':fmtInt(b.total),'wrap-white1399','','total')}
+</div>
 <div class="wrap-row1399 wrap-row5-1399">
 ${wrapKpi1399('Open',idx.open==null?'N/A':fmtNum(idx.open),'',idx.open!=null&&idx.prev_close!=null?`<span class="${pnlClass(idx.open-idx.prev_close)}">${wrapSigned1399(idx.open-idx.prev_close)} points</span>`:'','open')}
 ${wrapKpi1399('High',idx.high==null?'N/A':fmtNum(idx.high),'pos',idx.high!=null&&idx.prev_close!=null?`<span class="pos">${wrapSigned1399(idx.high-idx.prev_close)} points</span>`:'','high')}

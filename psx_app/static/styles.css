@@ -2335,3 +2335,16 @@ tr.tp-held-row13144 td:first-child{border-left:3px solid #03D815}
 .splits-compact1339 th,.splits-compact1339 td{padding:4px 5px;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
 .splits-compact1339 th:nth-child(1){width:7%}.splits-compact1339 th:nth-child(2){width:17%}.splits-compact1339 th:nth-child(3){width:8%}.splits-compact1339 th:nth-child(4){width:10%}.splits-compact1339 th:nth-child(n+5){width:9.66%}
 @media(max-width:640px){.splits-compact1339 table.data-table{font-size:.62rem}.splits-compact1339 th,.splits-compact1339 td{padding:3px 2px}}
+
+/* v1.3.201 Market Wrap breadth small cards */
+.wrap-breadth-cards1399{gap:10px;margin-top:10px}
+.wrap-breadth-cards1399 .wrap-kpi1399{padding:10px 6px}
+.wrap-breadth-cards1399 .kpi-label{font-size:13px}
+.wrap-breadth-cards1399 .kpi-value{font-size:22px}
+.wrap-breadth-cards1399 .wrap-icon1399{width:34px;height:34px;margin:2px auto 4px}
+.wrap-breadth-cards1399 .wrap-icon1399 svg{width:17px;height:17px}
+.wrap-kpi1399 .kpi-value.wrap-blue1399{color:#3B82F6}
+.wrap-icon1399.wrap-blue1399{background:rgba(59,130,246,.15);color:#3B82F6}
+.wrap-kpi1399 .kpi-value.wrap-white1399{color:var(--text-main)}
+.wrap-icon1399.wrap-white1399{background:var(--bg-card-alt);color:var(--text-main)}
+@media(max-width:650px){.wrap-breadth-cards1399{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.wrap-breadth-cards1399 .kpi-label{font-size:10px}.wrap-breadth-cards1399 .kpi-value{font-size:16px}.wrap-breadth-cards1399 .wrap-icon1399{width:28px;height:28px}}
