@@ -6,7 +6,7 @@ def test_official_values():
     assert ALLSHARE_YEAR_END_CLOSES=={
         2021:('2021-12-31',30726.52),2022:('2022-12-30',27533.00),
         2023:('2023-12-29',41916.27),2024:('2024-12-31',72170.67),
-        2025:('2025-12-31',104614.51)}
+        2025:('2025-12-31',104614.51),2026:('2026-12-31',100769.66)}
 
 def _db(tmp_path):
     db=str(tmp_path/'t.db'); c=sqlite3.connect(db)
@@ -28,10 +28,12 @@ def test_yearly_calendar_2025_real_change(tmp_path):
     assert abs(r['index']['pct']-44.956)<0.01
     assert 'PSX 5 Years' in r['index']['source']
 
-def test_2026_not_estimated(tmp_path):
+def test_2026_official_close(tmp_path):
     r=MarketPerformance(_db(tmp_path)).report('yearly',key='CY2026',basis='calendar',index='allshare')
-    assert r['index']['close'] is None and r['index']['pct'] is None
+    assert r['index']['close']==100769.66 and r['index']['date']=='2026-12-31'
     assert r['index']['baseline']==104614.51
+    assert abs(r['index']['change']-(-3844.85))<0.01
+    assert abs(r['index']['pct']-(-3.675))<0.01
 
 def test_other_periods_stay_na(tmp_path):
     db=_db(tmp_path)
