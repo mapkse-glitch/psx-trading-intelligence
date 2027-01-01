@@ -27,8 +27,14 @@ def _env_int(name, default, lo, hi):
 # failure (cold wake / DB restart), small idle-expiring reuse pool so
 # every query does not pay a fresh TLS handshake. No ping/polling:
 # pooled sockets sit idle and expire, so free hosts can still sleep.
-_SLOTS = threading.BoundedSemaphore(_env_int('PSX_PG_SLOTS', 4, 1, 16))
-_POOL_MAX = _env_int('PSX_PG_POOL', 2, 0, 8)
+# v1.3.202 pool fix (1 Jan 2027 CONNECTION_CAPACITY): Aiven max 20
+# connections; idle pooled connections in frozen serverless instances
+# never expire (expiry checked only on next checkout in same instance),
+# so instances x (slots + idle pool) exhausted the database. Defaults
+# now serverless-safe: pool 0 idle, slots 2. Env override preserved
+# (PSX_PG_POOL / PSX_PG_SLOTS already set =0 on both hosts 1 Jan).
+_SLOTS = threading.BoundedSemaphore(_env_int('PSX_PG_SLOTS', 2, 1, 16))
+_POOL_MAX = _env_int('PSX_PG_POOL', 0, 0, 8)
 _POOL_IDLE_SECS = _env_int('PSX_PG_POOL_IDLE_SECS', 90, 5, 600)
 _POOL = []  # [(idle_since, raw_connection)]
 _POOL_LOCK = threading.Lock()
