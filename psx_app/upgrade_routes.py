@@ -48,6 +48,14 @@ def announcements_bundle_route():
         return bundle()
     except Exception:
         return {'source':'fallback','counts':{}}
+@router.get('/records/announcement-check-status')
+def announcement_check_status_route():
+    from psx_app.services.announcements_db import check_status
+    try:
+        return check_status()
+    except Exception:
+        return {'state':'unknown','last_success_pkt':None,'added_total':None,
+                'workflow_url':'https://github.com/mapkse-glitch/psx-trading-intelligence/actions/workflows/daily-announcement-check.yml'}
 @router.get('/records/share-splits-live')
 def share_splits_live_route(items:str=Query(...,max_length=6000)):
     import json as _json
