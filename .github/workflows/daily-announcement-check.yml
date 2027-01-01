@@ -38,6 +38,15 @@ jobs:
           DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
           PSX_POSTGRES_DATABASE: ${{ secrets.PSX_POSTGRES_DATABASE }}
         run: python tools/sync_announcements_db.py
+      - name: Record check failure stamp (best effort)
+        if: ${{ failure() && inputs.dry_run != true }}
+        continue-on-error: true
+        env:
+          PSX_DATABASE_BACKEND: postgres
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
+          PSX_POSTGRES_DATABASE: ${{ secrets.PSX_POSTGRES_DATABASE }}
+        run: python tools/record_check_failure.py
       - name: Commit rights/symbol data only
         if: ${{ inputs.dry_run != true }}
         run: |
