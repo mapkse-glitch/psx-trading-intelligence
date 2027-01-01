@@ -25,7 +25,7 @@ def test_breadth_backend_basis():
 
 def test_version_13201():
     main=(ROOT/'psx_app'/'main.py').read_text()
-    assert '"1.3.201"' in main and '"1.3.200"' not in main
+    assert '"1.3.202"' in main and '"1.3.201"' not in main
     html=(STATIC/'index.html').read_text()
-    assert 'content="1.3.201"' in html and 'v1.3.201' in html
+    assert 'content="1.3.202"' in html and 'v1.3.202' in html
     assert 'broker2027_13185.js' in html  # tab stays, removal reversed
