@@ -4,7 +4,35 @@ const records1339={tab:'highs',date:'',sort:'symbol',direction:'asc',pages:{}};
 const recordsDataFiles13177={financials:'/dividendsData1339.js?v=1.3.177',upcoming:'/dividendsData1339.js?v=1.3.177',finresults:'/finResultsData1339.js?v=1.3.177',announcementxd:'/announcementXdData13161.js?v=1.3.177'};
 const recordsDataLoaded13177={};
 function recordsLoadData13177(tab){const src=recordsDataFiles13177[tab];if(!src)return Promise.resolve();if(!recordsDataLoaded13177[src])recordsDataLoaded13177[src]=new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=()=>{delete recordsDataLoaded13177[src];reject(new Error('Records data failed to load'));};document.head.appendChild(el);});return recordsDataLoaded13177[src];}
-function recordsTabs1339(){return `<div class="subtabs" role="group" aria-label="Records pages">${[['highs','List of New High'],['caps','Upper Cap & Lower Cap'],['topvolumes','Top Symbol Volumes'],['companyrecords','Alphabetical Company Records'],['symbolchanges','Company Name & Symbol Changes'],['sharesplits','Split Shares'],['financials','Financials'],['rightsbonus','Rights & Bonus Issues'],['upcoming','Upcoming Schedule'],['finresults','3-Year Financial Announcements'],['announcementxd','Announcement & XD Dates'],['ipos','PSX IPOs'],['broker2027','2027 Broker Strategies']].map(([id,name])=>`<button class="subtab-btn ${records1339.tab===id?'active':''}" aria-pressed="${records1339.tab===id}" onclick="recordsSet1339('tab','${id}')">${h(name)}</button>`).join('')}</div>`;}
+
+/* v1.3.202 announcement check freshness stamp. One fetch per page load
+   when Records first opens, no polling. Re-run link opens GitHub Actions
+   workflow page; Muhammad runs it from his own signed-in session. */
+const announcementCheck13202={loaded:false,data:null};
+function announcementCheckLine13202(){
+ const d=announcementCheck13202.data;
+ const url=(d&&d.workflow_url)||'https://github.com/mapkse-glitch/psx-trading-intelligence/actions/workflows/daily-announcement-check.yml';
+ let colour='#f5a623',label='Announcement check: last succeeded N/A';
+ if(d){
+  const when=d.last_success_pkt||'N/A';
+  const added=(d.added_total===0)?'nothing new':(d.added_total!=null?d.added_total+' new rows':'');
+  if(d.state==='fresh'){colour='#03D815';label='Announcement check: last succeeded '+when+(added?' · '+added:'');}
+  else if(d.state==='stale'){colour='#F63131';label='Announcement check STALE: expected weekday run missing · last succeeded '+when;}
+  else if(d.state==='failed'){colour='#F63131';label='Announcement check FAILED: last run failed · last succeeded '+when;}
+  else if(d.state==='awaiting'){colour='#f5a623';label='Announcement check: awaiting today\u2019s run (can fire late) · last succeeded '+when;}
+ }
+ return `<div id="announcementCheck13202" role="status" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 2px 10px;font-size:.82rem"><span style="width:9px;height:9px;border-radius:50%;background:${colour};flex:none"></span><span>${h(label)}</span><span class="muted">Mon–Fri 5:15 + 6:35 PM PKT</span><a href="${h(url)}" target="_blank" rel="noopener noreferrer">Re-run check</a></div>`;
+}
+function announcementCheckLoad13202(){
+ if(announcementCheck13202.loaded)return;announcementCheck13202.loaded=true;
+ fetch('/api/v139/records/announcement-check-status').then(r=>r.json()).then(d=>{
+  announcementCheck13202.data=d;
+  const el=document.getElementById('announcementCheck13202');
+  if(el)el.outerHTML=announcementCheckLine13202();
+ }).catch(()=>{});
+}
+
+function recordsTabs1339(){announcementCheckLoad13202();return announcementCheckLine13202()+`<div class="subtabs" role="group" aria-label="Records pages">${[['highs','List of New High'],['caps','Upper Cap & Lower Cap'],['topvolumes','Top Symbol Volumes'],['companyrecords','Alphabetical Company Records'],['symbolchanges','Company Name & Symbol Changes'],['sharesplits','Split Shares'],['financials','Financials'],['rightsbonus','Rights & Bonus Issues'],['upcoming','Upcoming Schedule'],['finresults','3-Year Financial Announcements'],['announcementxd','Announcement & XD Dates'],['ipos','PSX IPOs'],['broker2027','2027 Broker Strategies']].map(([id,name])=>`<button class="subtab-btn ${records1339.tab===id?'active':''}" aria-pressed="${records1339.tab===id}" onclick="recordsSet1339('tab','${id}')">${h(name)}</button>`).join('')}</div>`;}
 function recordsSet1339(k,v){records1339[k]=v;if(k!=='pages')records1339.pages={};return renderRecords1339(document.getElementById('viewContainer'));}
 function recordsSort1339(k){const s=records1339;if(s.sort===k)s.direction=s.direction==='asc'?'desc':'asc';else{s.sort=k;s.direction='asc';}s.pages={};return renderRecords1339(document.getElementById('viewContainer'));}
 function recordsPage1339(type,page){records1339.pages[type]=page;return renderRecords1339(document.getElementById('viewContainer'));}
