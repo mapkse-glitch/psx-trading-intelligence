@@ -90,3 +90,129 @@ def bundle(db_path=None):
             out[table] = rows; out["counts"][table] = len(rows)
     _cache["data"] = out
     return out
+
+# --- Announcement check freshness stamp (v1.3.202) ---
+# Checker workflow writes ONE row on success (and on failure when it can).
+# Dashboard only reads it (short in-process cache); no GitHub API polling,
+# no credentials, no public trigger. Manual re-run is a plain link to the
+# GitHub Actions workflow page, run from Muhammad's signed-in session.
+from datetime import datetime, timedelta, timezone
+PKT = timezone(timedelta(hours=5))
+CHECK_WORKFLOW_URL = ("https://github.com/mapkse-glitch/psx-trading-intelligence"
+                      "/actions/workflows/daily-announcement-check.yml")
+# Scheduled Mon-Fri 17:15 + 18:35 PKT. GitHub schedule can fire ~6h late,
+# so an expected run is only "stale" after a 7h grace past 17:15 PKT
+# (00:15 PKT next day); between slot and grace end it is "awaiting".
+CHECK_SLOT_PKT = (17, 15)
+CHECK_GRACE_HOURS = 7
+_status_cache = {"at": 0.0, "data": None}
+
+def _ensure_status(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS announcement_check_status "
+                 "(id INTEGER PRIMARY KEY, last_success_utc TEXT, "
+                 "added_total INTEGER, counts_json TEXT, last_failure_utc TEXT)")
+
+def _write_status(success, added_total=None, counts=None, now=None):
+    now = now or datetime.now(timezone.utc)
+    stamp = now.astimezone(timezone.utc).isoformat()
+    with get_connection(DB_PATH) as conn:
+        _ensure_status(conn)
+        row = conn.execute("SELECT last_success_utc, added_total, counts_json,"
+                           " last_failure_utc FROM announcement_check_status"
+                           " WHERE id=1").fetchone()
+        cur = list(row) if row else [None, None, None, None]
+        if success:
+            cur[0] = stamp; cur[1] = int(added_total or 0)
+            cur[2] = json.dumps(counts or {})
+        else:
+            cur[3] = stamp
+        if row:
+            conn.execute("UPDATE announcement_check_status SET last_success_utc=?,"
+                         " added_total=?, counts_json=?, last_failure_utc=?"
+                         " WHERE id=1", cur)
+        else:
+            conn.execute("INSERT INTO announcement_check_status"
+                         " (id, last_success_utc, added_total, counts_json,"
+                         " last_failure_utc) VALUES (1,?,?,?,?)", cur)
+        try: conn.commit()
+        except Exception: pass
+    _status_cache["data"] = None
+    return stamp
+
+def record_check_success(added, counts, now=None):
+    total = sum((added or {}).values()) if isinstance(added, dict) else int(added or 0)
+    return _write_status(True, total, counts, now)
+
+def record_check_failure(now=None):
+    return _write_status(False, now=now)
+
+def _expected_slot(now_pkt):
+    """Most recent Mon-Fri 17:15 PKT slot at or before now_pkt."""
+    day = now_pkt.date()
+    while True:
+        slot = datetime(day.year, day.month, day.day,
+                        CHECK_SLOT_PKT[0], CHECK_SLOT_PKT[1], tzinfo=PKT)
+        if day.weekday() < 5 and slot <= now_pkt:
+            return slot
+        day -= timedelta(days=1)
+
+def check_state(last_success, last_failure, now=None):
+    """Pure stale logic. Datetimes aware or None. Returns state string:
+    fresh | awaiting | failed | stale | unknown."""
+    now = now or datetime.now(timezone.utc)
+    if last_success is None and last_failure is None:
+        return "unknown"
+    expected = _expected_slot(now.astimezone(PKT))
+    if last_success is not None and last_success >= expected:
+        return "fresh"
+    grace_end = expected + timedelta(hours=CHECK_GRACE_HOURS)
+    if last_failure is not None and last_failure >= expected \
+            and (last_success is None or last_failure > last_success):
+        return "failed" if now < grace_end else "stale"
+    if last_success is None:
+        return "unknown"
+    return "awaiting" if now < grace_end else "stale"
+
+def _parse_stamp(value):
+    if not value: return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except Exception:
+        return None
+
+def check_status(now=None):
+    """Cached (5 min) read for dashboard. Unknown -> N/A, never invented.
+    Never claims 11/15 Dec 2026 sheets checked: stamp is run time only."""
+    import time as _time
+    now = now or datetime.now(timezone.utc)
+    if _status_cache["data"] is not None and _time.time() - _status_cache["at"] < 300:
+        cached = dict(_status_cache["data"])
+        cached["state"] = check_state(_parse_stamp(cached.get("last_success_utc")),
+                                       _parse_stamp(cached.get("last_failure_utc")), now)
+        return cached
+    out = {"state": "unknown", "last_success_utc": None,
+           "last_success_pkt": None, "added_total": None, "counts": {},
+           "last_failure_utc": None, "workflow_url": CHECK_WORKFLOW_URL,
+           "schedule": "Mon-Fri 17:15 + 18:35 PKT, stale after 7h grace"}
+    try:
+        with get_connection(DB_PATH) as conn:
+            _ensure_status(conn)
+            row = conn.execute("SELECT last_success_utc, added_total, counts_json,"
+                               " last_failure_utc FROM announcement_check_status"
+                               " WHERE id=1").fetchone()
+        if row:
+            out["last_success_utc"] = row[0]; out["added_total"] = row[1]
+            out["last_failure_utc"] = row[3]
+            try: out["counts"] = json.loads(row[2] or "{}")
+            except Exception: out["counts"] = {}
+            success = _parse_stamp(row[0])
+            if success:
+                out["last_success_pkt"] = success.astimezone(PKT).strftime(
+                    "%d %b %Y, %I:%M %p PKT")
+    except Exception:
+        pass
+    out["state"] = check_state(_parse_stamp(out["last_success_utc"]),
+                               _parse_stamp(out["last_failure_utc"]), now)
+    _status_cache.update(at=_time.time(), data=dict(out))
+    return out
